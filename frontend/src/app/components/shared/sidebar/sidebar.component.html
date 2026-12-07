@@ -75,6 +75,12 @@
       </a>
     </li>
 
+    <li class="nav-item" *ngIf="authService.isAgent()">
+      <a class="nav-link" routerLink="/quotes-applications" routerLinkActive="active">
+        <i class="bi bi-lightning-charge me-2"></i>Quotes &amp; Applications
+      </a>
+    </li>
+
     <li class="nav-item">
       <a class="nav-link" routerLink="/document-hub" routerLinkActive="active">
         <i class="bi bi-archive me-2"></i>RHP Vault
@@ -279,6 +285,12 @@
       <li class="nav-item">
         <a class="nav-link" routerLink="/admin/monitoring" routerLinkActive="active">
           <i class="bi bi-activity me-2"></i>System Monitoring
+        </a>
+      </li>
+
+      <li class="nav-item" *ngIf="ipipelineAdminAllowed">
+        <a class="nav-link" routerLink="/ipipeline-admin" routerLinkActive="active">
+          <i class="bi bi-shield-lock me-2"></i>iPipeline Administration
         </a>
       </li>
     </div><!-- /admin section -->

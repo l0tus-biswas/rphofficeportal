@@ -311,6 +311,7 @@ app.use('/api', require('./routes/aca.routes'));
 app.use('/api/business-cards', require('./routes/business-cards.routes'));
 app.use('/api/promotion', require('./routes/promotion.routes'));
 app.use('/api/quickbooks', require('./routes/quickbooks.routes'));
+app.use('/api/ipipeline', require('./routes/ipipeline.routes'));
 
 // Health check — detailed system status for monitoring
 app.get('/health', async (req, res) => {
