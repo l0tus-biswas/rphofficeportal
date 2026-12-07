@@ -56,6 +56,9 @@ import { PromotionLevelsComponent } from './components/admin/promotion-levels/pr
 import { MyTeamComponent } from './components/my-team/my-team.component';
 import { ExamfxProgressComponent } from './components/examfx-progress/examfx-progress.component';
 import { WelcomeMessageComponent } from './components/admin/welcome-message/welcome-message.component';
+import { QuotesApplicationsComponent } from './components/ipipeline/quotes-applications/quotes-applications.component';
+import { IpipelineAdminComponent } from './components/ipipeline/ipipeline-admin/ipipeline-admin.component';
+import { IpipelineAdminGuard } from './guards/ipipeline-admin.guard';
 import { SystemMonitoringComponent } from './components/admin/system-monitoring/system-monitoring.component';
 import { NotFoundComponent } from './components/not-found/not-found.component';
 import { SupportComponent } from './components/support/support.component';
@@ -370,6 +373,17 @@ const routes: Routes = [
     component: SystemMonitoringComponent,
     canActivate: [AuthGuard],
     data: { roles: ['admin'] }
+  },
+  {
+    path: 'quotes-applications',
+    component: QuotesApplicationsComponent,
+    canActivate: [AuthGuard],
+    data: { roles: ['agent', 'admin'] }
+  },
+  {
+    path: 'ipipeline-admin',
+    component: IpipelineAdminComponent,
+    canActivate: [AuthGuard, IpipelineAdminGuard]
   },
   {
     path: 'support',
