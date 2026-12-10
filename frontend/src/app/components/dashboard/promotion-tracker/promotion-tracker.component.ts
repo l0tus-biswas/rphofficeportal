@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { PromotionService, PromotionTrackerData, PromotionLevel } from '../../../services/promotion.service';
 
@@ -29,7 +29,7 @@ export class PromotionTrackerComponent implements OnInit {
   ];
   selectedWindow = 30;
 
-  constructor(private promotionService: PromotionService) {}
+  constructor(private promotionService: PromotionService, private host: ElementRef<HTMLElement>) {}
 
   ngOnInit(): void {
     this.loadTracker();
@@ -46,6 +46,15 @@ export class PromotionTrackerComponent implements OnInit {
         this.data      = res.tracker.data || res.tracker;
         this.allLevels = (res.levels.data || res.levels).levels || [];
         this.loading   = false;
+        // Bring the current level into view on narrow screens once the ladder has rendered
+        setTimeout(() => {
+          const rail = this.host.nativeElement.querySelector('.ladder') as HTMLElement | null;
+          const cur = this.host.nativeElement.querySelector('.rung.current') as HTMLElement | null;
+          if (!rail) return;
+          if (cur) rail.scrollTo({ left: Math.max(0, cur.offsetLeft - rail.clientWidth / 2 + cur.clientWidth / 2), behavior: 'smooth' });
+          this.updateFades(rail);
+          setTimeout(() => this.updateFades(rail), 700);
+        }, 150);
       },
       error: (err: any) => {
         this.error   = err?.error?.message || 'Failed to load promotion data.';
@@ -79,6 +88,34 @@ export class PromotionTrackerComponent implements OnInit {
   }
 
   /** Single ladder state: the next level is "ready" once the overall promotion threshold is met. */
+  fadeL = false;
+  fadeR = false;
+
+  updateFades(el: HTMLElement): void {
+    this.fadeL = el.scrollLeft > 8;
+    this.fadeR = el.scrollLeft + el.clientWidth < el.scrollWidth - 8;
+  }
+
+  /** Index of the current level in the ladder (0-based). */
+  get currentIndex(): number {
+    if (!this.data) return 0;
+    const i = this.allLevels.findIndex(l => l.rank === this.data!.currentLevel.rank);
+    return Math.max(0, i);
+  }
+
+  /**
+   * How far the rail is filled, as a % of its length: all completed steps plus the real progress
+   * made toward the next level (best of the Producer / Builder tracks).
+   */
+  get railFill(): number {
+    const n = this.allLevels.length;
+    if (!this.data || n < 2) return 0;
+    const toNext = this.data.nextLevel
+      ? Math.min(100, Math.max(this.data.producer?.progressPercent || 0, this.data.builder?.premiumProgress || 0)) / 100
+      : 0;
+    return Math.min(100, ((this.currentIndex + toNext) / (n - 1)) * 100);
+  }
+
   stepClass(level: PromotionLevel): string {
     if (!this.data) return 'future';
     const currentRank = this.data.currentLevel.rank;

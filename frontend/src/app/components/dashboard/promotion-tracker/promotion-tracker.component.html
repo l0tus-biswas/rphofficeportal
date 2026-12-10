@@ -48,14 +48,18 @@
       via the <strong>{{ data!.producerMet && data!.builderMet ? 'Producer and Builder tracks' : (data!.producerMet ? 'Producer track' : 'Builder track') }}</strong>. Your upline admin has been notified.</span>
     </div>
 
-    <!-- Level ladder -->
-    <ol class="ladder" aria-label="Promotion levels">
-      <li *ngFor="let lvl of allLevels" class="rung" [ngClass]="stepClass(lvl)">
-        <span class="rung-dot"><i class="bi" [ngClass]="stepClass(lvl) === 'completed' ? 'bi-check-lg' : (stepClass(lvl) === 'next-ready' ? 'bi-unlock-fill' : '')"></i></span>
-        <span class="rung-name">{{ formatLevel(lvl.name) }}</span>
-        <span class="rung-pct">{{ lvl.commissionPercent }}%</span>
-      </li>
-    </ol>
+    <!-- Level journey: even columns, one continuous rail that fills to your real progress -->
+    <div class="ladder" role="group" aria-label="Promotion levels" [class.fade-l]="fadeL" [class.fade-r]="fadeR" (scroll)="updateFades($any($event.target))">
+      <ol class="ladder-track" [style.--n]="allLevels.length" [style.--fill]="railFill + '%'">
+        <span class="rail" aria-hidden="true"><span class="rail-fill"></span></span>
+        <li *ngFor="let lvl of allLevels; let i = index" class="rung" [ngClass]="stepClass(lvl)" [style.--i]="i"
+            [attr.title]="formatLevel(lvl.name) + ' · ' + lvl.commissionPercent + '% commission'">
+          <span class="rung-dot"><i class="bi" [ngClass]="stepClass(lvl) === 'completed' ? 'bi-check-lg' : (stepClass(lvl) === 'next-ready' ? 'bi-unlock-fill' : (stepClass(lvl) === 'current' ? 'bi-star-fill' : ''))"></i></span>
+          <span class="rung-name">{{ formatLevel(lvl.name) }}</span>
+          <span class="rung-pct">{{ lvl.commissionPercent }}%</span>
+        </li>
+      </ol>
+    </div>
 
     <!-- Tracks -->
     <div class="tracks" *ngIf="!data!.isMaxLevel">

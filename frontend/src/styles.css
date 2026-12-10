@@ -606,3 +606,8 @@ td:has(.dropdown-menu.show) { z-index: 1060 !important; }
   .table-stack tbody td { overflow-wrap: anywhere; }
   .table-stack tbody td:first-child:not([data-label=""]) { text-align: right; }
 }
+
+/* Utility padding wins over the large default button padding (e.g. inline "Read more" links) */
+.btn.p-0, .btn.btn-link.p-0 { padding: 0 !important; min-height: 0; display: inline; }
+.btn.px-0 { padding-left: 0 !important; padding-right: 0 !important; }
+.btn.py-0 { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0; }

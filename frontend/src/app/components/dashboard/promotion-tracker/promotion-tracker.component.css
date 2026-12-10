@@ -16,22 +16,54 @@
 .ready-note { display: flex; gap: .65rem; align-items: flex-start; margin-top: 1rem; padding: .8rem 1rem; border-radius: 12px; background: var(--success-light); color: #0c5c42; font-size: .88rem; }
 .ready-note i { margin-top: .15rem; }
 
-/* Level ladder */
-.ladder { list-style: none; display: flex; margin: 1.5rem 0 0; padding: 0 0 .25rem; overflow-x: auto; scrollbar-width: thin; }
-.rung { position: relative; flex: 1 0 84px; display: flex; flex-direction: column; align-items: center; gap: .2rem; text-align: center; padding: 0 .25rem; }
-.rung::before { content: ''; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: var(--gray-200); z-index: 0; }
-.rung:first-child::before { display: none; }
-.rung-dot { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 2px solid var(--gray-300); color: #fff; font-size: .8rem; }
-.rung-name { font-size: .78rem; font-weight: 600; color: var(--gray-500); line-height: 1.2; }
-.rung-pct { font-size: .72rem; color: var(--gray-500); }
-.rung.completed::before, .rung.current::before, .rung.next-ready::before { background: var(--navy-700); }
-.rung.completed .rung-dot { background: var(--navy-700); border-color: var(--navy-700); }
-.rung.current .rung-dot { background: var(--gold-500); border-color: var(--gold-500); box-shadow: 0 0 0 5px rgba(182,154,98,.2); }
-.rung.current .rung-name, .rung.completed .rung-name { color: var(--navy-900); }
-.rung.next-pending .rung-dot { border-color: var(--navy-700); border-style: dashed; }
+/* Level journey */
+.ladder { margin: 1.75rem -.5rem 0; padding: .75rem 1rem .6rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.ladder-track { --n: 11; --col: 104px; position: relative; list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(var(--n), minmax(var(--col), 1fr)); min-width: calc(var(--n) * var(--col)); }
+/* one continuous rail, running from the first dot's centre to the last */
+.rail { position: absolute; top: 15px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); height: 4px; border-radius: 999px; background: var(--gray-200); }
+.rail-fill { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); border-radius: 999px;
+  background: linear-gradient(90deg, var(--navy-700), var(--gold-500)); transform-origin: left; animation: railgrow 1.4s cubic-bezier(.22,.8,.3,1) .15s both; }
+.rail-fill::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, transparent 0, rgba(255,255,255,.55) 50%, transparent 100%); background-size: 200% 100%; animation: railshine 3.2s ease-in-out 1.6s infinite; }
+@keyframes railgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes railshine { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+
+.rung { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem; padding: 0 .35rem; scroll-snap-align: center; cursor: default; }
+.rung-dot { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 3px solid var(--gray-300);
+  color: #fff; font-size: .8rem; transition: transform .2s ease, box-shadow .2s ease; }
+.rung:hover .rung-dot { transform: translateY(-2px) scale(1.08); }
+/* names reserve two lines so every percentage sits on the same baseline */
+.rung-name { font-size: .78rem; font-weight: 600; line-height: 1.25; min-height: 2.5em; display: flex; align-items: flex-start; justify-content: center; margin-top: .35rem; color: var(--gray-500); text-wrap: balance; }
+.rung-pct { font-size: .74rem; font-weight: 600; color: var(--gray-400); padding: .1rem .55rem; border-radius: 999px; background: var(--gray-50); }
+
+.rung.completed .rung-dot { background: var(--navy-700); border-color: var(--navy-700); animation: dotpop .5s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--i) * .09s) both; }
+.rung.completed .rung-name { color: var(--navy-900); }
+.rung.current .rung-dot { background: var(--gold-500); border-color: var(--gold-500); width: 40px; height: 40px; margin: -3px 0 -3px; font-size: .95rem; animation: dotpop .6s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--i) * .09s) both, ping 2.4s ease-out 1.2s infinite; }
+.rung.current .rung-name { color: var(--navy-900); }
+.rung.current .rung-pct { background: var(--gold-50); color: var(--gold-600); }
+.rung.next-pending .rung-dot { border-color: var(--navy-700); border-style: dashed; background: #fff; animation: spin 14s linear infinite; }
 .rung.next-pending .rung-name { color: var(--navy-900); }
-.rung.next-ready .rung-dot { background: var(--success); border-color: var(--success); }
+.rung.next-pending .rung-pct { background: var(--primary-light); color: var(--navy-700); }
+.rung.next-ready .rung-dot { background: var(--success); border-color: var(--success); animation: ping-green 2s ease-out infinite; }
 .rung.next-ready .rung-name { color: #0c5c42; }
+.rung.future .rung-dot { animation: dotfade .5s ease calc(.3s + var(--i) * .06s) both; }
+
+@keyframes dotpop { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes dotfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(182,154,98,.55); } 70%, 100% { box-shadow: 0 0 0 14px rgba(182,154,98,0); } }
+@keyframes ping-green { 0% { box-shadow: 0 0 0 0 rgba(18,128,92,.5); } 70%, 100% { box-shadow: 0 0 0 14px rgba(18,128,92,0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rung.next-pending .rung-dot i { animation: spin 14s linear infinite reverse; }
+
+/* hero: gentle entrance */
+.where { animation: rise .5s ease both; }
+.ready-note { animation: rise .5s ease .1s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-fill, .rail-fill::after, .rung .rung-dot, .rung .rung-dot i, .where, .ready-note { animation: none !important; }
+}
 
 /* Tracks */
 .tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
@@ -59,3 +91,8 @@
 .max-note i { color: var(--gold-500); }
 
 @media (max-width: 767.98px) { .tracks { grid-template-columns: 1fr; } .big { font-size: 1.9rem; } }
+
+/* edge fades hint that the journey scrolls */
+.ladder.fade-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.ladder.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px); mask-image: linear-gradient(90deg, transparent, #000 56px); }
+.ladder.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }

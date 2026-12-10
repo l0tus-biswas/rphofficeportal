@@ -348,6 +348,14 @@ export class TrainingComponent implements OnInit {
     return !!folder?.thumbnail && !this.brokenImages.has(this.getFileUrl(folder.thumbnail));
   }
 
+  /** Stable on-brand cover variant (v0–v3) for materials without a thumbnail. */
+  coverVariant(material: any): string {
+    const s = String(material?._id || material?.title || '');
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return 'v' + (h % 4);
+  }
+
   getTypeChipClass(type: string): string {
     const c: any = { video: 'chip-danger', youtube: 'chip-danger', loom: 'chip-danger', document: 'chip-info', article: 'chip-success', link: 'chip-warning' };
     return c[type] || '';
