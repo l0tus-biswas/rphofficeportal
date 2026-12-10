@@ -71,16 +71,16 @@
         <section *ngIf="recentMaterials.length" class="shelf">
           <h2 class="shelf-title">Continue where you left off</h2>
           <div class="shelf-row">
-            <ng-container *ngFor="let material of recentMaterials">
-              <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material }"></ng-container>
+            <ng-container *ngFor="let material of recentMaterials; let i = index">
+              <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material, i: i }"></ng-container>
             </ng-container>
           </div>
         </section>
         <section *ngIf="newestMaterials.length" class="shelf">
           <h2 class="shelf-title">Newly added</h2>
           <div class="shelf-row">
-            <ng-container *ngFor="let material of newestMaterials">
-              <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material }"></ng-container>
+            <ng-container *ngFor="let material of newestMaterials; let i = index">
+              <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material, i: i }"></ng-container>
             </ng-container>
           </div>
         </section>
@@ -114,10 +114,10 @@
       <!-- All materials -->
       <section *ngIf="!loading && getDisplayMaterials().length > 0" class="shelf">
         <h2 class="shelf-title">{{ currentFolder ? currentFolder.name : (hasActiveFilters ? 'Results' : 'Materials') }}
-          <small class="text-muted">{{ getDisplayMaterials().length }}</small></h2>
+          <span class="count">{{ getDisplayMaterials().length }}</span></h2>
         <div class="materials-grid">
-          <ng-container *ngFor="let material of getDisplayMaterials()">
-            <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material }"></ng-container>
+          <ng-container *ngFor="let material of getDisplayMaterials(); let i = index">
+            <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material, i: i }"></ng-container>
           </ng-container>
         </div>
       </section>
@@ -126,12 +126,16 @@
 </div>
 
 <!-- One consistent media card -->
-<ng-template #mcard let-material>
-  <article class="card material-card">
-    <div class="material-media">
+<ng-template #mcard let-material let-i="i">
+  <article class="card material-card" [style.--i]="i < 12 ? i : 12">
+    <div class="material-media" [ngClass]="getMaterialThumbnail(material) ? 'has-img' : 'cover-default ' + coverVariant(material)">
       <img *ngIf="getMaterialThumbnail(material)" [src]="getMaterialThumbnail(material)" alt="" loading="lazy"
            (error)="markImageBroken(getMaterialThumbnail(material))">
-      <i *ngIf="!getMaterialThumbnail(material)" class="bi" [ngClass]="getTypeIcon(material.type)"></i>
+      <ng-container *ngIf="!getMaterialThumbnail(material)">
+        <span class="cover-mark"><i class="bi" [ngClass]="getTypeIcon(material.type)"></i></span>
+        <span class="cover-title">{{ material.category || 'Training' }}</span>
+      </ng-container>
+      <span class="play-hover" *ngIf="material.url" aria-hidden="true"><i class="bi" [ngClass]="material.type === 'document' ? 'bi-file-earmark-text' : 'bi-play-fill'"></i></span>
       <span class="chip type-chip text-capitalize" [ngClass]="getTypeChipClass(material.type)">{{ material.type }}</span>
       <span *ngIf="material.duration" class="dur"><i class="bi bi-clock me-1"></i>{{ material.duration }}</span>
     </div>

@@ -27,7 +27,7 @@
 /* Shelves */
 .shelf { margin-bottom: 2.25rem; }
 .shelf-title { font-size: 1.5rem; margin-bottom: 1rem; display: flex; align-items: baseline; gap: .6rem; }
-.shelf-title small { font-family: var(--font-body); font-size: .85rem; }
+.shelf-title small { font-family: var(--font-base); font-size: .85rem; }
 .shelf-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(270px, 300px); gap: 1.25rem; overflow-x: auto; padding-bottom: .5rem; scroll-snap-type: x proximity; }
 .shelf-row > * { scroll-snap-align: start; }
 
@@ -55,7 +55,7 @@
 .material-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .type-chip { position: absolute; top: .65rem; left: .65rem; background: #fff; box-shadow: 0 1px 3px rgba(23, 43, 66, .15); }
 .dur { position: absolute; right: .65rem; bottom: .65rem; background: rgba(23, 43, 66, .85); color: #fff; font-size: .72rem; font-weight: 600; padding: .15rem .5rem; border-radius: 8px; }
-.card-title { font-family: var(--font-body) !important; font-size: 1rem !important; font-weight: 600 !important; color: var(--navy-900); margin-bottom: .4rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3; }
+.card-title { font-family: var(--font-base) !important; font-size: 1rem !important; font-weight: 600 !important; color: var(--navy-900); margin-bottom: .4rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3; }
 .card-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.9em; font-size: .86rem; }
 .card-text.expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .meta { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .76rem; color: var(--gray-600); padding-bottom: .9rem; }
@@ -77,3 +77,63 @@
   .type-chip-btn { flex: 0 0 auto; }
   .shelf-row { grid-auto-columns: 82%; }
 }
+
+
+/* ═══════════ Polish: rhythm, covers, motion ═══════════ */
+.lib { gap: 2.25rem; }
+.filter-bar { margin-bottom: 1rem; }
+.type-chips { margin-bottom: 1.75rem; }
+.breadcrumb { margin-bottom: 1.5rem !important; font-size: .85rem; }
+.shelf { margin-bottom: 2.75rem; }
+.shelf:last-child { margin-bottom: 0; }
+.shelf-title { margin: 0 0 1.35rem !important; align-items: center; line-height: 1.15; }
+.shelf-title .count { font: 600 .78rem/1 var(--font-base); padding: .38rem .7rem; border-radius: 999px; background: var(--gray-100); color: var(--gray-600); letter-spacing: .02em; }
+.materials-grid { gap: 1.5rem; }
+.shelf-row { gap: 1.5rem; padding: .35rem .25rem 1rem; margin: -.35rem -.25rem 0; }
+
+/* Cards rise in, staggered */
+.material-card { animation: cardIn .55s cubic-bezier(.22,.8,.3,1) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.material-card:hover { transform: translateY(-4px); border-color: var(--gold-500); box-shadow: 0 16px 36px rgba(23, 43, 66, .14); }
+.material-media img { transition: transform .6s cubic-bezier(.22,.8,.3,1); }
+.material-card:hover .material-media img { transform: scale(1.06); }
+.material-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,26,41,0) 55%, rgba(13,26,41,.28)); pointer-events: none; }
+.material-media .type-chip, .material-media .dur { z-index: 2; }
+
+/* Hover play affordance */
+.play-hover { position: absolute; z-index: 1; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.95); color: var(--navy-900); font-size: 1.6rem; box-shadow: 0 8px 24px rgba(13,26,41,.3); opacity: 0; transform: scale(.7); transition: opacity .25s ease, transform .3s cubic-bezier(.3,1.5,.5,1); }
+.play-hover i { margin-left: 2px; }
+.material-card:hover .play-hover, .material-card:focus-within .play-hover { opacity: 1; transform: scale(1); }
+
+/* Consistent default cover (no thumbnail): branded patterns, 4 variants */
+.cover-default { color: #fff; isolation: isolate; }
+.cover-default::before { content: ''; position: absolute; inset: 0; z-index: -1; background-size: auto, 28px 28px, auto; }
+.cover-default.v0 { background: linear-gradient(135deg, var(--navy-900), var(--navy-700)); }
+.cover-default.v1 { background: linear-gradient(135deg, #1f2f3d, var(--navy-900) 55%, #3a4f66); }
+.cover-default.v2 { background: linear-gradient(135deg, #2c4a6b, var(--navy-800)); }
+.cover-default.v3 { background: linear-gradient(135deg, #3b3a33, #212c33 60%, #2c4a6b); }
+.cover-default::before {
+  background-image:
+    radial-gradient(circle at 85% 15%, rgba(182,154,98,.38), transparent 42%),
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    radial-gradient(circle at 10% 95%, rgba(182,154,98,.18), transparent 38%);
+  background-size: auto, 100% 26px, auto;
+}
+.cover-mark { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; font-size: 1.9rem; color: var(--gold-300);
+  background: rgba(255,255,255,.08); border: 1px solid rgba(228,211,166,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); backdrop-filter: blur(2px); }
+.cover-title { position: absolute; left: 0; right: 0; bottom: .95rem; text-align: center; padding: 0 1rem; font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cover-default .play-hover { background: var(--gold-500); color: var(--navy-950); }
+
+/* Folder cards: same motion language */
+.folder-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.folder-card:hover { transform: translateY(-2px); }
+.folder-card:hover .folder-go { transform: translateX(3px); color: var(--gold-600); }
+.folder-go { transition: transform .2s ease, color .2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .material-card { animation: none; }
+  .material-card:hover, .folder-card:hover { transform: none; }
+  .material-card:hover .material-media img { transform: none; }
+}
+@media (max-width: 767.98px) { .shelf { margin-bottom: 2.25rem; } .materials-grid { gap: 1.1rem; } }
