@@ -11,6 +11,8 @@ import { TranslationService } from './services/translation.service';
 import { filter } from 'rxjs/operators';
 import { Observable, Subscription } from 'rxjs';
 import { User } from './models/user.model';
+import { LayoutService } from './services/layout.service';
+import { NotificationService } from './services/notification.service';
 
 @Component({
   selector: 'app-root',
@@ -20,6 +22,7 @@ import { User } from './models/user.model';
 export class AppComponent implements OnInit, OnDestroy {
   title = 'RHP Office - Recruiting Platform';
   private currentBrandingName = 'RHP Office';
+  private userInitialsSub?: Subscription;
   private broadcastSubscription?: Subscription;
   private broadcastQueueSubscription?: Subscription;
 
@@ -27,6 +30,10 @@ export class AppComponent implements OnInit, OnDestroy {
   isImpersonating$: Observable<boolean>;
   currentUser$: Observable<User | null>;
   exitingImpersonation = false;
+  pageTitle = "";
+  initials = "?";
+  unreadCount = 0;
+  private unreadSub?: Subscription;
 
   constructor(
     private titleService: Title,
@@ -37,8 +44,10 @@ export class AppComponent implements OnInit, OnDestroy {
     private broadcastPopupService: BroadcastPopupService,
     private socketService: SocketService,
     private timezoneService: TimezoneService,
-    private authService: AuthService,
-    private translationService: TranslationService
+    public authService: AuthService,
+    public layout: LayoutService,
+    private translationService: TranslationService,
+    private notificationService: NotificationService
   ) {
     this.isImpersonating$ = this.authService.isImpersonating$;
     this.currentUser$ = this.authService.currentUser$;
@@ -60,6 +69,12 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Initialize once at the app root so translation persists across every route
     this.translationService.init();
+
+    this.unreadSub = this.notificationService.unreadCount$.subscribe(c => (this.unreadCount = c));
+    this.userInitialsSub = this.authService.currentUser$.subscribe(u => {
+      const parts = (u?.name || '').trim().split(/\s+/).filter(Boolean);
+      this.initials = parts.length ? ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() : '?';
+    });
 
     // Subscribe to branding changes and update title and favicon dynamically
     this.brandingService.branding$.subscribe(branding => {
@@ -89,6 +104,8 @@ export class AppComponent implements OnInit, OnDestroy {
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: any) => {
       this.updateMetaForRoute(event.url);
+      this.pageTitle = this.titleFromUrl(event.urlAfterRedirects || event.url);
+      this.layout.closeMobile();
     });
 
     // Listen for new broadcasts and trigger popup
@@ -107,8 +124,18 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.userInitialsSub?.unsubscribe();
+    this.unreadSub?.unsubscribe();
     this.broadcastSubscription?.unsubscribe();
     this.broadcastQueueSubscription?.unsubscribe();
+  }
+
+
+  private titleFromUrl(url: string): string {
+    const segs = url.split(/[?#]/)[0].split('/').filter(Boolean).filter(s => !/^[0-9a-f]{12,}$/i.test(s));
+    if (!segs.length) return '';
+    const label = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    return segs[0] === 'admin' && segs[1] ? `Admin · ${label(segs[1])}` : label(segs[0]);
   }
 
   private updateMetaForRoute(url: string): void {

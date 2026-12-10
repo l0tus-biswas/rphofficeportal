@@ -9,6 +9,7 @@ import { ApaEditService } from '../../../services/apa-edit.service';
   styleUrls: ['./onboarding-status.component.css']
 })
 export class OnboardingStatusComponent implements OnInit, OnDestroy {
+  tab: 'overview' | 'details' | 'background' = 'overview';
   application: any = null;
   loading: boolean = false;
   error: string = '';
@@ -31,6 +32,42 @@ export class OnboardingStatusComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadApplication();
+  }
+
+  /** Application lifecycle shown as a stepper: done / current / blocked / todo. */
+  get journeySteps(): { label: string; state: 'done' | 'current' | 'blocked' | 'todo' }[] {
+    const status = this.application?.status;
+    const labels = ['Application', 'Payment', 'Signature', 'Admin review', 'Active'];
+    // index of the step the applicant is currently on
+    const idxMap: { [k: string]: number } = {
+      pending_payment: 1, pending_signature: 2, pending_resignature: 2, pending_review: 3, rejected: 3, active: 5
+    };
+    const cur = idxMap[status] ?? 5;
+    return labels.map((label, i) => {
+      let state: 'done' | 'current' | 'blocked' | 'todo' = i < cur ? 'done' : i === cur ? 'current' : 'todo';
+      if (i === cur && status === 'rejected') state = 'blocked';
+      return { label, state };
+    });
+  }
+
+  /** The single most important thing the applicant should do right now. */
+  get nextAction(): { kicker: string; title: string; text: string; icon: string; tone: string; cta: string; link: string } {
+    switch (this.application?.status) {
+      case 'pending_payment':
+        return { kicker: 'Next step', title: 'Complete your payment', text: 'Pay the one-time fee to move your application on to signing.', icon: 'bi-credit-card', tone: 'gold', cta: 'Go to payment', link: '/apa-payment' };
+      case 'pending_signature':
+        return { kicker: 'Next step', title: 'Sign your APA agreement', text: 'A signature request was emailed to you from Zoho Sign. Open it and sign to continue.', icon: 'bi-pen', tone: 'gold', cta: 'Open signing page', link: '/sign-apa' };
+      case 'pending_resignature':
+        return { kicker: 'Action needed', title: 'Sign your updated agreement', text: `Your updated application (version ${this.application.currentVersion}) needs your signature. Check your email from Zoho Sign.`, icon: 'bi-pen-fill', tone: 'gold', cta: 'Resend signature request', link: '/onboarding/edit' };
+      case 'pending_review':
+        return { kicker: 'In progress', title: 'Waiting for admin approval', text: 'Thanks for signing. An admin is reviewing your application. Meanwhile, upload any required documents.', icon: 'bi-hourglass-split', tone: 'info', cta: '', link: '' };
+      case 'rejected':
+        return { kicker: 'Blocked', title: 'Your application needs changes', text: `Reason: ${this.application.rejectionReason || 'not provided'}. Correct your details, sign the updated agreement and resubmit.`, icon: 'bi-x-octagon', tone: 'danger', cta: 'Edit and resubmit', link: '/onboarding/edit' };
+      case 'active':
+        return { kicker: 'All set', title: 'Your application is approved', text: 'Finish uploading your onboarding documents so we can complete your appointment.', icon: 'bi-patch-check', tone: 'success', cta: 'Upload documents', link: '/onboarding-hub' };
+      default:
+        return { kicker: 'Status', title: 'Application in progress', text: 'Review your submitted details below.', icon: 'bi-file-earmark-text', tone: 'info', cta: '', link: '' };
+    }
   }
 
   get editStatus(): string {
@@ -99,7 +136,6 @@ export class OnboardingStatusComponent implements OnInit, OnDestroy {
         this.fetchingDocument = false;
       },
       error: (error) => {
-        console.error('Failed to fetch signed document:', error);
         this.fetchingDocument = false;
       }
     });
@@ -111,7 +147,7 @@ export class OnboardingStatusComponent implements OnInit, OnDestroy {
         if (this.documentBlobUrl) window.URL.revokeObjectURL(this.documentBlobUrl);
         this.documentBlobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
       },
-      error: (error) => console.error('Failed to load signed document:', error)
+      error: () => { /* viewer stays disabled */ }
     });
   }
 

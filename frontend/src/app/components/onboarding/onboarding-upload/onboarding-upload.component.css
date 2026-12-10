@@ -4,13 +4,13 @@
 }
 
 .upload-area {
-  background-color: #f8f9fa;
+  background-color: var(--gray-50);
   transition: all 0.3s ease;
   cursor: pointer;
 }
 
 .upload-area:hover {
-  background-color: #e9ecef;
+  background-color: var(--gray-100);
 }
 
 .upload-area.border-success {
@@ -32,3 +32,10 @@
 .border-dashed {
   border-style: dashed !important;
 }
+
+/* polish */
+.onboarding-upload-page { background: #fff; min-height: 0; }
+.upload-card { box-shadow: none; }
+.upload-card:hover, .card:hover { transform: none; }
+.upload-area.border-success { background-color: var(--success-light); }
+.progress-bar { background-color: var(--gold-500); }

@@ -1,17 +1,14 @@
-/* promotion-levels.component.css */
+.pl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.pl-kpi { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: .15rem; }
+.pl-kpi-label { font-size: .78rem; color: var(--gray-500); font-weight: 600; }
+.pl-kpi-value { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.1; color: var(--navy-900); }
+.pl-kpi-text { font-size: 1.5rem; padding-top: .35rem; }
+.pl-hint { color: var(--gray-500); font-size: .85rem; margin-bottom: .75rem; }
+.pl-hint .bi { margin-right: .35rem; }
+.pl-num { display: inline-flex; align-items: center; justify-content: center; min-width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--navy-900); color: var(--gold-50); font-size: .8rem; font-weight: 600; }
+.pl-name { font-weight: 600; color: var(--navy-900); }
+.pl-inactive { opacity: .55; }
+.pl-req { font-size: .85rem; color: var(--gray-700); }
 
-.card {
-  transition: box-shadow 0.2s ease;
-}
-
-.card:hover {
-  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.1) !important;
-}
-
-.modal.show {
-  background-color: rgba(0, 0, 0, 0.5);
-}
-
-.modal-backdrop.show {
-  opacity: 0.5;
-}
+.modal.show { background-color: rgba(0, 0, 0, 0.5); }
+.modal-backdrop.show { opacity: 0.5; }

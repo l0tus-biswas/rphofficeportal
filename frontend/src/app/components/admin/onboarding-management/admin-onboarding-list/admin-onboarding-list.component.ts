@@ -2,6 +2,7 @@ import { getAppTimezone } from '../../../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OnboardingHubService, AdminOnboardingOverviewRow } from '../../../../services/onboarding-hub.service';
+import { DtColumn } from '../../../../ui/data-table/data-table.component';
 import { ApaEditService, AdminApaEditRequestRow } from '../../../../services/apa-edit.service';
 
 @Component({
@@ -151,11 +152,11 @@ export class AdminOnboardingListComponent implements OnInit {
 
   getEditBadgeClass(status: string): string {
     switch (status) {
-      case 'pending': return 'badge bg-warning text-dark';
-      case 'approved': return 'badge bg-success';
-      case 'denied': return 'badge bg-danger';
-      case 'locked': return 'badge bg-secondary';
-      default: return 'badge bg-light text-dark';
+      case 'pending': return 'chip chip-warning';
+      case 'approved': return 'chip chip-success';
+      case 'denied': return 'chip chip-danger';
+      case 'locked': return 'chip';
+      default: return 'chip';
     }
   }
 
@@ -166,25 +167,54 @@ export class AdminOnboardingListComponent implements OnInit {
   loadOnboardings(): void {
     this.loading = true;
     this.error = '';
-    
-    this.onboardingHubService.getAdminOverview(
-      this.currentPage,
-      this.pageSize,
-      this.statusFilter || undefined,
-      this.searchQuery || undefined
-    ).subscribe({
+    // Load every agent once; filtering, search and paging happen client-side so the tiles show true totals.
+    this.onboardingHubService.getAdminOverview(1, 2000).subscribe({
       next: (response) => {
-        this.onboardings = response.rows || [];
-        this.totalItems = response.pagination.total;
-        this.totalPages = response.pagination.pages;
+        const order: Record<string, number> = { pending: 0, missing: 1, rejected: 2, 'not-started': 3, approved: 4 };
+        this.onboardings = (response.rows || []).map((r: any) => ({ ...r, agentKey: r.agent?._id })).sort((a: AdminOnboardingOverviewRow, b: AdminOnboardingOverviewRow) =>
+          (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
+          new Date(b.lastUploadedAt || 0).getTime() - new Date(a.lastUploadedAt || 0).getTime());
+        this.totalItems = this.onboardings.length;
         this.loading = false;
         this.calculateStats();
+        if (!this.filterTouched) { this.statusFilter = this.stats.pending > 0 ? 'pending' : ''; }
+        this.applyFilter();
       },
       error: (error) => {
         this.error = error.error?.message || 'Failed to load onboardings';
         this.loading = false;
       }
     });
+  }
+
+  filterTouched = false;
+  filtered: AdminOnboardingOverviewRow[] = [];
+
+  columns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, value: (r: any) => `${r.agent?.name || ''} ${r.agent?.email || ''}`.trim() },
+    { key: 'status', label: 'Status', value: (r: any) => r.status },
+    { key: 'progress', label: 'Required docs', type: 'number', value: (r: any) => r.totalRequired ? r.uploadedRequired / r.totalRequired : 0 },
+    { key: 'lastUploadedAt', label: 'Last upload', type: 'date' },
+    { key: 'approved', label: 'Approved', value: (r: any) => `${r.approvedRequired}/${r.totalRequired}` }
+  ];
+
+  editColumns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, value: (r: any) => `${r.agent?.name || ''} ${r.agent?.email || ''}`.trim() },
+    { key: 'reason', label: 'Reason', value: (r: any) => r.editRequest?.reason || '' },
+    { key: 'status', label: 'Status', value: (r: any) => r.editRequest?.status },
+    { key: 'requestedAt', label: 'Requested', type: 'date', value: (r: any) => r.editRequest?.requestedAt }
+  ];
+
+  historyRow: AdminApaEditRequestRow | null = null;
+
+  setStatus(value: string): void {
+    this.filterTouched = true;
+    this.statusFilter = this.statusFilter === value ? '' : value;
+    this.applyFilter();
+  }
+
+  applyFilter(): void {
+    this.filtered = this.statusFilter ? this.onboardings.filter(o => o.status === this.statusFilter) : this.onboardings;
   }
 
   calculateStats(): void {
@@ -196,42 +226,12 @@ export class AdminOnboardingListComponent implements OnInit {
     this.stats.notStarted = this.onboardings.filter(o => o.status === 'not-started').length;
   }
 
-  onSearch(): void {
-    this.currentPage = 1;
-    this.loadOnboardings();
+  initials(name?: string): string {
+    return (name || '?').split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
   }
 
-  onFilterChange(): void {
-    this.currentPage = 1;
-    this.loadOnboardings();
-  }
-
-  clearFilters(): void {
-    this.statusFilter = '';
-    this.searchQuery = '';
-    this.currentPage = 1;
-    this.loadOnboardings();
-  }
-
-  goToPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
-      this.loadOnboardings();
-    }
-  }
-
-  nextPage(): void {
-    if (this.currentPage < this.totalPages) {
-      this.currentPage++;
-      this.loadOnboardings();
-    }
-  }
-
-  previousPage(): void {
-    if (this.currentPage > 1) {
-      this.currentPage--;
-      this.loadOnboardings();
-    }
+  progressPct(o: AdminOnboardingOverviewRow): number {
+    return o.totalRequired > 0 ? Math.round((o.uploadedRequired / o.totalRequired) * 100) : 0;
   }
 
   viewDetails(userId?: string): void {
@@ -241,11 +241,11 @@ export class AdminOnboardingListComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     switch (status) {
-      case 'approved': return 'badge bg-success';
-      case 'rejected': return 'badge bg-danger';
-      case 'missing': return 'badge bg-warning text-dark';
-      case 'pending': return 'badge bg-info';
-      default: return 'badge bg-secondary';
+      case 'approved': return 'chip chip-success';
+      case 'rejected': return 'chip chip-danger';
+      case 'missing': return 'chip chip-warning';
+      case 'pending': return 'chip chip-info';
+      default: return 'chip';
     }
   }
 

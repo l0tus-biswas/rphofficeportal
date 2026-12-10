@@ -2,6 +2,7 @@ import { getAppTimezone } from '../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ExamfxService, ExamFXProgress, ExamFXSummary, ExamFXCsvUploadResult, ExamFXImportBatch } from '../../services/examfx.service';
+import { DtColumn } from '../../ui/data-table/data-table.component';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -41,6 +42,27 @@ export class ExamfxProgressComponent implements OnInit {
 
   // Last synced
   lastSyncedDate: string | null = null;
+
+  matchedCols: DtColumn[] = [
+    { key: 'agentName', label: 'Agent' }, { key: 'agentEmail', label: 'Email' }, { key: 'course', label: 'Course' },
+    { key: 'progress', label: 'Progress', type: 'number' }, { key: 'cert', label: 'Certificate', value: (m: any) => m.certificateStatus || '' }
+  ];
+  unmatchedCols: DtColumn[] = [
+    { key: 'rowIndex', label: 'Row', type: 'number' }, { key: 'candidate', label: 'Name' }, { key: 'email', label: 'Email' },
+    { key: 'course', label: 'Course' }, { key: 'reason', label: 'Reason' }
+  ];
+  historyCols: DtColumn[] = [
+    { key: 'agentName', label: 'Agent' }, { key: 'agentEmail', label: 'Email' },
+    { key: 'status', label: 'Status', value: (a: any) => this.getStatusLabel(a.enrollmentStatus) },
+    { key: 'progress', label: 'Progress', type: 'number', value: (a: any) => a.overallPercentComplete },
+    { key: 'courseCount', label: 'Courses', type: 'number' }
+  ];
+  examCols: DtColumn[] = [
+    { key: 'examName', label: 'Exam' }, { key: 'dateTaken', label: 'Date taken', type: 'date' },
+    { key: 'score', label: 'Score', value: (e: any) => e.score + '%' }, { key: 'passingScore', label: 'Passing', value: (e: any) => e.passingScore + '%' },
+    { key: 'result', label: 'Result', value: (e: any) => (e.passed ? 'Passed' : 'Failed') },
+    { key: 'time', label: 'Time', value: (e: any) => this.formatMinutes(e.timeSpentMinutes) }
+  ];
 
   constructor(
     private examfxService: ExamfxService,

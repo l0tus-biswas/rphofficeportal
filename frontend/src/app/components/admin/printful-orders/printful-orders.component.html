@@ -2,198 +2,127 @@
 <div class="printful-orders-page py-4">
   <div class="container-fluid">
 
-    <!-- Page Header -->
-    <div class="page-header mb-4">
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-          <h2 class="page-title mb-1">
-            <i class="bi bi-bag-check me-2 text-primary"></i>
-            Store Order Management
-          </h2>
-          <p class="text-muted mb-0">Review, approve, and manage Printful product orders.</p>
-        </div>
-        <button class="btn btn-outline-primary btn-sm" (click)="loadOrders()">
-          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
-        </button>
-      </div>
-    </div>
+    <app-page-header title="Store orders" icon="bi-bag-check"
+      subtitle="Review, approve and manage Printful product orders."
+      [crumbs]="[{label:'Admin'},{label:'Store orders'}]">
+      <button class="btn btn-outline-secondary" (click)="loadOrders()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </app-page-header>
 
-    <!-- Status Cards -->
-    <div class="row g-3 mb-4">
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center" style="cursor:pointer;" (click)="filterStatus = 'pending_review'; applyFilter()">
-          <div class="card-body py-3">
-            <div class="h3 fw-bold text-warning mb-0">{{ counts.pending }}</div>
-            <small class="text-muted">Pending Review</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center" style="cursor:pointer;" (click)="filterStatus = 'approved'; applyFilter()">
-          <div class="card-body py-3">
-            <div class="h3 fw-bold text-success mb-0">{{ counts.approved }}</div>
-            <small class="text-muted">Approved</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center" style="cursor:pointer;" (click)="filterStatus = 'rejected'; applyFilter()">
-          <div class="card-body py-3">
-            <div class="h3 fw-bold text-danger mb-0">{{ counts.rejected }}</div>
-            <small class="text-muted">Rejected</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center" style="cursor:pointer;" (click)="filterStatus = 'all'; applyFilter()">
-          <div class="card-body py-3">
-            <div class="h3 fw-bold text-primary mb-0">{{ counts.total }}</div>
-            <small class="text-muted">Total Orders</small>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body py-2 px-3">
-        <div class="d-flex align-items-center gap-3 flex-wrap">
-          <div class="d-flex align-items-center gap-2">
-            <label class="small text-muted mb-0">Status:</label>
-            <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="applyFilter()" style="width: auto;">
-              <option value="all">All</option>
-              <option value="pending_review">Pending Review</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </div>
-          <div class="d-flex align-items-center gap-2">
-            <label class="small text-muted mb-0">Payment:</label>
-            <select class="form-select form-select-sm" [(ngModel)]="filterPayment" (change)="applyFilter()" style="width: auto;">
-              <option value="all">All</option>
-              <option value="paid">Paid</option>
-              <option value="pending">Pending</option>
-              <option value="unpaid">Unpaid</option>
-              <option value="refunded">Refunded</option>
-              <option value="failed">Failed</option>
-            </select>
-          </div>
-          <div class="flex-grow-1">
-            <input type="text" class="form-control form-control-sm" [(ngModel)]="searchQuery"
-                   placeholder="Search by name, email, product..." (keyup.enter)="applyFilter()">
-          </div>
-          <button class="btn btn-primary btn-sm" (click)="applyFilter()">
-            <i class="bi bi-search"></i>
-          </button>
-        </div>
-      </div>
+    <!-- Status tiles (click to filter) -->
+    <div class="kpi-row" *ngIf="!showDetail">
+      <button type="button" class="kpi kpi-gold" [class.active]="filterStatus === 'pending_review'" (click)="filterStatus = 'pending_review'; applyFilter()">
+        <div class="kpi-label">Pending review</div><div class="kpi-value">{{ counts.pending }}</div>
+      </button>
+      <button type="button" class="kpi kpi-success" [class.active]="filterStatus === 'approved'" (click)="filterStatus = 'approved'; applyFilter()">
+        <div class="kpi-label">Approved</div><div class="kpi-value">{{ counts.approved }}</div>
+      </button>
+      <button type="button" class="kpi kpi-danger" [class.active]="filterStatus === 'rejected'" (click)="filterStatus = 'rejected'; applyFilter()">
+        <div class="kpi-label">Rejected</div><div class="kpi-value">{{ counts.rejected }}</div>
+      </button>
+      <button type="button" class="kpi kpi-navy" [class.active]="filterStatus === 'all'" (click)="filterStatus = 'all'; applyFilter()">
+        <div class="kpi-label">Total orders</div><div class="kpi-value">{{ counts.total }}</div>
+      </button>
     </div>
 
     <!-- Success / Error Messages -->
     <div *ngIf="actionSuccess" class="alert alert-success d-flex align-items-center mb-3">
       <i class="bi bi-check-circle-fill me-2"></i>{{ actionSuccess }}
-      <button class="btn-close ms-auto" (click)="actionSuccess = ''"></button>
+      <button class="btn-close ms-auto" aria-label="Dismiss" (click)="actionSuccess = ''"></button>
     </div>
     <div *ngIf="actionError" class="alert alert-danger d-flex align-items-center mb-3">
       <i class="bi bi-x-circle-fill me-2"></i>{{ actionError }}
-      <button class="btn-close ms-auto" (click)="actionError = ''"></button>
+      <button class="btn-close ms-auto" aria-label="Dismiss" (click)="actionError = ''"></button>
     </div>
 
-    <!-- Loading -->
-    <div *ngIf="loading" class="text-center py-5">
-      <div class="spinner-border text-primary"></div>
-      <p class="mt-3 text-muted">Loading orders...</p>
-    </div>
+    <!-- Orders -->
+    <div *ngIf="!showDetail">
+      <app-empty-state *ngIf="!loading && error" tone="error" title="Couldn't load orders" [message]="error">
+        <button class="btn btn-primary" (click)="loadOrders()">Retry</button>
+      </app-empty-state>
 
-    <!-- Error -->
-    <div *ngIf="!loading && error" class="alert alert-danger">
-      <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
-    </div>
-
-    <!-- Orders Table -->
-    <div *ngIf="!loading && !error && !showDetail" class="card border-0 shadow-sm">
-      <div class="card-body p-0">
-        <div *ngIf="orders.length === 0" class="text-center py-5 text-muted">
-          <i class="bi bi-inbox display-3 opacity-50"></i>
-          <p class="mt-3">No orders found.</p>
+      <app-data-table *ngIf="!error" [columns]="columns" [data]="orders" [loading]="loading" [searchable]="false" [selectable]="true"
+          [clickableRows]="true" (rowClick)="viewOrder($event)" rowKey="id" [pageSize]="100" [pageSizes]="[100]"
+          storageKey="admin-store-orders" exportName="store-orders" noun="orders"
+          emptyIcon="bi-bag" emptyTitle="No orders found" emptyMessage="Orders placed from the agent store appear here. Try changing the filters.">
+        <div dtFilters class="po-filters">
+          <div class="po-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" class="form-control" [(ngModel)]="searchQuery" aria-label="Search orders"
+                   placeholder="Search name, email, product (Enter)" (keyup.enter)="applyFilter()">
+          </div>
+          <select class="form-select" [(ngModel)]="filterStatus" (change)="applyFilter()" aria-label="Order status">
+            <option value="all">All statuses</option>
+            <option value="pending_review">Pending review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <select class="form-select" [(ngModel)]="filterPayment" (change)="applyFilter()" aria-label="Payment status">
+            <option value="all">All payments</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="refunded">Refunded</option>
+            <option value="failed">Failed</option>
+          </select>
+          <button type="button" class="btn btn-outline-secondary" *ngIf="hasFilters" (click)="filterStatus = 'all'; filterPayment = 'all'; searchQuery = ''; applyFilter()"><i class="bi bi-x-circle me-1"></i>Reset</button>
         </div>
-        <div *ngIf="orders.length > 0" class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th style="width: 50px;"></th>
-                <th>Agent</th>
-                <th>Product</th>
-                <th class="text-center">Qty</th>
-                <th class="text-end">Total</th>
-                <th class="text-center">Payment</th>
-                <th class="text-center">Status</th>
-                <th>Date</th>
-                <th class="text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let order of orders" class="order-row" style="cursor: pointer;">
-                <td (click)="viewOrder(order)">
-                  <img *ngIf="!orderImgMissing(order)"
-                       [src]="orderImg(order)" (error)="onOrderImgError(order)"
-                       class="rounded" style="width: 36px; height: 36px; object-fit: cover;">
-                  <div *ngIf="orderImgMissing(order)" class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-box text-muted small"></i>
-                  </div>
-                </td>
-                <td (click)="viewOrder(order)">
-                  <div class="fw-semibold small">{{ order.user?.name || 'Unknown' }}</div>
-                  <div class="text-muted" style="font-size: 0.7rem;">{{ order.user?.email }}</div>
-                </td>
-                <td (click)="viewOrder(order)">
-                  <div class="small fw-semibold">{{ order.cardName || order.product?.name || 'Product' }}</div>
-                  <div class="text-muted" style="font-size: 0.7rem;">{{ order.product?.variantName }}</div>
-                </td>
-                <td class="text-center" (click)="viewOrder(order)">{{ order.product?.quantity || 1 }}</td>
-                <td class="text-end fw-semibold" (click)="viewOrder(order)">${{ order.total?.toFixed(2) }}</td>
-                <td class="text-center" (click)="viewOrder(order)">
-                  <span class="badge" [ngClass]="getStatusClass(order.paymentStatus)">{{ getStatusLabel(order.paymentStatus) }}</span>
-                </td>
-                <td class="text-center" (click)="viewOrder(order)">
-                  <span class="badge" [ngClass]="getStatusClass(order.adminStatus)">{{ getStatusLabel(order.adminStatus) }}</span>
-                </td>
-                <td class="text-nowrap small" (click)="viewOrder(order)">{{ formatDate(order.created) }}</td>
-                <td class="text-center">
-                  <div class="btn-group btn-group-sm">
-                    <button *ngIf="order.adminStatus === 'pending_review'" class="btn btn-outline-success" title="Approve"
-                            (click)="approveOrder(order)" [disabled]="actionLoading === order.id">
-                      <i class="bi bi-check-lg"></i>
-                    </button>
-                    <button *ngIf="order.adminStatus === 'pending_review'" class="btn btn-outline-danger" title="Reject"
-                            (click)="rejectOrder(order)" [disabled]="actionLoading === order.id">
-                      <i class="bi bi-x-lg"></i>
-                    </button>
-                    <button class="btn btn-outline-secondary" title="View Details" (click)="viewOrder(order)">
-                      <i class="bi bi-eye"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+
+        <ng-template dtCell="agent" let-order>
+          <div class="po-agent">
+            <img *ngIf="!orderImgMissing(order)" [src]="orderImg(order)" (error)="onOrderImgError(order)" alt="" class="po-thumb">
+            <div *ngIf="orderImgMissing(order)" class="thumb-fallback"><i class="bi bi-box text-muted small"></i></div>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ order.user?.name || 'Unknown' }}</div>
+              <span class="cell-sub text-truncate">{{ order.user?.email }}</span>
+            </div>
+          </div>
+        </ng-template>
+        <ng-template dtCell="product" let-order>
+          <div class="fw-semibold truncate" [title]="order.cardName || order.product?.name || 'Product'">{{ order.cardName || order.product?.name || 'Product' }}</div>
+          <span class="cell-sub">{{ order.product?.variantName }}</span>
+        </ng-template>
+        <ng-template dtCell="total" let-order><span class="num fw-semibold">${{ order.total?.toFixed(2) }}</span></ng-template>
+        <ng-template dtCell="paymentStatus" let-order><span class="chip" [ngClass]="getStatusClass(order.paymentStatus)">{{ getStatusLabel(order.paymentStatus) }}</span></ng-template>
+        <ng-template dtCell="adminStatus" let-order><span class="chip" [ngClass]="getStatusClass(order.adminStatus)">{{ getStatusLabel(order.adminStatus) }}</span></ng-template>
+        <ng-template dtCell="created" let-order><small class="text-nowrap">{{ formatDate(order.created) }}</small></ng-template>
+
+        <ng-template #dtActions let-order>
+          <div class="d-inline-flex gap-1">
+            <button *ngIf="order.adminStatus === 'pending_review'" class="btn btn-sm btn-outline-success" title="Approve" aria-label="Approve order"
+                    (click)="approveOrder(order)" [disabled]="actionLoading === order.id">
+              <i class="bi bi-check-lg"></i>
+            </button>
+            <button *ngIf="order.adminStatus === 'pending_review'" class="btn btn-sm btn-outline-danger" title="Reject" aria-label="Reject order"
+                    (click)="rejectOrder(order)" [disabled]="actionLoading === order.id">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" title="View details" aria-label="View details" (click)="viewOrder(order)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </ng-template>
+
+        <ng-template #dtBulk let-rows let-clear="clear">
+          <button type="button" class="btn btn-success btn-sm" (click)="bulkApprove(rows, clear)"><i class="bi bi-check-lg me-1"></i>Approve selected</button>
+        </ng-template>
+      </app-data-table>
 
       <!-- Pagination -->
-      <div *ngIf="totalPages > 1" class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+      <div *ngIf="!loading && totalPages > 1" class="po-pager">
         <small class="text-muted">Showing {{ orders.length }} of {{ totalOrders }} orders</small>
-        <nav>
+        <nav aria-label="Orders pages">
           <ul class="pagination pagination-sm mb-0">
             <li class="page-item" [class.disabled]="currentPage === 1">
-              <button class="page-link" (click)="changePage(currentPage - 1)">‹</button>
+              <button class="page-link" aria-label="Previous page" (click)="changePage(currentPage - 1)">‹</button>
             </li>
             <li *ngFor="let p of [].constructor(totalPages); let i = index"
                 class="page-item" [class.active]="currentPage === i + 1">
               <button class="page-link" (click)="changePage(i + 1)">{{ i + 1 }}</button>
             </li>
             <li class="page-item" [class.disabled]="currentPage === totalPages">
-              <button class="page-link" (click)="changePage(currentPage + 1)">›</button>
+              <button class="page-link" aria-label="Next page" (click)="changePage(currentPage + 1)">›</button>
             </li>
           </ul>
         </nav>
@@ -202,25 +131,25 @@
 
     <!-- ═══════════ ORDER DETAIL PANEL ═══════════ -->
     <div *ngIf="showDetail && selectedOrder" class="order-detail-panel">
-      <button class="btn btn-outline-secondary btn-sm mb-3" (click)="closeDetail()">
+      <button class="btn btn-outline-secondary mb-3" (click)="closeDetail()">
         <i class="bi bi-arrow-left me-1"></i> Back to Orders
       </button>
 
       <div class="row g-4">
         <!-- Left: Order Info -->
         <div class="col-12 col-lg-8">
-          <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+          <div class="panel">
+            <div class="panel-head">
               <h5 class="mb-0 fw-semibold">
-                <i class="bi bi-bag me-2 text-primary"></i>
+                <i class="bi bi-bag me-2"></i>
                 Order Details
               </h5>
               <div class="d-flex gap-2">
-                <span class="badge" [ngClass]="getStatusClass(selectedOrder!.adminStatus)">{{ getStatusLabel(selectedOrder!.adminStatus) }}</span>
-                <span class="badge" [ngClass]="getStatusClass(selectedOrder!.paymentStatus)">{{ getStatusLabel(selectedOrder!.paymentStatus) }}</span>
+                <span class="chip" [ngClass]="getStatusClass(selectedOrder!.adminStatus)">{{ getStatusLabel(selectedOrder!.adminStatus) }}</span>
+                <span class="chip" [ngClass]="getStatusClass(selectedOrder!.paymentStatus)">{{ getStatusLabel(selectedOrder!.paymentStatus) }}</span>
               </div>
             </div>
-            <div class="card-body p-4">
+            <div class="panel-body">
 
               <!-- Product Info -->
               <div class="d-flex align-items-start gap-3 mb-4">
@@ -255,7 +184,7 @@
                     <hr class="my-1">
                     <div class="d-flex justify-content-between fw-bold">
                       <span>Total</span>
-                      <span class="text-success">${{ selectedOrder!.total?.toFixed(2) }}</span>
+                      <span>${{ selectedOrder!.total?.toFixed(2) }}</span>
                     </div>
                   </div>
                 </div>
@@ -263,7 +192,7 @@
 
               <!-- Personalization -->
               <div *ngIf="selectedOrder.textValues && (selectedOrder.textValues | json) !== '{}'" class="mb-4">
-                <h6 class="fw-semibold mb-2"><i class="bi bi-pencil-square me-1 text-primary"></i> Customization</h6>
+                <h6 class="fw-semibold mb-2"><i class="bi bi-pencil-square me-1"></i> Customization</h6>
                 <div class="bg-light rounded p-3">
                   <div *ngFor="let item of selectedOrder.textValues | keyvalue" class="d-flex mb-1">
                     <span class="fw-semibold small me-2">{{ item.key }}:</span>
@@ -275,12 +204,12 @@
               <!-- Agent Info -->
               <div class="row g-3 mb-4">
                 <div class="col-md-6">
-                  <h6 class="fw-semibold mb-2"><i class="bi bi-person me-1 text-primary"></i> Agent</h6>
+                  <h6 class="fw-semibold mb-2"><i class="bi bi-person me-1"></i> Agent</h6>
                   <div class="small">{{ selectedOrder!.user?.name }}</div>
                   <div class="small text-muted">{{ selectedOrder!.user?.email }}</div>
                 </div>
                 <div class="col-md-6">
-                  <h6 class="fw-semibold mb-2"><i class="bi bi-truck me-1 text-primary"></i> Ship To</h6>
+                  <h6 class="fw-semibold mb-2"><i class="bi bi-truck me-1"></i> Ship To</h6>
                   <div class="small">
                     {{ selectedOrder!.shippingAddress?.name }}<br>
                     {{ selectedOrder!.shippingAddress?.address1 }}
@@ -298,7 +227,7 @@
                 </div>
                 <div class="col-md-4">
                   <div class="small text-muted">Printful Status</div>
-                  <span class="badge" [ngClass]="getStatusClass(selectedOrder!.printfulStatus)">{{ getStatusLabel(selectedOrder!.printfulStatus) }}</span>
+                  <span class="chip" [ngClass]="getStatusClass(selectedOrder!.printfulStatus)">{{ getStatusLabel(selectedOrder!.printfulStatus) }}</span>
                 </div>
                 <div class="col-md-4">
                   <div class="small text-muted">Paid At</div>
@@ -338,11 +267,11 @@
         <!-- Right: Actions + Notes -->
         <div class="col-12 col-lg-4">
           <!-- Actions Card -->
-          <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white border-bottom py-3">
-              <h6 class="mb-0 fw-semibold"><i class="bi bi-gear me-2 text-primary"></i> Actions</h6>
+          <div class="panel">
+            <div class="panel-head">
+              <h6 class="mb-0 fw-semibold"><i class="bi bi-gear me-2"></i> Actions</h6>
             </div>
-            <div class="card-body">
+            <div class="panel-body">
               <div *ngIf="actionSuccess" class="alert alert-success small py-2">{{ actionSuccess }}</div>
               <div *ngIf="actionError" class="alert alert-danger small py-2">{{ actionError }}</div>
 
@@ -364,11 +293,11 @@
           </div>
 
           <!-- Notes Card -->
-          <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom py-3">
-              <h6 class="mb-0 fw-semibold"><i class="bi bi-sticky me-2 text-primary"></i> Admin Notes</h6>
+          <div class="panel">
+            <div class="panel-head">
+              <h6 class="mb-0 fw-semibold"><i class="bi bi-sticky me-2"></i> Admin Notes</h6>
             </div>
-            <div class="card-body">
+            <div class="panel-body">
               <textarea class="form-control mb-3" rows="4" [(ngModel)]="notesInput" placeholder="Add notes about this order..."></textarea>
               <button class="btn btn-primary btn-sm w-100" (click)="saveNotes(selectedOrder!)" [disabled]="actionLoading === selectedOrder!.id">
                 <i class="bi bi-floppy me-1"></i> Save Notes
@@ -383,13 +312,13 @@
     <div *ngIf="showReceipt" class="modal-backdrop-custom" (click)="closeReceipt()"></div>
     <div *ngIf="showReceipt" class="receipt-modal">
       <div class="card border-0 shadow-lg" style="max-width: 500px; width: 100%;">
-        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-          <h6 class="mb-0 fw-semibold"><i class="bi bi-receipt me-2 text-primary"></i> Payment Receipt</h6>
+        <div class="panel-head">
+          <h6 class="mb-0 fw-semibold"><i class="bi bi-receipt me-2"></i> Payment Receipt</h6>
           <button class="btn-close" (click)="closeReceipt()"></button>
         </div>
-        <div class="card-body p-4">
+        <div class="panel-body">
           <div *ngIf="loadingReceipt" class="text-center py-4">
-            <div class="spinner-border text-primary"></div>
+            <div class="spinner-border"></div>
           </div>
 
           <div *ngIf="!loadingReceipt && receipt">
@@ -451,7 +380,7 @@
               </div>
               <div class="d-flex justify-content-between small mb-1">
                 <span class="text-muted">Status</span>
-                <span class="badge bg-success">{{ receipt.stripe.charge.status }}</span>
+                <span class="chip chip-success">{{ receipt.stripe.charge.status }}</span>
               </div>
               <div class="d-flex justify-content-between small">
                 <span class="text-muted">Date</span>

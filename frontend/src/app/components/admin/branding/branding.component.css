@@ -1,16 +1,27 @@
-.card {
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-}
+.logo-stage { position: relative; border: 1px dashed var(--gray-300); border-radius: 12px; background: var(--gray-50); padding: 1.5rem; text-align: center; }
+.logo-stage img { max-width: 100%; max-height: 150px; height: auto; }
+.logo-label { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-500); margin-bottom: .75rem; }
+.clear-btn { position: absolute; top: .5rem; right: .5rem; }
+.about-list li { display: flex; gap: .6rem; margin-bottom: .75rem; font-size: .88rem; color: var(--gray-600); }
+.about-list i { color: var(--success); }
 
-.img-thumbnail {
-  max-width: 100%;
-  height: auto;
-}
+.brand-preview { display: flex; align-items: center; gap: .85rem; background: var(--navy-900); color: #fff; border-radius: 12px; padding: .9rem 1.2rem; min-height: 64px; }
+.brand-preview-logo { max-height: 36px; max-width: 120px; object-fit: contain; }
+.brand-preview-name { font-weight: 600; font-size: 1.05rem; }
 
-.position-relative {
-  position: relative;
-}
-
-.gap-2 {
-  gap: 0.5rem;
+.cfg-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.cfg-nav { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: .25rem; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: .6rem; }
+.cfg-nav-item { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 12px; padding: .6rem .75rem; min-height: 48px; color: var(--gray-800); }
+.cfg-nav-item > i { font-size: 1.1rem; color: var(--gray-500); }
+.cfg-nav-item:hover { background: var(--gray-50); }
+.cfg-nav-item:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
+.cfg-nav-item.active { background: var(--gold-50); box-shadow: inset 3px 0 0 var(--gold-500); }
+.cfg-nav-item.active > i { color: var(--gold-600); }
+.cfg-hint { font-size: .75rem; color: var(--gray-500); }
+.cfg-main { min-width: 0; }
+@media (max-width: 991.98px) {
+  .cfg-layout { grid-template-columns: 1fr; }
+  .cfg-nav { position: static; flex-direction: row; overflow-x: auto; padding: .4rem; }
+  .cfg-nav-item { width: auto; flex: none; white-space: nowrap; }
+  .cfg-hint { display: none; }
 }

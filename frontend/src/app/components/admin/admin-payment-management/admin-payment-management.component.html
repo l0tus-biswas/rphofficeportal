@@ -2,320 +2,211 @@
 <div class="admin-payment-management">
   <div class="container-fluid py-4">
     
-    <!-- Header -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <h1 class="h3 mb-1">Payment Management</h1>
-        <p class="text-muted mb-0">Manage payments, subscriptions, and payment settings</p>
-      </div>
-    </div>
+    <app-page-header title="Payments" icon="bi-credit-card-2-front"
+      subtitle="Track setup fees, recurring subscriptions and the pricing that drives them."
+      [crumbs]="[{label:'Admin'},{label:'Payments'}]"></app-page-header>
 
     <!-- Alerts -->
     <div class="alert alert-danger alert-dismissible fade show" *ngIf="error">
       <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
-      <button type="button" class="btn-close" (click)="dismissAlert()"></button>
+      <button type="button" class="btn-close" aria-label="Dismiss" (click)="dismissAlert()"></button>
     </div>
     <div class="alert alert-success alert-dismissible fade show" *ngIf="successMsg">
       <i class="bi bi-check-circle me-2"></i>{{ successMsg }}
       <button type="button" class="btn-close" (click)="dismissAlert()"></button>
     </div>
 
+    <!-- Revenue overview -->
+    <div class="kpi-row pm-kpis">
+      <button type="button" class="kpi kpi-success" [class.active]="paymentFilters.status === 'succeeded'" (click)="filterByStatus('succeeded')" aria-label="Show collected payments">
+        <div class="kpi-label">Collected</div>
+        <div class="kpi-value">{{ formatAmount(collectedAmount) }}</div>
+        <div class="kpi-hint">{{ collectedCount }} successful payments</div>
+      </button>
+      <button type="button" class="kpi kpi-gold" [class.active]="paymentFilters.status === 'pending'" (click)="filterByStatus('pending')" aria-label="Show pending payments">
+        <div class="kpi-label">Pending</div>
+        <div class="kpi-value">{{ formatAmount(pendingAmount) }}</div>
+        <div class="kpi-hint">{{ pendingCount }} awaiting payment</div>
+      </button>
+      <button type="button" class="kpi kpi-danger" [class.active]="paymentFilters.status === 'failed'" (click)="filterByStatus('failed')" aria-label="Show failed payments">
+        <div class="kpi-label">Failed</div>
+        <div class="kpi-value">{{ formatAmount(failedAmount) }}</div>
+        <div class="kpi-hint">{{ failedCount }} need attention</div>
+      </button>
+      <button type="button" class="kpi kpi-navy" [class.active]="activeTab === 'subscriptions'" (click)="setTab('subscriptions')" aria-label="Open subscriptions">
+        <div class="kpi-label">Est. monthly recurring</div>
+        <div class="kpi-value">{{ paymentSettings ? formatAmount(mrr) : '—' }}</div>
+        <div class="kpi-hint">{{ activeSubCount }} active<span *ngIf="pastDueCount"> · {{ pastDueCount }} past due</span></div>
+      </button>
+    </div>
+
     <!-- Tabs -->
-    <ul class="nav nav-tabs mb-4">
+    <ul class="nav nav-tabs mb-4" role="tablist">
       <li class="nav-item">
-        <a class="nav-link cursor-pointer" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
-          <i class="bi bi-cash me-2"></i>Payments
-          <span class="badge bg-secondary ms-1" *ngIf="paymentTotal > 0">{{ paymentTotal }}</span>
+        <a class="nav-link cursor-pointer" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
+          <i class="bi bi-cash me-2"></i>Transactions
+          <span class="chip ms-1" *ngIf="paymentTotal > 0">{{ paymentTotal }}</span>
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link cursor-pointer" [class.active]="activeTab === 'subscriptions'" (click)="setTab('subscriptions')">
+        <a class="nav-link cursor-pointer" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'subscriptions'" (click)="setTab('subscriptions')">
           <i class="bi bi-arrow-repeat me-2"></i>Subscriptions
-          <span class="badge bg-secondary ms-1" *ngIf="subscriptionTotal > 0">{{ subscriptionTotal }}</span>
+          <span class="chip ms-1" *ngIf="subscriptionTotal > 0">{{ subscriptionTotal }}</span>
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link cursor-pointer" [class.active]="activeTab === 'settings'" (click)="setTab('settings')">
-          <i class="bi bi-gear me-2"></i>Settings
+        <a class="nav-link cursor-pointer" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'settings'" (click)="setTab('settings')">
+          <i class="bi bi-gear me-2"></i>Pricing &amp; Stripe
         </a>
       </li>
     </ul>
 
     <!-- ============== PAYMENTS TAB ============== -->
     <div *ngIf="activeTab === 'payments'">
-      
-      <!-- Stats -->
-      <div class="row g-3 mb-4" *ngIf="paymentStats.length > 0">
-        <div class="col-md-3" *ngFor="let stat of paymentStats">
-          <div class="card shadow-sm border-0">
-            <div class="card-body text-center">
-              <h6 class="text-muted text-uppercase small">{{ stat._id || 'Unknown' | titlecase }}</h6>
-              <h3 class="mb-1">{{ stat.count }}</h3>
-              <small class="text-muted">{{ formatAmount(stat.totalAmount) }} total</small>
-            </div>
+      <app-data-table [columns]="paymentColumns" [data]="payments" [loading]="loading" [searchable]="false" [pageSize]="100" [pageSizes]="[100]"
+          rowKey="_id" storageKey="admin-payments" exportName="payments" noun="payments"
+          emptyIcon="bi-cash-stack" emptyTitle="No payments match" emptyMessage="Try clearing the filters. Setup fees and subscription charges appear here as agents pay.">
+        <div dtFilters class="pm-filters">
+          <div class="pm-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" class="form-control" [(ngModel)]="paymentFilters.search" aria-label="Search agent"
+                   placeholder="Search name or email, press Enter" (keyup.enter)="applyPaymentFilters()">
           </div>
-        </div>
-      </div>
-
-      <!-- Filters -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Type</label>
-              <select class="form-select" [(ngModel)]="paymentFilters.type">
-                <option value="">All Types</option>
-                <option value="setup_fee">Setup Fee</option>
-                <option value="subscription">Subscription</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold">Status</label>
-              <select class="form-select" [(ngModel)]="paymentFilters.status">
-                <option value="">All Statuses</option>
-                <option value="succeeded">Succeeded</option>
-                <option value="completed">Completed</option>
-                <option value="pending">Pending</option>
-                <option value="failed">Failed</option>
-                <option value="refunded">Refunded</option>
-              </select>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Search Agent</label>
-              <input type="text" class="form-control" [(ngModel)]="paymentFilters.search" 
-                     placeholder="Search by name or email" (keyup.enter)="applyPaymentFilters()">
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-              <button class="btn btn-primary flex-grow-1" (click)="applyPaymentFilters()" [disabled]="loading">
-                <i class="bi bi-search me-1"></i>Apply
-              </button>
-              <button class="btn btn-outline-secondary" (click)="clearPaymentFilters()" [disabled]="loading">
-                Clear
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Loading -->
-      <div class="text-center py-5" *ngIf="loading">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="text-muted mt-2">Loading payments...</p>
-      </div>
-
-      <!-- Table -->
-      <div class="card shadow-sm" *ngIf="!loading">
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-              <thead class="table-light">
-                <tr>
-                  <th>Date</th>
-                  <th>User</th>
-                  <th>Type</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let payment of payments">
-                  <td class="text-nowrap">{{ formatDate(payment.createdAt) }}</td>
-                  <td>
-                    <div class="fw-semibold">{{ payment.user?.name || 'Deleted User' }}</div>
-                    <small class="text-muted">{{ payment.user?.email || '' }}</small>
-                  </td>
-                  <td>
-                    <span class="badge" 
-                      [class.bg-primary]="payment.type === 'setup_fee' || payment.type === 'one-time'"
-                      [class.bg-info]="payment.type === 'subscription'">
-                      {{ (payment.type === 'setup_fee' || payment.type === 'one-time') ? 'Setup Fee' : (payment.type | titlecase) }}
-                    </span>
-                  </td>
-                  <td class="fw-semibold">{{ formatAmount(payment.amount) }}</td>
-                  <td><span [ngClass]="getStatusBadge(payment.status)">{{ payment.status | titlecase }}</span></td>
-                  <td><small>{{ payment.description || '—' }}</small></td>
-                </tr>
-                <tr *ngIf="payments.length === 0">
-                  <td colspan="6" class="text-center py-5">
-                    <i class="bi bi-cash-stack fs-1 text-muted d-block mb-2"></i>
-                    <span class="text-muted">No payments found</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <select class="form-select" [(ngModel)]="paymentFilters.type" (change)="applyPaymentFilters()" aria-label="Type">
+            <option value="">All types</option>
+            <option value="setup_fee">Setup fee</option>
+            <option value="subscription">Subscription</option>
+          </select>
+          <select class="form-select" [(ngModel)]="paymentFilters.status" (change)="applyPaymentFilters()" aria-label="Status">
+            <option value="">All statuses</option>
+            <option value="succeeded">Succeeded</option>
+            <option value="completed">Completed</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+          <button type="button" class="btn btn-outline-secondary" *ngIf="hasPaymentFilters" (click)="clearPaymentFilters()" [disabled]="loading"><i class="bi bi-x-circle me-1"></i>Clear</button>
         </div>
 
-        <!-- Pagination -->
-        <div class="card-footer bg-white d-flex justify-content-between align-items-center" *ngIf="paymentPages > 1">
-          <small class="text-muted">
-            Showing {{ ((paymentPage - 1) * paymentLimit) + 1 }}–{{ paymentPage * paymentLimit > paymentTotal ? paymentTotal : paymentPage * paymentLimit }} of {{ paymentTotal }}
-          </small>
-          <nav>
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item" [class.disabled]="paymentPage === 1">
-                <a class="page-link" (click)="goToPaymentPage(paymentPage - 1)">Previous</a>
-              </li>
-              <li class="page-item" *ngFor="let p of paymentPageNumbers" [class.active]="p === paymentPage">
-                <a class="page-link" (click)="goToPaymentPage(p)">{{ p }}</a>
-              </li>
-              <li class="page-item" [class.disabled]="paymentPage === paymentPages">
-                <a class="page-link" (click)="goToPaymentPage(paymentPage + 1)">Next</a>
-              </li>
-            </ul>
-          </nav>
-        </div>
+        <ng-template dtCell="createdAt" let-payment><span class="text-nowrap">{{ formatDate(payment.createdAt) }}</span></ng-template>
+        <ng-template dtCell="user" let-payment>
+          <div class="fw-semibold">{{ payment.user?.name || 'Deleted User' }}</div>
+          <span class="cell-sub">{{ payment.user?.email || '' }}</span>
+        </ng-template>
+        <ng-template dtCell="type" let-payment>
+          <span class="chip" [ngClass]="payment.type === 'subscription' ? 'chip-info' : ''">
+            {{ (payment.type === 'setup_fee' || payment.type === 'one-time') ? 'Setup fee' : (payment.type | titlecase) }}
+          </span>
+        </ng-template>
+        <ng-template dtCell="description" let-payment><span class="truncate" [title]="payment.description || ''">{{ payment.description || '—' }}</span></ng-template>
+        <ng-template dtCell="status" let-payment><span [ngClass]="getStatusBadge(payment.status)">{{ payment.status | titlecase }}</span></ng-template>
+        <ng-template dtCell="amount" let-payment><span class="fw-semibold num">{{ formatAmount(payment.amount) }}</span></ng-template>
+      </app-data-table>
+
+      <app-empty-state *ngIf="!loading && payments.length === 0 && error" tone="error"
+        title="Couldn't load payments" [message]="error">
+        <button class="btn btn-primary" (click)="loadPayments()">Retry</button>
+      </app-empty-state>
+
+      <div class="pm-pager" *ngIf="!loading && paymentPages > 1">
+        <small class="text-muted">
+          Showing {{ ((paymentPage - 1) * paymentLimit) + 1 }}–{{ paymentPage * paymentLimit > paymentTotal ? paymentTotal : paymentPage * paymentLimit }} of {{ paymentTotal }}
+        </small>
+        <nav aria-label="Payments pages">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="paymentPage === 1">
+              <a class="page-link" (click)="goToPaymentPage(paymentPage - 1)">Previous</a>
+            </li>
+            <li class="page-item" *ngFor="let p of paymentPageNumbers" [class.active]="p === paymentPage">
+              <a class="page-link" (click)="goToPaymentPage(p)">{{ p }}</a>
+            </li>
+            <li class="page-item" [class.disabled]="paymentPage === paymentPages">
+              <a class="page-link" (click)="goToPaymentPage(paymentPage + 1)">Next</a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </div>
 
     <!-- ============== SUBSCRIPTIONS TAB ============== -->
     <div *ngIf="activeTab === 'subscriptions'">
-      
-      <!-- Stats -->
-      <div class="row g-3 mb-4" *ngIf="subscriptionStats.length > 0">
-        <div class="col-md-3" *ngFor="let stat of subscriptionStats">
-          <div class="card shadow-sm border-0">
-            <div class="card-body text-center">
-              <h6 class="text-muted text-uppercase small">{{ stat._id || 'Unknown' | titlecase }}</h6>
-              <h3 class="mb-0">{{ stat.count }}</h3>
-            </div>
+      <app-data-table [columns]="subColumns" [data]="subscriptions" [loading]="subsLoading" [searchable]="false" [pageSize]="100" [pageSizes]="[100]"
+          rowKey="_id" storageKey="admin-subscriptions" exportName="subscriptions" noun="subscriptions"
+          emptyIcon="bi-arrow-repeat" emptyTitle="No subscriptions found" emptyMessage="Recurring subscriptions show up here once agents activate their plan.">
+        <div dtFilters class="pm-filters">
+          <select class="form-select" [(ngModel)]="subscriptionFilter" (change)="applySubscriptionFilter()" aria-label="Status">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="past_due">Past due</option>
+            <option value="canceled">Canceled</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="incomplete">Incomplete</option>
+          </select>
+          <button type="button" class="btn btn-outline-secondary" *ngIf="subscriptionFilter" (click)="clearSubscriptionFilter()" [disabled]="subsLoading"><i class="bi bi-x-circle me-1"></i>Clear</button>
+          <span class="pm-substats" *ngIf="subscriptionStats.length">
+            <span *ngFor="let stat of subscriptionStats" [ngClass]="getStatusBadge(stat._id)">{{ stat._id || 'Unknown' | titlecase }} {{ stat.count }}</span>
+          </span>
+        </div>
+
+        <ng-template dtCell="user" let-sub>
+          <div class="fw-semibold">{{ sub.user?.name || 'Deleted User' }}</div>
+          <span class="cell-sub">{{ sub.user?.email || '' }}</span>
+        </ng-template>
+        <ng-template dtCell="status" let-sub>
+          <span [ngClass]="getStatusBadge(sub.status)">{{ sub.status | titlecase }}</span>
+          <span *ngIf="sub.cancelAtPeriodEnd && sub.status !== 'canceled'" class="chip chip-warning d-flex mt-1"
+                style="width:fit-content" title="Agent canceled — will not renew">
+            <i class="bi bi-clock-history"></i>Cancels at period end
+          </span>
+        </ng-template>
+        <ng-template dtCell="amount" let-sub><span class="fw-semibold num">{{ formatAmount(sub.amount) }}<span class="text-muted">/{{ sub.interval || 'month' }}</span></span></ng-template>
+        <ng-template dtCell="period" let-sub><small class="text-nowrap">{{ formatDate(sub.currentPeriodStart) }} – {{ formatDate(sub.currentPeriodEnd) }}</small></ng-template>
+        <ng-template dtCell="access" let-sub>
+          <span class="chip chip-success" *ngIf="sub.user?.paymentAccessEnabled"><i class="bi bi-check-circle"></i>Enabled</span>
+          <span class="chip chip-danger" *ngIf="!sub.user?.paymentAccessEnabled"><i class="bi bi-x-circle"></i>Disabled</span>
+        </ng-template>
+
+        <ng-template #dtActions let-sub>
+          <div class="btn-group" role="group" *ngIf="sub.user?._id">
+            <button class="btn btn-sm btn-outline-success" (click)="enableAccess(sub)"
+                    [disabled]="sub.user?.paymentAccessEnabled" title="Enable access" aria-label="Enable access">
+              <i class="bi bi-check-circle"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-warning" (click)="disableAccess(sub)"
+                    [disabled]="!sub.user?.paymentAccessEnabled" title="Disable access" aria-label="Disable access">
+              <i class="bi bi-x-circle"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" (click)="cancelSubscription(sub)"
+                    [disabled]="sub.status === 'canceled'" title="Cancel subscription" aria-label="Cancel subscription">
+              <i class="bi bi-slash-circle"></i>
+            </button>
           </div>
-        </div>
-      </div>
+          <span *ngIf="!sub.user?._id" class="text-muted small">N/A</span>
+        </ng-template>
+      </app-data-table>
 
-      <!-- Filter -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Status</label>
-              <select class="form-select" [(ngModel)]="subscriptionFilter">
-                <option value="">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="past_due">Past Due</option>
-                <option value="canceled">Canceled</option>
-                <option value="unpaid">Unpaid</option>
-                <option value="incomplete">Incomplete</option>
-              </select>
-            </div>
-            <div class="col-md-4 d-flex gap-2">
-              <button class="btn btn-primary" (click)="applySubscriptionFilter()" [disabled]="subsLoading">
-                <i class="bi bi-search me-1"></i>Apply
-              </button>
-              <button class="btn btn-outline-secondary" (click)="clearSubscriptionFilter()" [disabled]="subsLoading">
-                Clear
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <app-empty-state *ngIf="!subsLoading && subscriptions.length === 0 && error" tone="error"
+        title="Couldn't load subscriptions" [message]="error">
+        <button class="btn btn-primary" (click)="loadSubscriptions()">Retry</button>
+      </app-empty-state>
 
-      <!-- Loading -->
-      <div class="text-center py-5" *ngIf="subsLoading">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="text-muted mt-2">Loading subscriptions...</p>
-      </div>
-
-      <!-- Table -->
-      <div class="card shadow-sm" *ngIf="!subsLoading">
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-              <thead class="table-light">
-                <tr>
-                  <th>User</th>
-                  <th>Status</th>
-                  <th>Amount</th>
-                  <th>Period</th>
-                  <th>Access</th>
-                  <th class="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let sub of subscriptions">
-                  <td>
-                    <div class="fw-semibold">{{ sub.user?.name || 'Deleted User' }}</div>
-                    <small class="text-muted">{{ sub.user?.email || '' }}</small>
-                  </td>
-                  <td>
-                    <span [ngClass]="getStatusBadge(sub.status)">{{ sub.status | titlecase }}</span>
-                    <span *ngIf="sub.cancelAtPeriodEnd && sub.status !== 'canceled'"
-                          class="badge bg-warning text-dark d-block mt-1"
-                          title="Agent canceled — will not renew">
-                      <i class="bi bi-clock-history me-1"></i>Cancels at period end
-                    </span>
-                  </td>
-                  <td class="fw-semibold">{{ formatAmount(sub.amount) }}<small class="text-muted">/{{ sub.interval || 'month' }}</small></td>
-                  <td class="text-nowrap">
-                    <small>{{ formatDate(sub.currentPeriodStart) }} – {{ formatDate(sub.currentPeriodEnd) }}</small>
-                  </td>
-                  <td>
-                    <span class="badge bg-success" *ngIf="sub.user?.paymentAccessEnabled">
-                      <i class="bi bi-check-circle me-1"></i>Enabled
-                    </span>
-                    <span class="badge bg-danger" *ngIf="!sub.user?.paymentAccessEnabled">
-                      <i class="bi bi-x-circle me-1"></i>Disabled
-                    </span>
-                  </td>
-                  <td class="text-end">
-                    <div class="btn-group" role="group" *ngIf="sub.user?._id">
-                      <button class="btn btn-sm btn-outline-success" 
-                              (click)="enableAccess(sub)" 
-                              [disabled]="sub.user?.paymentAccessEnabled" 
-                              title="Enable Access">
-                        <i class="bi bi-check-circle"></i>
-                      </button>
-                      <button class="btn btn-sm btn-outline-warning" 
-                              (click)="disableAccess(sub)" 
-                              [disabled]="!sub.user?.paymentAccessEnabled" 
-                              title="Disable Access">
-                        <i class="bi bi-x-circle"></i>
-                      </button>
-                      <button class="btn btn-sm btn-outline-danger" 
-                              (click)="cancelSubscription(sub)" 
-                              [disabled]="sub.status === 'canceled'" 
-                              title="Cancel Subscription">
-                        <i class="bi bi-slash-circle"></i>
-                      </button>
-                    </div>
-                    <span *ngIf="!sub.user?._id" class="text-muted small">N/A</span>
-                  </td>
-                </tr>
-                <tr *ngIf="subscriptions.length === 0">
-                  <td colspan="6" class="text-center py-5">
-                    <i class="bi bi-arrow-repeat fs-1 text-muted d-block mb-2"></i>
-                    <span class="text-muted">No subscriptions found</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Pagination -->
-        <div class="card-footer bg-white d-flex justify-content-between align-items-center" *ngIf="subscriptionPages > 1">
-          <small class="text-muted">
-            Showing {{ ((subscriptionPage - 1) * subscriptionLimit) + 1 }}–{{ subscriptionPage * subscriptionLimit > subscriptionTotal ? subscriptionTotal : subscriptionPage * subscriptionLimit }} of {{ subscriptionTotal }}
-          </small>
-          <nav>
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item" [class.disabled]="subscriptionPage === 1">
-                <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage - 1)">Previous</a>
-              </li>
-              <li class="page-item" *ngFor="let p of subscriptionPageNumbers" [class.active]="p === subscriptionPage">
-                <a class="page-link" (click)="goToSubscriptionPage(p)">{{ p }}</a>
-              </li>
-              <li class="page-item" [class.disabled]="subscriptionPage === subscriptionPages">
-                <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage + 1)">Next</a>
-              </li>
-            </ul>
-          </nav>
-        </div>
+      <div class="pm-pager" *ngIf="!subsLoading && subscriptionPages > 1">
+        <small class="text-muted">
+          Showing {{ ((subscriptionPage - 1) * subscriptionLimit) + 1 }}–{{ subscriptionPage * subscriptionLimit > subscriptionTotal ? subscriptionTotal : subscriptionPage * subscriptionLimit }} of {{ subscriptionTotal }}
+        </small>
+        <nav aria-label="Subscriptions pages">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="subscriptionPage === 1">
+              <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage - 1)">Previous</a>
+            </li>
+            <li class="page-item" *ngFor="let p of subscriptionPageNumbers" [class.active]="p === subscriptionPage">
+              <a class="page-link" (click)="goToSubscriptionPage(p)">{{ p }}</a>
+            </li>
+            <li class="page-item" [class.disabled]="subscriptionPage === subscriptionPages">
+              <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage + 1)">Next</a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </div>
 
@@ -323,24 +214,20 @@
     <div *ngIf="activeTab === 'settings'">
 
       <!-- Loading -->
-      <div class="text-center py-5" *ngIf="settingsLoading">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-      </div>
+      <app-skeleton *ngIf="settingsLoading" variant="text" [rows]="6"></app-skeleton>
 
-      <div class="row" *ngIf="!settingsLoading">
+      <div class="row g-4" *ngIf="!settingsLoading">
         <div class="col-md-6">
-          <div class="card shadow-sm">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-              <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Payment Configuration</h5>
+          <div class="form-section">
+            <div class="form-section-head">
+              <div><h5>Payment configuration</h5><p>Prices charged to agents and the Stripe identifiers behind them.</p></div>
               <button class="btn btn-sm btn-outline-primary" (click)="startEditSettings()" *ngIf="!editSettings && paymentSettings">
                 <i class="bi bi-pencil me-1"></i>Edit
               </button>
             </div>
 
             <!-- View Mode -->
-            <div class="card-body" *ngIf="paymentSettings && !editSettings">
+            <div class="form-section-body" *ngIf="paymentSettings && !editSettings">
               <div class="mb-3 pb-3 border-bottom">
                 <label class="form-label text-muted small">Setup Fee (One-Time)</label>
                 <p class="mb-0 fs-5 fw-semibold">{{ formatAmount(paymentSettings.oneTimePrice) }}</p>
@@ -360,7 +247,7 @@
             </div>
 
             <!-- Edit Mode -->
-            <div class="card-body" *ngIf="editSettings">
+            <div class="form-section-body" *ngIf="editSettings">
               <div class="mb-3">
                 <label class="form-label fw-semibold">Setup Fee ($)</label>
                 <div class="input-group">
@@ -380,42 +267,33 @@
                 <input type="text" class="form-control" [(ngModel)]="editSettings.monthlyPriceId" placeholder="price_...">
                 <small class="form-text text-muted">From your Stripe dashboard</small>
               </div>
-              <div class="d-flex gap-2">
-                <button class="btn btn-primary" (click)="saveSettings()" [disabled]="savingSettings">
-                  <span class="spinner-border spinner-border-sm me-1" *ngIf="savingSettings"></span>
-                  Save Changes
-                </button>
-                <button class="btn btn-outline-secondary" (click)="cancelEditSettings()" [disabled]="savingSettings">
-                  Cancel
-                </button>
-              </div>
             </div>
 
             <!-- No settings -->
-            <div class="card-body text-center py-4" *ngIf="!paymentSettings && !settingsLoading">
-              <p class="text-muted mb-0">Payment settings not available</p>
-            </div>
+            <app-empty-state *ngIf="!paymentSettings && !settingsLoading" [compact]="true" icon="bi-gear" title="Settings unavailable" message="Payment settings could not be loaded.">
+              <button class="btn btn-primary" (click)="loadPaymentSettings()">Retry</button>
+            </app-empty-state>
           </div>
         </div>
 
         <!-- Info Card -->
         <div class="col-md-6">
-          <div class="card shadow-sm border-info">
-            <div class="card-header bg-info bg-opacity-10 border-info">
-              <h5 class="mb-0 text-info"><i class="bi bi-info-circle me-2"></i>Stripe Integration</h5>
+          <div class="form-section">
+            <div class="form-section-head">
+              <div><h5>How billing works</h5><p>Stripe handles every card; we only keep status.</p></div>
             </div>
-            <div class="card-body">
+            <div class="form-section-body">
               <ul class="list-unstyled mb-0">
                 <li class="mb-2">
-                  <i class="bi bi-check-circle text-success me-2"></i>
+                  <i class="bi bi-check-circle text-success me-2" style="color:var(--success)!important"></i>
                   <strong>Setup Fee:</strong> One-time payment charged during registration
                 </li>
                 <li class="mb-2">
-                  <i class="bi bi-check-circle text-success me-2"></i>
+                  <i class="bi bi-check-circle text-success me-2" style="color:var(--success)!important"></i>
                   <strong>Subscription:</strong> Monthly recurring charge for platform access
                 </li>
                 <li class="mb-2">
-                  <i class="bi bi-check-circle text-success me-2"></i>
+                  <i class="bi bi-check-circle text-success me-2" style="color:var(--success)!important"></i>
                   <strong>Webhooks:</strong> Stripe events auto-update payment status
                 </li>
                 <li class="mb-0">
@@ -426,6 +304,16 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="savebar" *ngIf="editSettings" role="region" aria-label="Unsaved changes">
+        <span class="msg"><i class="bi bi-pencil-square me-1"></i>You are editing pricing. Changes apply to new charges once saved.</span>
+        <span class="d-flex gap-2">
+          <button class="btn btn-outline-secondary" (click)="cancelEditSettings()" [disabled]="savingSettings">Cancel</button>
+          <button class="btn btn-primary" (click)="saveSettings()" [disabled]="savingSettings">
+            <span class="spinner-border spinner-border-sm me-1" *ngIf="savingSettings"></span>Save changes
+          </button>
+        </span>
       </div>
     </div>
 

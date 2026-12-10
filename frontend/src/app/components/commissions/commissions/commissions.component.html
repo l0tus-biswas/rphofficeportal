@@ -1,96 +1,59 @@
-
 <div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col">
-      <h2 class="mb-0"><i class="bi bi-cash-coin me-2"></i>My Commission Statements</h2>
-      <p class="text-muted">View and download your commission statements by pay period.</p>
-    </div>
-  </div>
+  <app-page-header title="Commission Statements" icon="bi-cash-coin"
+    subtitle="Download your statements by pay period."></app-page-header>
 
-  <!-- Filters -->
-  <div class="card mb-4">
-    <div class="card-body">
-      <div class="row g-3 align-items-end">
-        <div class="col-md-4">
-          <label class="form-label">Carrier</label>
-          <input type="text" class="form-control" [(ngModel)]="filterCarrier" placeholder="Filter by carrier name">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">From</label>
-          <input type="date" class="form-control" [(ngModel)]="filterFrom">
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">To</label>
-          <input type="date" class="form-control" [(ngModel)]="filterTo">
-        </div>
-        <div class="col-md-2 d-flex gap-2">
-          <button class="btn btn-primary flex-fill" (click)="applyFilters()">
-            <i class="bi bi-funnel me-1"></i>Filter
-          </button>
-          <button class="btn btn-outline-secondary" (click)="clearFilters()">
-            <i class="bi bi-x"></i>
-          </button>
+  <app-empty-state *ngIf="!loading && error" tone="error" title="Couldn't load statements" [message]="error">
+    <button class="btn btn-primary" type="button" (click)="loadStatements()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+  </app-empty-state>
+
+  <ng-container *ngIf="!error">
+    <!-- Latest statement -->
+    <section class="latest" *ngIf="!loading && statements.length > 0 && latest as stmt">
+      <div class="latest-text">
+        <span class="eyebrow">Most recent statement</span>
+        <h2 class="latest-title">Pay period {{ stmt.payPeriod | appDate:'mediumDate' }}</h2>
+        <div class="latest-meta">
+          <span *ngFor="let c of (stmt.carrierList || stmt.carriers || [stmt.carrier])" class="chip chip-info me-1">{{ c }}</span>
+          <small class="text-muted">Uploaded {{ stmt.uploadedAt | appDate:'mediumDate' }}</small>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Alerts -->
-  <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
-
-  <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary" role="status"></div>
-  </div>
-
-  <!-- Statements -->
-  <div *ngIf="!loading">
-    <div *ngIf="statements.length === 0" class="text-center py-5">
-      <i class="bi bi-inbox display-1 text-muted"></i>
-      <p class="mt-3 text-muted">No commission statements found.</p>
-    </div>
-
-    <div class="card" *ngIf="statements.length > 0">
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Pay Period</th>
-                <th>Carriers</th>
-                <th>File</th>
-                <th>Uploaded</th>
-                <th>Notes</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let stmt of statements">
-                <td><strong>{{ stmt.payPeriod | appDate:'mediumDate' }}</strong></td>
-                <td>
-                  <span *ngFor="let c of (stmt.carrierList || stmt.carriers || [stmt.carrier])" class="badge bg-info text-dark me-1">{{ c }}</span>
-                </td>
-                <td><small class="text-muted">{{ stmt.originalFileName || 'statement.pdf' }}</small></td>
-                <td><small class="text-muted">{{ stmt.uploadedAt | appDate:'mediumDate' }}</small></td>
-                <td>
-                  <span *ngIf="stmt.notes?.length" class="badge bg-secondary cursor-pointer" (click)="viewNotes(stmt)" title="Click to view notes">{{ stmt.notes.length }}</span>
-                  <small *ngIf="!stmt.notes?.length" class="text-muted">—</small>
-                </td>
-                <td>
-                  <button class="btn btn-outline-primary btn-sm me-1" (click)="downloadStatement(stmt)">
-                    <i class="bi bi-download me-1"></i>Download
-                  </button>
-                  <button *ngIf="stmt.notes?.length" class="btn btn-outline-secondary btn-sm" (click)="viewNotes(stmt)">
-                    <i class="bi bi-chat-text me-1"></i>Notes
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="latest-actions">
+        <button *ngIf="stmt.notes?.length" class="btn btn-outline-secondary" type="button" (click)="viewNotes(stmt)"><i class="bi bi-chat-text me-1"></i>Notes ({{ stmt.notes.length }})</button>
+        <button class="btn btn-primary" type="button" (click)="downloadStatement(stmt)"><i class="bi bi-download me-1"></i>Download</button>
       </div>
+    </section>
+
+    <div class="card">
+      <app-data-table [columns]="columns" [data]="statements" [loading]="loading" rowKey="_id" storageKey="commission-statements" exportName="statements" noun="statements"
+        searchPlaceholder="Search statements…" emptyIcon="bi-file-earmark-text"
+        [emptyTitle]="(filterCarrier || filterFrom || filterTo) ? 'No statements match these filters' : 'No statements yet'"
+        [emptyMessage]="(filterCarrier || filterFrom || filterTo) ? 'Try a wider date range or clear the carrier filter.' : 'Commission statements appear here once they are uploaded for each pay period.'">
+        <div dtFilters class="dt-extra">
+          <input type="search" class="form-control carrier-filter" [(ngModel)]="filterCarrier" placeholder="Carrier name" aria-label="Filter by carrier" (keyup.enter)="applyFilters()">
+          <label class="small text-muted mb-0" for="cFrom">From</label>
+          <input id="cFrom" type="date" class="form-control date-filter" [(ngModel)]="filterFrom">
+          <label class="small text-muted mb-0" for="cTo">To</label>
+          <input id="cTo" type="date" class="form-control date-filter" [(ngModel)]="filterTo">
+          <button class="btn btn-primary btn-sm" type="button" (click)="applyFilters()"><i class="bi bi-funnel me-1"></i>Filter</button>
+          <button *ngIf="filterCarrier || filterFrom || filterTo" class="btn btn-link btn-sm text-decoration-none" type="button" (click)="clearFilters()">Clear</button>
+        </div>
+        <ng-template dtCell="payPeriod" let-stmt><strong>{{ stmt.payPeriod | appDate:'mediumDate' }}</strong></ng-template>
+        <ng-template dtCell="carriers" let-stmt>
+          <span *ngFor="let c of (stmt.carrierList || stmt.carriers || [stmt.carrier])" class="chip chip-info me-1">{{ c }}</span>
+        </ng-template>
+        <ng-template dtCell="file" let-stmt><small class="text-muted">{{ stmt.originalFileName || 'statement.pdf' }}</small></ng-template>
+        <ng-template dtCell="uploaded" let-stmt><small class="text-muted">{{ stmt.uploadedAt | appDate:'mediumDate' }}</small></ng-template>
+        <ng-template dtCell="notes" let-stmt>
+          <button *ngIf="stmt.notes?.length" type="button" class="chip chip-btn" (click)="viewNotes(stmt)" title="View notes">{{ stmt.notes.length }}</button>
+          <small *ngIf="!stmt.notes?.length" class="text-muted">—</small>
+        </ng-template>
+        <ng-template #dtActions let-stmt>
+          <button class="btn btn-outline-primary btn-sm me-1" type="button" (click)="downloadStatement(stmt)"><i class="bi bi-download me-1"></i>Download</button>
+          <button *ngIf="stmt.notes?.length" class="btn btn-outline-secondary btn-sm" type="button" (click)="viewNotes(stmt)" aria-label="View notes"><i class="bi bi-chat-text"></i></button>
+        </ng-template>
+      </app-data-table>
     </div>
-  </div>
+  </ng-container>
 </div>
 
 <!-- Notes Modal -->
@@ -99,7 +62,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-chat-text me-2"></i>Statement Notes</h5>
-        <button type="button" class="btn-close" (click)="closeNotesModal()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeNotesModal()"></button>
       </div>
       <div class="modal-body">
         <p class="text-muted mb-3" *ngIf="selectedStatementPayPeriod">
@@ -117,7 +80,7 @@
                 <i class="bi bi-person me-1"></i>{{ note.addedBy?.name || 'Admin' }}
                 <span class="ms-2"><i class="bi bi-clock me-1"></i>{{ note.addedAt | appDate:'medium' }}</span>
               </small>
-              <button *ngIf="authService.isAdmin()" class="btn btn-sm btn-outline-primary" (click)="editNote(note)" title="Edit note">
+              <button *ngIf="authService.isAdmin()" class="btn btn-sm btn-outline-primary" (click)="editNote(note)" title="Edit note" aria-label="Edit note">
                 <i class="bi bi-pencil me-1"></i>Edit
               </button>
             </div>

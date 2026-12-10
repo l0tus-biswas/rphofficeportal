@@ -68,9 +68,11 @@ export class OnboardingHubComponent implements OnInit {
     const buildCards = () => {
       const docMap: { [docTypeId: string]: OnboardingDocument } = {};
       for (const doc of documents) {
+        // A document can outlive its doc type (null) — skip those instead of throwing
+        if (!doc.docType) continue;
         const typeId = typeof doc.docType === 'object' ? (doc.docType as OnboardingDocType)._id! : doc.docType as string;
         // Keep first occurrence only (API returns newest first)
-        if (!docMap[typeId]) {
+        if (typeId && !docMap[typeId]) {
           docMap[typeId] = doc;
         }
       }
@@ -258,6 +260,44 @@ export class OnboardingHubComponent implements OnInit {
     this.showHistory[docTypeId] = !this.showHistory[docTypeId];
   }
 
+  docFilter: 'todo' | 'review' | 'approved' | 'all' = 'all';
+
+  /** todo = needs the agent to act; review = submitted, waiting; approved = done. */
+  cardState(card: any): 'todo' | 'review' | 'approved' {
+    const st = card.document?.status;
+    if (!card.document || st === 'rejected' || st === 'missing') return 'todo';
+    return st === 'approved' ? 'approved' : 'review';
+  }
+
+  private cardRank(card: any): number {
+    const st = card.document?.status;
+    if (st === 'rejected' || st === 'missing') return 0;
+    if (!card.document) return card.docType.required ? 1 : 2;
+    return st === 'approved' ? 4 : 3;
+  }
+
+  get sortedCards(): any[] {
+    return [...this.docCards].sort((a, b) => this.cardRank(a) - this.cardRank(b));
+  }
+
+  get visibleCards(): any[] {
+    return this.docFilter === 'all' ? this.sortedCards : this.sortedCards.filter(c => this.cardState(c) === this.docFilter);
+  }
+
+  countState(state: string): number {
+    return this.docCards.filter(c => this.cardState(c) === state).length;
+  }
+
+  /** First document that still needs the agent's action. */
+  get nextDoc(): any {
+    return this.sortedCards.find(c => this.cardState(c) === 'todo' && c.docType.agentCanUpload) || null;
+  }
+
+  scrollToCard(card: any): void {
+    this.docFilter = 'all';
+    setTimeout(() => document.getElementById('doc-' + card.docType._id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
   get completedCount(): number {
     return this.docCards.filter(c => !!c.document).length;
   }
@@ -282,7 +322,7 @@ export class OnboardingHubComponent implements OnInit {
         this.pendingRequests = allRequests.filter((r: DocRequest) => {
           if (userId && r.responses) {
             const myResponse = r.responses.find((resp: any) => {
-              const agentId = typeof resp.agent === 'object' ? resp.agent._id : resp.agent;
+              const agentId = resp.agent && typeof resp.agent === 'object' ? resp.agent._id : resp.agent;
               return agentId === userId;
             });
             if (myResponse && myResponse.status !== 'pending') return false;
@@ -292,7 +332,7 @@ export class OnboardingHubComponent implements OnInit {
         this.completedRequests = allRequests.filter((r: DocRequest) => {
           if (userId && r.responses) {
             const myResponse = r.responses.find((resp: any) => {
-              const agentId = typeof resp.agent === 'object' ? resp.agent._id : resp.agent;
+              const agentId = resp.agent && typeof resp.agent === 'object' ? resp.agent._id : resp.agent;
               return agentId === userId;
             });
             if (myResponse && (myResponse.status === 'submitted' || myResponse.status === 'approved' || myResponse.status === 'rejected')) return true;
@@ -348,7 +388,7 @@ export class OnboardingHubComponent implements OnInit {
     const userId = this.currentUser?._id;
     if (!userId || !request.responses) return null;
     return request.responses.find((resp: any) => {
-      const agentId = typeof resp.agent === 'object' ? resp.agent._id : resp.agent;
+      const agentId = resp.agent && typeof resp.agent === 'object' ? resp.agent._id : resp.agent;
       return agentId === userId;
     });
   }

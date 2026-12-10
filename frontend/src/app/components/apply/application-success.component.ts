@@ -17,7 +17,7 @@ import { PublicService } from '../../services/public.service';
           </svg>
         </div>
 
-        <h1 class="success-title">✓ Application Submitted Successfully!</h1>
+        <h1 class="success-title">Application submitted</h1>
 
         <p class="greeting" *ngIf="applicantName; else defaultGreeting">Dear {{ applicantName }},</p>
         <ng-template #defaultGreeting>
@@ -32,7 +32,7 @@ import { PublicService } from '../../services/public.service';
 
         <ng-container *ngIf="!loadError">
           <div class="launch-section">
-            <h2 class="section-title">📧 Launch your signature packet</h2>
+            <h2 class="section-title">Launch your signature packet</h2>
             <p class="instruction-text">
               Confirm or correct the signing email before sending the agreement. Zoho Sign will email the recruit within minutes after you send it.
             </p>
@@ -167,7 +167,7 @@ import { PublicService } from '../../services/public.service';
   styles: [`
     .success-container {
       min-height: 100vh;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: radial-gradient(800px 400px at 90% -10%, rgba(182,154,98,.25), transparent 60%), linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -177,7 +177,7 @@ import { PublicService } from '../../services/public.service';
     .success-card {
       background: #fff;
       border-radius: 20px;
-      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.3);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
       max-width: 760px;
       width: 100%;
       padding: 3rem;
@@ -194,11 +194,11 @@ import { PublicService } from '../../services/public.service';
       width: 80px;
       height: 80px;
       margin: 0 auto 1.5rem;
-      color: #4caf50;
+      color: var(--success);
     }
 
     .success-title {
-      color: #0f172a;
+      color: var(--navy-900);
       font-size: 2rem;
       font-weight: 700;
       margin: 0 0 1rem;
@@ -207,34 +207,34 @@ import { PublicService } from '../../services/public.service';
 
     .greeting {
       font-size: 1.125rem;
-      color: #1f2937;
+      color: var(--gray-700);
       margin: 1rem 0;
       text-align: center;
     }
 
     .thank-you {
-      color: #4b5563;
+      color: var(--gray-600);
       font-size: 1rem;
       margin: 0 0 1.75rem;
       text-align: center;
     }
 
     .section-title {
-      color: #0f172a;
+      color: var(--navy-900);
       font-size: 1.25rem;
       font-weight: 600;
       margin: 0 0 0.75rem;
     }
 
     .instruction-text {
-      color: #475467;
+      color: var(--gray-600);
       margin: 0;
       line-height: 1.5;
     }
 
     .launch-section {
-      background: #f8f9fb;
-      border: 1px solid #e4e9f2;
+      background: var(--gray-50);
+      border: 1px solid var(--border-color);
       border-radius: 16px;
       padding: 1.75rem;
       margin-bottom: 2rem;
@@ -247,7 +247,7 @@ import { PublicService } from '../../services/public.service';
     .email-control label {
       font-size: 0.95rem;
       font-weight: 600;
-      color: #3f3d56;
+      color: var(--gray-700);
       display: block;
       margin-bottom: 0.5rem;
     }
@@ -262,30 +262,30 @@ import { PublicService } from '../../services/public.service';
       flex: 1;
       padding: 0.9rem 1rem;
       border-radius: 10px;
-      border: 1px solid #d1d5db;
+      border: 1px solid var(--gray-300);
       font-size: 1rem;
       transition: border 0.2s ease, box-shadow 0.2s ease;
     }
 
     .email-row input:focus {
       outline: none;
-      border-color: #4c8bf5;
+      border-color: var(--info);
       box-shadow: 0 0 0 3px rgba(76, 139, 245, 0.2);
     }
 
     .email-row input[readonly] {
-      background: #f3f4f6;
+      background: var(--gray-100);
       cursor: not-allowed;
     }
 
     .email-row input.invalid {
-      border-color: #dc2626;
+      border-color: var(--danger);
     }
 
     .link-button {
       background: none;
       border: none;
-      color: #1d4ed8;
+      color: var(--info);
       font-weight: 600;
       cursor: pointer;
       padding: 0;
@@ -320,13 +320,13 @@ import { PublicService } from '../../services/public.service';
     }
 
     .support-text {
-      color: #64748b;
+      color: var(--gray-500);
       font-size: 0.9rem;
       margin: 0.75rem 0 0;
     }
 
     .error-text {
-      color: #b91c1c;
+      color: var(--danger);
       font-size: 0.9rem;
       margin-top: 0.5rem;
     }
@@ -339,21 +339,21 @@ import { PublicService } from '../../services/public.service';
     }
 
     .status-banner.success {
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #a7f3d0;
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid var(--success-light);
     }
 
     .status-banner.error {
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid var(--danger-light);
     }
 
     .payment-section {
       margin-top: 1.5rem;
       padding-top: 1.5rem;
-      border-top: 2px solid #e5e7eb;
+      border-top: 2px solid var(--border-color);
     }
 
     .btn-payment {
@@ -364,7 +364,7 @@ import { PublicService } from '../../services/public.service';
       font-size: 1.125rem;
       font-weight: 600;
       color: #fff;
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: var(--success);
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
       box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
@@ -382,26 +382,26 @@ import { PublicService } from '../../services/public.service';
 
     .payment-note {
       text-align: center;
-      color: #6b7280;
+      color: var(--gray-500);
       font-size: 0.875rem;
       margin: 0;
       line-height: 1.6;
     }
 
     .payment-note strong {
-      color: #dc2626;
+      color: var(--danger);
     }
 
     .timeline-box {
-      background: #eef4ff;
-      border: 1px solid #c7d7fe;
+      background: var(--info-light);
+      border: 1px solid var(--info-light);
       border-radius: 16px;
       padding: 1.75rem;
       margin-bottom: 1.5rem;
     }
 
     .timeline-title {
-      color: #1d4ed8;
+      color: var(--info);
       font-size: 1.125rem;
       font-weight: 600;
       margin: 0 0 1rem;
@@ -419,7 +419,7 @@ import { PublicService } from '../../services/public.service';
     .timeline-list li {
       display: flex;
       gap: 0.75rem;
-      color: #1d4ed8;
+      color: var(--info);
       line-height: 1.4;
     }
 
@@ -433,8 +433,8 @@ import { PublicService } from '../../services/public.service';
     }
 
     .note-box {
-      background: #f1f8e9;
-      border: 1px solid #c5e1a5;
+      background: var(--success-light);
+      border: 1px solid var(--success-light);
       border-radius: 12px;
       padding: 1rem 1.5rem;
       margin-bottom: 1.5rem;
@@ -442,24 +442,24 @@ import { PublicService } from '../../services/public.service';
 
     .note-text {
       margin: 0;
-      color: #2f6b1c;
+      color: var(--success);
       line-height: 1.6;
     }
 
     .app-id {
       text-align: center;
       padding: 1rem;
-      background: #f9fafb;
+      background: var(--gray-50);
       border-radius: 10px;
       margin-bottom: 1.5rem;
     }
 
     .app-id code {
-      background: #e5e7eb;
+      background: var(--border-color);
       padding: 4px 10px;
       border-radius: 6px;
       font-family: 'Courier New', monospace;
-      color: #111827;
+      color: var(--navy-900);
     }
 
     .action-buttons {
@@ -487,7 +487,7 @@ import { PublicService } from '../../services/public.service';
     .btn-primary {
       border: none;
       color: #fff;
-      background: linear-gradient(135deg, #22c55e, #16a34a);
+      background: var(--success);
     }
 
     .btn-primary:hover {
@@ -496,9 +496,9 @@ import { PublicService } from '../../services/public.service';
     }
 
     .btn-secondary {
-      border: 2px solid #e5e7eb;
+      border: 2px solid var(--border-color);
       background: #fff;
-      color: #111827;
+      color: var(--navy-900);
     }
 
     .btn-secondary:hover {
@@ -513,7 +513,7 @@ import { PublicService } from '../../services/public.service';
 
     .help-text {
       text-align: center;
-      color: #6b7280;
+      color: var(--gray-500);
       font-size: 0.9rem;
       margin: 0;
       line-height: 1.5;
@@ -553,7 +553,7 @@ import { PublicService } from '../../services/public.service';
       height: 48px;
       border-radius: 50%;
       border: 4px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #22c55e;
+      border-top-color: var(--success);
       animation: spin 1s linear infinite;
       margin: 0 auto 1rem;
     }

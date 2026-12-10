@@ -1,84 +1,37 @@
-<div class="container-fluid py-4">
+<div class="container-fluid py-4 vault-page">
 
-  <!-- Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h2 class="mb-0"><i class="bi bi-archive me-2"></i>RHP Vault</h2>
-      <small class="text-muted">Access documents, forms, training materials, and resources</small>
-    </div>
-    <div class="d-flex gap-2 flex-wrap" *ngIf="isAdmin">
-      <button class="btn btn-primary btn-sm" (click)="openNewFolder()">
-        <i class="bi bi-folder-plus me-1"></i>New Folder
-      </button>
-      <button class="btn btn-success btn-sm" (click)="openUploadForm()">
-        <i class="bi bi-cloud-upload me-1"></i>Upload Files
-      </button>
-      <button class="btn btn-outline-warning btn-sm" (click)="openRequestForm()">
+  <app-page-header title="RHP Vault" icon="bi-archive"
+    subtitle="Documents, forms, training materials and resources, all in one place.">
+    <ng-container *ngIf="isAdmin">
+      <button class="btn btn-outline-secondary" type="button" (click)="openRequestForm()">
         <i class="bi bi-send me-1"></i>Request Document
       </button>
-    </div>
-  </div>
+      <button class="btn btn-outline-secondary" type="button" (click)="openNewFolder()">
+        <i class="bi bi-folder-plus me-1"></i>New Folder
+      </button>
+      <button class="btn btn-primary" type="button" (click)="openUploadForm()">
+        <i class="bi bi-cloud-upload me-1"></i>Upload Files
+      </button>
+    </ng-container>
+  </app-page-header>
 
   <!-- Alerts -->
   <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
     <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
   </div>
   <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
     <i class="bi bi-check-circle-fill me-2"></i>{{ success }}
-    <button type="button" class="btn-close" (click)="success = ''"></button>
+    <button type="button" class="btn-close" (click)="success = ''" aria-label="Close"></button>
   </div>
 
-  <div class="row g-3 mb-4" *ngIf="!loading">
-    <div class="col-6 col-lg-3">
-      <div class="card border-0 shadow-sm h-100 stat-card">
-        <div class="card-body">
-          <div class="text-muted small">Subfolders Here</div>
-          <div class="h4 mb-0">{{ totalSubfolders }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-6 col-lg-3">
-      <div class="card border-0 shadow-sm h-100 stat-card">
-        <div class="card-body">
-          <div class="text-muted small">Files Here</div>
-          <div class="h4 mb-0">{{ totalFiles }}</div>
-        </div>
-      </div>
-    </div>
-    <div *ngIf="isAdmin" class="col-6 col-lg-3">
-      <div class="card border-0 shadow-sm h-100 stat-card">
-        <div class="card-body">
-          <div class="text-muted small">Requests With Pending Work</div>
-          <div class="h4 mb-0">{{ pendingRequestCount }}</div>
-        </div>
-      </div>
-    </div>
-    <div *ngIf="!isAdmin" class="col-6 col-lg-3">
-      <div class="card border-0 shadow-sm h-100 stat-card">
-        <div class="card-body">
-          <div class="text-muted small">Pending Requests</div>
-          <div class="h4 mb-0" [class.text-warning]="pendingRequestCount > 0">{{ pendingRequestCount }}</div>
-        </div>
-      </div>
-    </div>
-    <div *ngIf="isAdmin" class="col-6 col-lg-3">
-      <div class="card border-0 shadow-sm h-100 stat-card">
-        <div class="card-body">
-          <div class="text-muted small">Overdue Requests</div>
-          <div class="h4 mb-0 text-danger">{{ overdueRequestCount }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="d-flex flex-wrap gap-2 mb-3" *ngIf="!loading">
-    <button class="btn btn-sm" [class.btn-primary]="activeSection === 'library'" [class.btn-outline-primary]="activeSection !== 'library'" (click)="switchSection('library')">
+  <div class="seg mb-3" role="group" aria-label="Vault section" *ngIf="!loading">
+    <button type="button" class="seg-btn" [class.active]="activeSection === 'library'" (click)="switchSection('library')">
       <i class="bi bi-archive me-1"></i>Library
     </button>
-    <button class="btn btn-sm" [class.btn-primary]="activeSection === 'requests'" [class.btn-outline-primary]="activeSection !== 'requests'" (click)="switchSection('requests')">
+    <button type="button" class="seg-btn" [class.active]="activeSection === 'requests'" (click)="switchSection('requests')">
       <i class="bi bi-send me-1"></i>{{ isAdmin ? 'Requests' : 'Document Requests' }}
-      <span *ngIf="!isAdmin && pendingRequestCount > 0" class="badge bg-danger ms-1">{{ pendingRequestCount }}</span>
+      <span *ngIf="pendingRequestCount > 0" class="chip chip-danger ms-1">{{ pendingRequestCount }}</span>
     </button>
   </div>
 
@@ -94,7 +47,7 @@
   </div>
 
   <!-- Breadcrumb + Search -->
-  <div class="d-flex justify-content-between align-items-center mb-3" *ngIf="activeSection === 'library'">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" *ngIf="activeSection === 'library'">
     <nav aria-label="breadcrumb">
       <ol class="breadcrumb mb-0">
         <li class="breadcrumb-item" [class.active]="!currentFolderId">
@@ -109,19 +62,20 @@
         </li>
       </ol>
     </nav>
-    <div class="d-flex gap-2" style="min-width: 280px;">
+    <div class="d-flex gap-2 vault-search">
       <input type="text" class="form-control form-control-sm" placeholder="Search files..."
              [(ngModel)]="searchQuery" (keyup.enter)="onSearch()">
-      <button class="btn btn-sm btn-outline-primary" (click)="onSearch()"><i class="bi bi-search"></i></button>
-      <button *ngIf="searchQuery" class="btn btn-sm btn-outline-secondary" (click)="clearSearch()"><i class="bi bi-x"></i></button>
+      <button class="btn btn-sm btn-outline-primary" (click)="onSearch()" aria-label="Search"><i class="bi bi-search"></i></button>
+      <button *ngIf="searchQuery" class="btn btn-sm btn-outline-secondary" (click)="clearSearch()" aria-label="Clear search"><i class="bi bi-x"></i></button>
+      <div class="seg" role="group" aria-label="Layout">
+        <button type="button" class="seg-btn" [class.active]="layout === 'list'" (click)="setLayout('list')" aria-label="List view"><i class="bi bi-list-ul"></i></button>
+        <button type="button" class="seg-btn" [class.active]="layout === 'grid'" (click)="setLayout('grid')" aria-label="Grid view"><i class="bi bi-grid-3x3-gap"></i></button>
+      </div>
     </div>
   </div>
 
   <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary" role="status"></div>
-    <p class="mt-2 text-muted">Loading...</p>
-  </div>
+  <app-skeleton *ngIf="loading" variant="cards" [rows]="4"></app-skeleton>
 
   <!-- Folders -->
   <div *ngIf="!loading && activeSection === 'library' && subfolders.length > 0" class="mb-4">
@@ -130,24 +84,24 @@
     </h6>
     <div class="row g-3 folder-grid" cdkDropList (cdkDropListDropped)="dropFolder($event)">
       <div *ngFor="let folder of subfolders" class="col-6 col-md-4 col-lg-3" cdkDrag [cdkDragDisabled]="!isAdmin">
-        <div class="card border-0 shadow-sm h-100 cursor-pointer folder-card" (click)="navigateToFolder(folder._id!)">
+        <div class="card h-100 cursor-pointer folder-card" (click)="navigateToFolder(folder._id!)">
           <div *ngIf="isAdmin" class="drag-handle-wrapper" cdkDragHandle (click)="$event.stopPropagation()">
             <i class="bi bi-grip-vertical drag-handle"></i>
           </div>
           <div class="card-body d-flex align-items-center gap-3 py-3">
-            <i class="bi bi-folder-fill fs-3 text-warning"></i>
+            <span class="folder-icon"><i class="bi bi-folder-fill"></i></span>
             <div class="overflow-hidden">
               <div class="fw-semibold text-truncate">{{ folder.name }}
-                <span *ngIf="folder.visibility === 'admin'" class="badge bg-secondary ms-1" style="font-size: 0.65em;">Admin Only</span>
+                <span *ngIf="folder.visibility === 'admin'" class="chip ms-1">Admin only</span>
               </div>
               <small *ngIf="folder.description" class="text-muted text-truncate d-block">{{ folder.description }}</small>
             </div>
           </div>
           <div *ngIf="isAdmin" class="card-footer bg-transparent border-0 py-1 px-3 text-end" (click)="$event.stopPropagation()">
-            <button class="btn btn-sm btn-link text-primary p-0 me-2" (click)="openEditFolder(folder)" title="Edit">
+            <button class="btn btn-sm btn-link text-primary p-0 me-2" (click)="openEditFolder(folder)" title="Edit" aria-label="Edit folder">
               <i class="bi bi-pencil-square"></i>
             </button>
-            <button class="btn btn-sm btn-link text-danger p-0" (click)="deleteFolder(folder)" title="Delete">
+            <button class="btn btn-sm btn-link text-danger p-0" (click)="deleteFolder(folder)" title="Delete" aria-label="Delete folder">
               <i class="bi bi-trash"></i>
             </button>
           </div>
@@ -161,93 +115,73 @@
     <h6 class="text-muted text-uppercase small fw-bold mb-2">
       <i class="bi bi-file-earmark me-1"></i>Files
     </h6>
-    <div *ngIf="filesLoading" class="text-center py-3">
-      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+    <app-skeleton *ngIf="filesLoading" variant="table" [rows]="4" [cols]="4"></app-skeleton>
+    <app-empty-state *ngIf="!filesLoading && files.length === 0" icon="bi-folder2-open"
+      [title]="searchQuery ? 'No files match your search' : 'No files in this location'"
+      [message]="searchQuery ? 'Try a different name or clear the search.' : (isAdmin ? 'Upload files to share them with your agents.' : 'Files your admin shares with you will appear here.')">
+      <button *ngIf="searchQuery" class="btn btn-outline-secondary" type="button" (click)="clearSearch()">Clear search</button>
+      <button *ngIf="!searchQuery && isAdmin" class="btn btn-primary" type="button" (click)="openUploadForm()"><i class="bi bi-cloud-upload me-1"></i>Upload files</button>
+    </app-empty-state>
+    <!-- List layout -->
+    <div *ngIf="!filesLoading && files.length > 0 && layout === 'list'" class="card">
+      <app-data-table [columns]="fileColumns" [data]="files" rowKey="_id" storageKey="vault-files" exportName="vault-files" noun="files"
+        [clickableRows]="true" (rowClick)="selectedFile = $event" [reorderRows]="isAdmin" (rowsReordered)="reorderFiles($event)" [searchable]="false" searchPlaceholder="Filter files…">
+        <ng-template dtCell="name" let-file>
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi fs-4" [class]="getFileIcon(file.mimeType || '')"></i>
+            <div class="min-w-0">
+              <span class="fw-semibold">{{ file.name }}</span>
+              <small class="text-muted d-block text-truncate">{{ file.originalFileName }}</small>
+            </div>
+          </div>
+        </ng-template>
+        <ng-template dtCell="size" let-file>{{ formatFileSize(file.fileSize || 0) }}</ng-template>
+        <ng-template dtCell="uploaded" let-file>
+          {{ formatDate(file.createdAt) }}
+          <small *ngIf="file.uploadedBy" class="d-block text-muted">by {{ file.uploadedBy.name }}</small>
+        </ng-template>
+        <ng-template dtCell="visibility" let-file>
+          <span class="chip" [ngClass]="file.visibility === 'admin' ? '' : file.visibility === 'restricted' ? 'chip-info' : 'chip-success'">
+            {{ file.visibility === 'admin' ? 'Admin only' : file.visibility === 'restricted' ? 'Restricted' : 'Everyone' }}
+          </span>
+        </ng-template>
+        <ng-template #dtActions let-file>
+          <button class="btn btn-sm btn-outline-primary me-1" type="button" (click)="downloadFile(file); $event.stopPropagation()" title="Download" aria-label="Download file"><i class="bi bi-download"></i></button>
+          <ng-container *ngIf="isAdmin">
+            <button class="btn btn-sm btn-outline-secondary me-1" type="button" (click)="openFileEdit(file); $event.stopPropagation()" title="Edit" aria-label="Edit file"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" type="button" (click)="deleteFile(file); $event.stopPropagation()" title="Delete" aria-label="Delete file"><i class="bi bi-trash"></i></button>
+          </ng-container>
+        </ng-template>
+      </app-data-table>
     </div>
-    <div *ngIf="!filesLoading && files.length === 0" class="text-center py-4 text-muted">
-      <i class="bi bi-folder2-open fs-1"></i>
-      <p class="mt-2">No files in this location</p>
-    </div>
-    <div *ngIf="!filesLoading && files.length > 0" class="table-responsive">
-      <table class="table table-hover align-middle">
-        <thead class="table-light">
-          <tr>
-            <th *ngIf="isAdmin" style="width:40px;"></th>
-            <th>Name</th>
-            <th>Size</th>
-            <th>Uploaded</th>
-            <th *ngIf="isAdmin">Visibility</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody cdkDropList (cdkDropListDropped)="dropFile($event)">
-          <tr *ngFor="let file of files" cdkDrag [cdkDragDisabled]="!isAdmin">
-            <td *ngIf="isAdmin" cdkDragHandle class="drag-handle-cell">
-              <i class="bi bi-grip-vertical fs-5 text-muted"></i>
-            </td>
-            <td>
-              <div class="d-flex align-items-center gap-2">
-                <i class="bi fs-5" [class]="getFileIcon(file.mimeType || '')"></i>
-                <div>
-                  <a href="javascript:void(0)" class="fw-semibold text-decoration-none" (click)="openFile(file)">{{ file.name }}</a>
-                  <small class="text-muted d-block">{{ file.originalFileName }}</small>
-                  <small *ngIf="file.description" class="d-block text-muted">{{ file.description }}</small>
-                </div>
-              </div>
-            </td>
-            <td class="text-nowrap">{{ formatFileSize(file.fileSize || 0) }}</td>
-            <td class="text-nowrap">
-              {{ formatDate(file.createdAt) }}
-              <small *ngIf="file.uploadedBy" class="d-block text-muted">by {{ file.uploadedBy.name }}</small>
-            </td>
-            <td *ngIf="isAdmin">
-              <span class="badge" [class]="file.visibility === 'admin' ? 'bg-secondary' : file.visibility === 'restricted' ? 'bg-info' : 'bg-success'">
-                {{ file.visibility === 'admin' ? 'Admin Only' : file.visibility === 'restricted' ? 'Restricted' : 'Everyone' }}
-              </span>
-              <small *ngIf="file.visibility === 'restricted' && file.restrictedTo?.length" class="d-block text-muted mt-1">
-                {{ file.restrictedTo!.length }} agent(s)
-              </small>
-            </td>
-            <td>
-              <button class="btn btn-sm btn-outline-primary me-1" (click)="downloadFile(file)" title="Download">
-                <i class="bi bi-download"></i>
-              </button>
-              <ng-container *ngIf="isAdmin">
-                <button class="btn btn-sm btn-outline-secondary me-1" (click)="openFileEdit(file)" title="Edit">
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button class="btn btn-sm btn-outline-danger" (click)="deleteFile(file)" title="Delete">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </ng-container>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+
+    <!-- Grid layout -->
+    <div *ngIf="!filesLoading && files.length > 0 && layout === 'grid'" class="file-grid">
+      <button *ngFor="let file of files" type="button" class="file-tile" (click)="selectedFile = file">
+        <span class="file-thumb"><i class="bi" [class]="getFileIcon(file.mimeType || '')"></i></span>
+        <span class="file-tile-name">{{ file.name }}</span>
+        <span class="file-tile-meta">{{ formatFileSize(file.fileSize || 0) }} &middot; {{ formatDate(file.createdAt) }}</span>
+      </button>
     </div>
   </div>
 
   <!-- Document Requests Section -->
   <div *ngIf="!loading && activeSection === 'requests'" class="mt-4">
     <h5 class="mb-3"><i class="bi bi-send me-2"></i>{{ isAdmin ? 'Document Requests' : 'My Document Requests' }}</h5>
-    <div *ngIf="requests.length === 0" class="card border-0 shadow-sm">
-      <div class="card-body text-center py-4 text-muted">
-        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-        <div class="fw-semibold mb-1">No document requests yet</div>
-        <small *ngIf="isAdmin">Use "Request Document" to ask agents for files.</small>
-        <small *ngIf="!isAdmin">Any new requests from admin will appear here.</small>
-      </div>
-    </div>
+    <app-empty-state *ngIf="requests.length === 0" icon="bi-send" title="No document requests yet"
+      [message]="isAdmin ? 'Ask agents for the files you need and track their responses here.' : 'Any new requests from your admin will appear here.'">
+      <button *ngIf="isAdmin" class="btn btn-primary" type="button" (click)="openRequestForm()"><i class="bi bi-send me-1"></i>Request Document</button>
+    </app-empty-state>
     <div class="row g-3">
       <div *ngFor="let req of requests" class="col-12">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <div class="card">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <div>
               <strong>{{ req.title }}</strong>
               <span *ngIf="req.dueDate" class="badge ms-2" [class.bg-danger]="isOverdue(req.dueDate)" [class.bg-warning]="!isOverdue(req.dueDate)" [class.text-dark]="!isOverdue(req.dueDate)">
                 {{ isOverdue(req.dueDate) ? 'Overdue' : 'Due' }}: {{ formatDate(req.dueDate) }}
               </span>
-              <span *ngIf="req.saveToFolder" class="badge bg-info text-dark ms-2">
+              <span *ngIf="req.saveToFolder" class="chip chip-info ms-2">
                 <i class="bi bi-folder me-1"></i>{{ req.saveToFolder?.name || 'Folder' }}
               </span>
             </div>
@@ -263,44 +197,22 @@
 
             <!-- Admin: see all responses -->
             <div *ngIf="isAdmin">
-              <table class="table table-sm mb-0">
-                <thead>
-                  <tr>
-                    <th>Agent</th>
-                    <th>Status</th>
-                    <th>File</th>
-                    <th>Submitted</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let resp of req.responses">
-                    <td>{{ resp.agent?.name || '—' }}</td>
-                    <td><span class="badge" [class]="getRequestStatusBadge(resp.status)">{{ resp.status }}</span></td>
-                    <td>
-                      <a *ngIf="resp.filePath" href="javascript:void(0)"
-                         (click)="downloadResponse(req._id!, resp.agent?._id || resp.agent, resp.originalFileName || 'document')">
-                        <i class="bi bi-paperclip me-1"></i>{{ resp.originalFileName || 'Download' }}
-                      </a>
-                      <span *ngIf="!resp.filePath" class="text-muted">—</span>
-                    </td>
-                    <td>{{ formatDate(resp.submittedAt) }}</td>
-                    <td>
-                      <ng-container *ngIf="resp.status === 'submitted'">
-                        <button class="btn btn-sm btn-success me-1" (click)="openReviewModal(req, resp, 'approved')">
-                          <i class="bi bi-check"></i>
-                        </button>
-                        <button class="btn btn-sm btn-danger" (click)="openReviewModal(req, resp, 'rejected')">
-                          <i class="bi bi-x"></i>
-                        </button>
-                      </ng-container>
-                      <span *ngIf="resp.reviewNotes" class="text-muted small ms-2" [title]="resp.reviewNotes">
-                        <i class="bi bi-chat-left-text"></i>
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <app-data-table [columns]="responseColumns" [data]="$any(req.responses || [])" rowKey="_id" [searchable]="false" [showToolbarTools]="false" [pageSize]="25" noun="responses">
+                <ng-template dtCell="status" let-resp><span class="chip text-capitalize" [ngClass]="getRequestStatusChip(resp.status)">{{ resp.status }}</span></ng-template>
+                <ng-template dtCell="file" let-resp>
+                  <a *ngIf="resp.filePath" href="javascript:void(0)" (click)="downloadResponse(req._id!, resp.agent?._id || resp.agent, resp.originalFileName || 'document')">
+                    <i class="bi bi-paperclip me-1"></i>{{ resp.originalFileName || 'Download' }}
+                  </a>
+                  <span *ngIf="!resp.filePath" class="text-muted">—</span>
+                </ng-template>
+                <ng-template #dtActions let-resp>
+                  <ng-container *ngIf="resp.status === 'submitted'">
+                    <button class="btn btn-sm btn-success me-1" type="button" (click)="openReviewModal(req, resp, 'approved')" aria-label="Approve"><i class="bi bi-check"></i></button>
+                    <button class="btn btn-sm btn-danger" type="button" (click)="openReviewModal(req, resp, 'rejected')" aria-label="Reject"><i class="bi bi-x"></i></button>
+                  </ng-container>
+                  <span *ngIf="resp.reviewNotes" class="text-muted small ms-2" [title]="resp.reviewNotes"><i class="bi bi-chat-left-text"></i></span>
+                </ng-template>
+              </app-data-table>
             </div>
 
             <!-- Agent: see own response -->
@@ -310,7 +222,7 @@
                   <div class="card-body py-3">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                       <div class="fw-semibold"><i class="bi bi-person-badge me-1"></i>My Submission</div>
-                      <span class="badge" [class]="getRequestStatusBadge(myResp.status)">{{ myResp.status }}</span>
+                      <span class="chip text-capitalize" [ngClass]="getRequestStatusChip(myResp.status)">{{ myResp.status }}</span>
                     </div>
 
                     <div class="small text-muted mb-2" *ngIf="myResp.originalFileName">
@@ -633,3 +545,31 @@
   </div>
 </div>
 <div class="modal-backdrop fade" [class.show]="showReviewModal" *ngIf="showReviewModal"></div>
+
+<!-- File preview / details panel -->
+<div class="drawer-backdrop" *ngIf="selectedFile" (click)="selectedFile = null"></div>
+<aside class="drawer" [class.open]="!!selectedFile" role="dialog" aria-modal="true" aria-label="File details" [attr.aria-hidden]="!selectedFile">
+  <div class="drawer-inner" *ngIf="selectedFile as f">
+    <div class="drawer-head">
+      <h2 class="h5 mb-0 text-truncate">{{ f.name }}</h2>
+      <button type="button" class="btn-close" aria-label="Close" (click)="selectedFile = null"></button>
+    </div>
+    <div class="drawer-body">
+      <div class="preview-hero"><i class="bi" [class]="getFileIcon(f.mimeType || '')"></i></div>
+      <dl class="detail-list">
+        <dt>File name</dt><dd>{{ f.originalFileName || f.name }}</dd>
+        <ng-container *ngIf="f.description"><dt>Description</dt><dd>{{ f.description }}</dd></ng-container>
+        <dt>Size</dt><dd>{{ formatFileSize(f.fileSize || 0) }}</dd>
+        <dt>Uploaded</dt><dd>{{ formatDate(f.createdAt) }}<ng-container *ngIf="f.uploadedBy"> by {{ f.uploadedBy.name }}</ng-container></dd>
+        <ng-container *ngIf="isAdmin"><dt>Visibility</dt><dd>{{ f.visibility === 'admin' ? 'Admin only' : f.visibility === 'restricted' ? 'Restricted (' + (f.restrictedTo?.length || 0) + ' agents)' : 'Everyone' }}</dd></ng-container>
+      </dl>
+    </div>
+    <div class="drawer-foot">
+      <button type="button" class="btn btn-primary" (click)="openFile(f)"><i class="bi bi-box-arrow-up-right me-1"></i>Open</button>
+      <button type="button" class="btn btn-outline-primary" (click)="downloadFile(f)"><i class="bi bi-download me-1"></i>Download</button>
+      <ng-container *ngIf="isAdmin">
+        <button type="button" class="btn btn-outline-secondary" (click)="selectedFile = null; openFileEdit(f)" aria-label="Edit file"><i class="bi bi-pencil"></i></button>
+      </ng-container>
+    </div>
+  </div>
+</aside>

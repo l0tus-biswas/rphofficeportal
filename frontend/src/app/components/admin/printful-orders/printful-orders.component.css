@@ -1,54 +1,21 @@
-.printful-orders-page {
-  min-height: calc(100vh - 70px);
-  background-color: #f8f9fa;
-}
-
-.page-header {
-  border-bottom: 2px solid #e9ecef;
-  padding-bottom: 1rem;
-}
-
-.page-title {
-  font-size: 1.6rem;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.card {
-  border-radius: 12px;
-}
-
-.order-row:hover {
-  background-color: #f8f9fa;
-}
+.printful-orders-page { min-height: 60vh; }
+.order-row:hover > * { background-color: var(--gray-50); }
+.thumb-fallback { width: 36px; height: 36px; border-radius: 8px; background: var(--gray-100); display: flex; align-items: center; justify-content: center; }
+.bg-light { background: var(--gray-50) !important; }
 
 /* Receipt Modal */
-.modal-backdrop-custom {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1040;
-}
+.modal-backdrop-custom { position: fixed; inset: 0; background: rgba(23, 43, 66, .5); z-index: 1040; }
+.receipt-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1050; max-height: 90vh; overflow-y: auto; }
+.receipt-modal .card { border-radius: var(--card-radius); }
+@media (max-width: 575px) { .receipt-modal { width: 95%; } }
 
-.receipt-modal {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1050;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.receipt-modal .card {
-  border-radius: 16px;
-}
-
-@media (max-width: 575px) {
-  .receipt-modal {
-    width: 95%;
-  }
-}
+.po-filters { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.po-filters .form-select { width: auto; min-width: 150px; }
+.po-search { position: relative; flex: 0 1 280px; min-width: 200px; }
+.po-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+.po-search .form-control { padding-left: 2.75rem !important; }
+.po-agent { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.po-thumb { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex: none; }
+.po-agent .thumb-fallback { flex: none; width: 38px; height: 38px; }
+.po-pager { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .85rem 0; }
+.min-w-0 { min-width: 0; }

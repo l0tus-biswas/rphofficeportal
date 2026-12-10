@@ -1,10 +1,6 @@
-.admin-onboarding-detail {
-  background-color: #f8f9fa;
-  min-height: calc(100vh - 56px);
-}
 
 .bg-purple {
-  background-color: #6f42c1 !important;
+  background-color: var(--gold-600) !important;
 }
 
 .alert-sm {
@@ -25,7 +21,7 @@
 }
 
 .list-group-item {
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--gray-200);
 }
 
 .list-group-item:last-child {
@@ -47,3 +43,26 @@
   text-decoration: underline !important;
 }
 
+
+.aod-hero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem 2.5rem; padding: 1.5rem; }
+.aod-hero-id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.aod-name { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; color: var(--navy-900); }
+.aod-prog { flex: 1 1 320px; max-width: 520px; }
+.aod-prog-row { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; font-size: .9rem; }
+.aod-bar { height: 8px; background: var(--gray-100); border-radius: 999px; }
+.aod-bar .progress-bar { background: var(--gold-500); border-radius: 999px; }
+.aod-prog-foot { margin-top: .6rem; font-size: .85rem; color: var(--gold-600); font-weight: 600; }
+.aod-group { margin-bottom: 2rem; }
+.aod-group:last-child { margin-bottom: 0; }
+.aod-group-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: 1rem; }
+.aod-count { display: inline-block; margin-left: .35rem; min-width: 1.5rem; padding: 0 .5rem; border-radius: 999px; background: var(--gray-100); color: var(--navy-900); font-family: var(--font-body); font-size: .8rem; line-height: 1.5rem; text-align: center; }
+.aod-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+.aod-doc { height: 100%; }
+.aod-doc-title { font-family: var(--font-body, inherit); font-size: 1rem; font-weight: 600; margin: 0; color: var(--navy-900); }
+.aod-comment { background: var(--gold-50); border-radius: 10px; padding: .5rem .75rem; font-size: .85rem; margin-bottom: .75rem; }
+.flex-none { flex: none; }
+@media (min-width: 1200px) { .aod-side { position: sticky; top: 1rem; } }
+.aod-hero { flex-direction: row; }
+.aod-gh { font-size: 1.05rem; font-weight: 600; color: var(--navy-900); }
+.aod-gh.sm { font-size: .95rem; }
+.aod-avatar { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--navy-900); color: var(--gold-50); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.6rem; }

@@ -1,10 +1,12 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { ProductTypeService, ProductType, PRODUCT_CATEGORIES } from '../../../services/product-type.service';
 
 @Component({
   selector: 'app-product-management',
   templateUrl: './product-management.component.html',
-  styleUrls: ['./product-management.component.css']
+  styleUrls: ['./product-management.component.css', '../admin-shared.css']
 })
 export class ProductManagementComponent implements OnInit {
   products: ProductType[] = [];
@@ -21,6 +23,33 @@ export class ProductManagementComponent implements OnInit {
   filterCategory = 'all';
   filterStatus = 'active';
   searchTerm = '';
+
+  columns: DtColumn[] = [
+    { key: 'name', label: 'Product', locked: true },
+    { key: 'category', label: 'Category' },
+    { key: 'status', label: 'Status', value: (p: any) => p.isActive ? 'Active' : 'Inactive' },
+    { key: 'addedBy', label: 'Added by', value: (p: any) => p.addedBy?.name || '' },
+    { key: 'createdAt', label: 'Created', type: 'date' }
+  ];
+
+  bulkDeactivate(rows: any[], clear: () => void): void {
+    const targets = rows.filter(r => r.isActive);
+    if (!targets.length) { clear(); return; }
+    if (!confirm(`Deactivate ${targets.length} product${targets.length === 1 ? '' : 's'}?`)) return;
+    forkJoin(targets.map(r => this.productTypeService.deactivateProduct(r._id!))).subscribe({
+      next: () => { this.success = `${targets.length} product${targets.length === 1 ? '' : 's'} deactivated`; clear(); this.loadProducts(); setTimeout(() => this.success = '', 3000); },
+      error: (err) => { this.error = err.error?.message || 'Failed to deactivate some products'; this.loadProducts(); }
+    });
+  }
+
+  bulkActivate(rows: any[], clear: () => void): void {
+    const targets = rows.filter(r => !r.isActive);
+    if (!targets.length) { clear(); return; }
+    forkJoin(targets.map(r => this.productTypeService.updateProduct(r._id!, { isActive: true }))).subscribe({
+      next: () => { this.success = `${targets.length} product${targets.length === 1 ? '' : 's'} re-activated`; clear(); this.loadProducts(); setTimeout(() => this.success = '', 3000); },
+      error: (err) => { this.error = err.error?.message || 'Failed to activate some products'; this.loadProducts(); }
+    });
+  }
 
   constructor(private productTypeService: ProductTypeService) {}
 
@@ -133,16 +162,7 @@ export class ProductManagementComponent implements OnInit {
   }
 
   getCategoryBadgeClass(category: string): string {
-    const map: any = {
-      'Life Insurance':                   'bg-primary',
-      'Health Insurance':                 'bg-success',
-      'Medicare':                         'bg-warning text-dark',
-      'Supplemental Insurance':           'bg-info text-dark',
-      'Retirement / Annuities':           'bg-secondary',
-      'Property & Casualty - Personal':   'bg-dark text-white',
-      'Property & Casualty - Commercial': 'bg-danger'
-    };
-    return map[category] || 'bg-secondary';
+    return 'chip';
   }
 
   deleteProduct(product: ProductType): void {

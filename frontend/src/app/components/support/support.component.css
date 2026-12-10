@@ -1,0 +1,13 @@
+.support-grid { max-width: 900px; }
+.contact-card { display: flex; gap: 1.1rem; align-items: flex-start; padding: 1.4rem; height: 100%; text-decoration: none; color: inherit;
+  background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); transition: border-color .15s, background-color .15s; }
+.contact-card:hover { border-color: var(--gold-500); background: var(--gray-50); }
+.contact-card:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.cc-icon { width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; background: var(--gold-50); color: var(--gold-600); font-size: 1.2rem; }
+.cc-body { flex: 1; min-width: 0; }
+.cc-title { font-family: var(--font-sans, inherit) !important; font-size: 1.05rem !important; font-weight: 600 !important; color: var(--navy-900); margin: 0 0 .3rem; }
+.cc-desc { color: var(--gray-500); font-size: .88rem; margin: 0 0 .75rem; }
+.cc-mail { font-weight: 600; color: var(--navy-700); font-size: .92rem; word-break: break-all; }
+.cc-go { color: var(--gray-400); }
+.contact-card:hover .cc-go { color: var(--gold-600); }
+.support-note { color: var(--gray-500); font-size: .85rem; margin-top: 1.5rem; }

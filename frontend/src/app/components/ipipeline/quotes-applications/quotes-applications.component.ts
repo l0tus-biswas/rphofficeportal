@@ -3,7 +3,8 @@ import { IpipelineService, IpipelineTool } from '../../../services/ipipeline.ser
 
 @Component({
   selector: 'app-quotes-applications',
-  templateUrl: './quotes-applications.component.html'
+  templateUrl: './quotes-applications.component.html',
+  styleUrls: ['./quotes-applications.component.css']
 })
 export class QuotesApplicationsComponent implements OnInit {
   tools: IpipelineTool[] = [];

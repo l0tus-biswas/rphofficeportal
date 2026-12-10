@@ -1,8 +1,8 @@
 <!-- Impersonation banner: shown while an admin is logged in as another user -->
 <div *ngIf="isImpersonating$ | async"
-     class="impersonation-banner d-flex align-items-center justify-content-center gap-3 px-3 py-2 text-white"
-     style="background:#b02a37; position:sticky; top:0; z-index:1080; font-size:.9rem;">
-  <span>
+     class="impersonation-banner d-flex align-items-center justify-content-center gap-3 px-3 text-white"
+     style="background:#b02a37; position:sticky; top:0; z-index:1080; font-size:.9rem; height:44px; overflow:hidden; flex-wrap:nowrap;">
+  <span class="text-truncate">
     <i class="bi bi-incognito me-1"></i>
     You are viewing as <strong>{{ (currentUser$ | async)?.name }}</strong>
     ({{ (currentUser$ | async)?.email }})
@@ -15,9 +15,39 @@
   </button>
 </div>
 
-<div class="app-shell d-flex" style="min-height: 100vh">
+<div class="app-shell d-flex" style="min-height: 100vh" [style.--banner-h]="(isImpersonating$ | async) ? '44px' : '0px'">
   <app-sidebar></app-sidebar>
-  <div class="app-content flex-grow-1 overflow-auto">
+  <div class="app-content flex-grow-1">
+    <header class="topbar" *ngIf="authService.isLoggedIn()" >
+      <button type="button" class="topbar-toggle" (click)="layout.toggle()" aria-label="Toggle navigation" title="Toggle navigation">
+        <i class="bi bi-layout-sidebar-inset"></i>
+      </button>
+      <div class="topbar-title">{{ pageTitle }}</div>
+      <div class="topbar-spacer"></div>
+      <a routerLink="/notifications" class="topbar-btn position-relative" aria-label="Notifications" title="Notifications">
+        <i class="bi bi-bell"></i>
+        <span *ngIf="unreadCount > 0" class="topbar-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+      </a>
+      <div class="dropdown">
+        <button type="button" class="topbar-user" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+          <span class="topbar-avatar">{{ initials }}</span>
+          <span class="topbar-user-meta d-none d-md-flex">
+            <span class="topbar-user-name">{{ (currentUser$ | async)?.name }}</span>
+            <span class="topbar-user-role">{{ (currentUser$ | async)?.role }}</span>
+          </span>
+          <i class="bi bi-chevron-down topbar-caret d-none d-md-inline"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end account-menu">
+          <div class="account-head">
+            <div class="account-name">{{ (currentUser$ | async)?.name }}</div>
+            <div class="account-email">{{ (currentUser$ | async)?.email }}</div>
+          </div>
+          <a class="dropdown-item" routerLink="/profile"><i class="bi bi-person"></i>My profile</a>
+          <a class="dropdown-item" routerLink="/notifications"><i class="bi bi-bell"></i>Notifications</a>
+          <a class="dropdown-item" routerLink="/support"><i class="bi bi-life-preserver"></i>Help &amp; support</a>
+        </div>
+      </div>
+    </header>
     <router-outlet></router-outlet>
   </div>
   <!-- Broadcast Popup -->

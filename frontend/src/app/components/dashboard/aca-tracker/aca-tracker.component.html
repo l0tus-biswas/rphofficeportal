@@ -1,236 +1,91 @@
-<div class="row mb-4">
-  <div class="col-12">
-    <!-- Loading state -->
-    <div *ngIf="loading" class="card shadow-sm">
-      <div class="card-body text-center py-4">
-        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-        <span class="text-muted">Loading ACA client tracker...</span>
+<section class="dcard" *ngIf="loading" aria-busy="true">
+  <header class="dcard-head"><h2 class="dcard-title"><i class="bi bi-heart-pulse"></i>ACA client volume</h2></header>
+  <div class="dcard-body"><app-skeleton variant="text" [rows]="4"></app-skeleton></div>
+</section>
+
+<section class="dcard" *ngIf="!loading && error">
+  <app-empty-state tone="error" [compact]="true" title="Couldn't load ACA volume" [message]="error"></app-empty-state>
+</section>
+
+<section class="dcard" *ngIf="!loading && !error && data && !data.hasData">
+  <header class="dcard-head"><h2 class="dcard-title"><i class="bi bi-heart-pulse"></i>ACA client volume</h2></header>
+  <app-empty-state [compact]="true" icon="bi-bar-chart-line" title="No ACA volume yet"
+    message="Check back after your upline admin uploads the monthly carrier CSV."></app-empty-state>
+</section>
+
+<section class="dcard" *ngIf="!loading && !error && data && data.hasData" aria-labelledby="aca-t">
+  <header class="dcard-head">
+    <div>
+      <h2 id="aca-t" class="dcard-title"><i class="bi bi-heart-pulse"></i>ACA client volume</h2>
+      <div class="sub">Personal and team · {{ batchDisplay }}</div>
+    </div>
+    <span class="chip" [ngClass]="data.currentTier >= 3 ? 'chip-success' : data.currentTier >= 1 ? 'chip-info' : ''">{{ data.currentTierLabel }}</span>
+  </header>
+
+  <div class="dcard-body">
+    <!-- Headline numbers -->
+    <div class="stats">
+      <div class="stat"><span class="stat-v">{{ data.totalVerifiedClients | number }}</span><span class="stat-l">Total verified</span></div>
+      <div class="stat"><span class="stat-v">{{ data.currentTierLabel }}</span><span class="stat-l">Current tier</span></div>
+      <div class="stat"><span class="stat-v">${{ data.bonusRate }}</span><span class="stat-l">Per client</span></div>
+      <div class="stat"><span class="stat-v">{{ bonusFormatted }}</span><span class="stat-l">Monthly bonus</span></div>
+    </div>
+
+    <!-- Tier progress -->
+    <div class="tier">
+      <div class="tier-row">
+        <span>{{ data.tierThreshold | number }} clients ({{ data.currentTierLabel }})</span>
+        <span *ngIf="!data.isMaxTier">{{ data.nextTierThreshold | number }} next tier</span>
+        <span *ngIf="data.isMaxTier">Maximum tier</span>
+      </div>
+      <div class="pbar" role="progressbar" [attr.aria-valuenow]="data.progressPercent" aria-valuemin="0" aria-valuemax="100" aria-label="Tier progress">
+        <span [ngClass]="'tone-' + tierColor" [style.width.%]="data.progressPercent"></span>
+      </div>
+      <p class="tier-note" *ngIf="!data.isMaxTier"><i class="bi bi-arrow-up-circle"></i><span><strong>{{ (data.nextTierThreshold - data.totalVerifiedClients) | number }}</strong> more verified clients to reach the next tier.</span></p>
+      <p class="tier-note ok" *ngIf="data.isMaxTier"><i class="bi bi-trophy-fill"></i><span>Highest bonus tier reached: {{ data.currentTierLabel }} at ${{ data.bonusRate }} per client per month.</span></p>
+    </div>
+
+    <!-- Reported vs verified -->
+    <div class="rv">
+      <div class="rv-card">
+        <div class="rv-label"><i class="bi bi-person"></i>My ACA members</div>
+        <div class="rv-vals"><span>{{ data.personalReportedClients | number }}<small>reported</small></span><i class="bi bi-arrow-right"></i><strong [class.warn]="data.personalVerifiedClients < data.personalReportedClients">{{ data.personalVerifiedClients | number }}<small>verified</small></strong></div>
+      </div>
+      <div class="rv-card">
+        <div class="rv-label"><i class="bi bi-people"></i>Team members · {{ data.teamSize }} agents</div>
+        <div class="rv-vals"><span>{{ data.teamReportedClients | number }}<small>reported</small></span><i class="bi bi-arrow-right"></i><strong [class.warn]="data.teamVerifiedClients < data.teamReportedClients">{{ data.teamVerifiedClients | number }}<small>verified</small></strong></div>
+      </div>
+      <div class="rv-card">
+        <div class="rv-label"><i class="bi bi-person-check"></i>Producing agents</div>
+        <div class="rv-vals"><span>{{ data.teamReportedProducingAgents | number }}<small>reported</small></span><i class="bi bi-arrow-right"></i><strong [class.warn]="data.teamVerifiedProducingAgents < data.teamReportedProducingAgents">{{ data.teamVerifiedProducingAgents | number }}<small>verified</small></strong></div>
       </div>
     </div>
 
-    <!-- Error state -->
-    <div *ngIf="!loading && error" class="alert alert-warning d-flex align-items-center" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>
-      <span>{{ error }}</span>
+    <!-- All tiers -->
+    <div class="tiers" *ngIf="data.allTiers && data.allTiers.length > 0">
+      <span *ngFor="let t of data.allTiers" class="chip" [class.chip-info]="t.tier === data.currentTier">
+        {{ t.label }}: {{ t.threshold | number }}+ &#64; ${{ t.rate }}
+      </span>
     </div>
 
-    <!-- No data state -->
-    <div *ngIf="!loading && !error && data && !data.hasData" class="card shadow-sm border-0">
-      <div class="card-body text-center py-4">
-        <i class="bi bi-bar-chart-line display-6 text-muted"></i>
-        <p class="text-muted mt-2 mb-0">ACA client volume data has not been uploaded yet.</p>
-        <p class="text-muted small">Check back after your upline admin uploads the monthly CSV.</p>
-      </div>
-    </div>
-
-    <!-- Main tracker card -->
-    <div *ngIf="!loading && !error && data && data.hasData" class="card shadow-sm border-0">
-      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
-        <div>
-          <h5 class="mb-0 fw-semibold">
-            <i class="bi bi-people-fill me-2 text-primary"></i>ACA Client Volume Tracker
-          </h5>
-          <small class="text-muted">Personal + Team &mdash; {{ batchDisplay }}</small>
-        </div>
-        <span class="badge bg-{{ tierColor }} fs-6 px-3 py-2">{{ data.currentTierLabel }}</span>
-      </div>
-
-      <div class="card-body">
-
-        <!-- ── Personal Stats (5.10) ── -->
-        <h6 class="text-muted fw-semibold small text-uppercase mb-2">
-          <i class="bi bi-person me-1"></i>Personal
-        </h6>
-        <div class="row g-3 mb-4">
-          <div class="col-12">
-            <div class="stat-card rounded p-3 border">
-              <div class="stat-label text-muted small fw-semibold mb-2">
-                <i class="bi bi-people me-1"></i>My ACA Members
-              </div>
-              <div class="d-flex justify-content-between align-items-end">
-                <div class="text-center flex-fill">
-                  <div class="fs-5 fw-bold text-muted">{{ data.personalReportedClients | number }}</div>
-                  <div class="stat-sublabel text-muted">Reported</div>
-                </div>
-                <div class="text-center px-2">
-                  <i class="bi bi-arrow-right text-muted"></i>
-                </div>
-                <div class="text-center flex-fill">
-                  <div class="fs-5 fw-bold text-{{ compareColor(data.personalReportedClients, data.personalVerifiedClients) }}">
-                    {{ data.personalVerifiedClients | number }}
-                  </div>
-                  <div class="stat-sublabel text-muted">Verified</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── Team Stats (5.9) ── -->
-        <h6 class="text-muted fw-semibold small text-uppercase mb-2">
-          <i class="bi bi-people me-1"></i>Team ({{ data.teamSize }} downline agents)
-        </h6>
-        <div class="row g-3 mb-4">
-          <div class="col-12 col-md-6">
-            <div class="stat-card rounded p-3 border">
-              <div class="stat-label text-muted small fw-semibold mb-2">
-                <i class="bi bi-people me-1"></i>Team ACA Members
-              </div>
-              <div class="d-flex justify-content-between align-items-end">
-                <div class="text-center flex-fill">
-                  <div class="fs-5 fw-bold text-muted">{{ data.teamReportedClients | number }}</div>
-                  <div class="stat-sublabel text-muted">Reported</div>
-                </div>
-                <div class="text-center px-2">
-                  <i class="bi bi-arrow-right text-muted"></i>
-                </div>
-                <div class="text-center flex-fill">
-                  <div class="fs-5 fw-bold text-{{ compareColor(data.teamReportedClients, data.teamVerifiedClients) }}">
-                    {{ data.teamVerifiedClients | number }}
-                  </div>
-                  <div class="stat-sublabel text-muted">Verified</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-md-6">
-            <div class="stat-card rounded p-3 border">
-              <div class="stat-label text-muted small fw-semibold mb-2">
-                <i class="bi bi-person-check me-1"></i>Producing Agents
-              </div>
-              <div class="d-flex justify-content-between align-items-end">
-                <div class="text-center flex-fill">
-                  <div class="fs-5 fw-bold text-muted">{{ data.teamReportedProducingAgents | number }}</div>
-                  <div class="stat-sublabel text-muted">Reported</div>
-                </div>
-                <div class="text-center px-2">
-                  <i class="bi bi-arrow-right text-muted"></i>
-                </div>
-                <div class="text-center flex-fill">
-                  <div class="fs-5 fw-bold text-{{ compareColor(data.teamReportedProducingAgents, data.teamVerifiedProducingAgents) }}">
-                    {{ data.teamVerifiedProducingAgents | number }}
-                  </div>
-                  <div class="stat-sublabel text-muted">Verified</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── Combined Total + Tier row ── -->
-        <h6 class="text-muted fw-semibold small text-uppercase mb-2">
-          <i class="bi bi-graph-up me-1"></i>Combined Total &amp; Bonus Tier
-        </h6>
-        <div class="row g-3 mb-3">
-          <div class="col-6 col-md-3">
-            <div class="text-center p-3 rounded bg-light">
-              <div class="fs-4 fw-bold text-primary">{{ data.totalVerifiedClients | number }}</div>
-              <div class="small text-muted mt-1">Total Verified</div>
-              <div class="text-muted" style="font-size: 0.7rem;">Personal + Team</div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="text-center p-3 rounded bg-light">
-              <div class="display-6 fw-bold text-{{ tierColor }}">{{ data.currentTierLabel }}</div>
-              <div class="small text-muted mt-1">Current Tier</div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="text-center p-3 rounded bg-light">
-              <div class="display-6 fw-bold text-success">${{ data.bonusRate }}<span class="fs-6 fw-normal">/client</span></div>
-              <div class="small text-muted mt-1">Bonus Rate</div>
-            </div>
-          </div>
-          <div class="col-6 col-md-3">
-            <div class="text-center p-3 rounded bg-light">
-              <div class="display-6 fw-bold text-success">{{ bonusFormatted }}</div>
-              <div class="small text-muted mt-1">Monthly Bonus</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tier progress bar -->
-        <div class="mb-2 d-flex justify-content-between small text-muted">
-          <span>{{ data.tierThreshold | number }} clients ({{ data.currentTierLabel }})</span>
-          <span *ngIf="!data.isMaxTier">{{ data.nextTierThreshold | number }} clients (next tier)</span>
-          <span *ngIf="data.isMaxTier">Maximum tier reached!</span>
-        </div>
-        <div class="progress mb-3" style="height: 18px;">
-          <div
-            class="progress-bar bg-{{ tierColor }} progress-bar-striped progress-bar-animated"
-            role="progressbar"
-            [style.width.%]="data.progressPercent"
-            [attr.aria-valuenow]="data.progressPercent"
-            aria-valuemin="0"
-            aria-valuemax="100">
-            {{ data.progressPercent }}%
-          </div>
-        </div>
-
-        <!-- All tiers display -->
-        <div *ngIf="data.allTiers && data.allTiers.length > 0" class="mb-3">
-          <div class="d-flex flex-wrap gap-2">
-            <span *ngFor="let t of data.allTiers"
-              class="badge"
-              [ngClass]="t.tier === data.currentTier ? 'bg-' + tierColor : 'bg-light text-dark border'">
-              {{ t.label }}: {{ t.threshold | number }}+ &#64; ${{ t.rate }}/client
-            </span>
-          </div>
-        </div>
-
-        <!-- Next tier callout -->
-        <div *ngIf="!data.isMaxTier" class="alert alert-info py-2 mb-3 d-flex align-items-center">
-          <i class="bi bi-arrow-up-circle me-2"></i>
-          <span>
-            <strong>{{ (data.nextTierThreshold - data.totalVerifiedClients) | number }}</strong> more verified clients needed to reach the next tier.
-          </span>
-        </div>
-
-        <div *ngIf="data.isMaxTier" class="alert alert-success py-2 mb-3 d-flex align-items-center">
-          <i class="bi bi-trophy-fill me-2"></i>
-          <span>You've reached the highest bonus tier &mdash; {{ data.currentTierLabel }} at ${{ data.bonusRate }}/client/month!</span>
-        </div>
-
-        <!-- ── Agent Breakdown (5.14) ── -->
-        <div *ngIf="data.agentBreakdown && data.agentBreakdown.length > 0">
-          <button class="btn btn-sm btn-outline-secondary mb-2" (click)="toggleBreakdown()">
-            <i class="bi" [ngClass]="showBreakdown ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
-            {{ showBreakdown ? 'Hide' : 'Show' }} Agent Breakdown ({{ data.agentBreakdown.length }})
-          </button>
-
-          <div *ngIf="showBreakdown" class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-            <table class="table table-sm table-hover mb-0">
-              <thead class="table-light sticky-top">
-                <tr>
-                  <th>Agent</th>
-                  <th>Email</th>
-                  <th class="text-end">Clients</th>
-                  <th class="text-center">Producing</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let agent of data.agentBreakdown" [class.table-info]="agent.isSelf">
-                  <td>
-                    {{ agent.agentName }}
-                    <span *ngIf="agent.isSelf" class="badge bg-primary ms-1">You</span>
-                  </td>
-                  <td class="small text-muted">{{ agent.agentEmail }}</td>
-                  <td class="text-end fw-semibold text-primary">{{ agent.clientCount | number }}</td>
-                  <td class="text-center">
-                    <i class="bi" [ngClass]="agent.isProducing ? 'bi-check-circle-fill text-success' : 'bi-x-circle text-muted'"></i>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="card-footer bg-white border-top-0 text-muted small d-flex justify-content-between">
-        <span><i class="bi bi-calendar3 me-1"></i>Verified data: {{ batchDisplay }}</span>
-        <span class="fst-italic">Verified totals are updated monthly from carrier data.</span>
+    <!-- Agent breakdown -->
+    <div *ngIf="data.agentBreakdown && data.agentBreakdown.length > 0" class="bd">
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="toggleBreakdown()" [attr.aria-expanded]="showBreakdown">
+        <i class="bi me-1" [ngClass]="showBreakdown ? 'bi-chevron-up' : 'bi-chevron-down'"></i>{{ showBreakdown ? 'Hide' : 'Show' }} agent breakdown ({{ data.agentBreakdown.length }})
+      </button>
+      <div *ngIf="showBreakdown" class="bd-table">
+        <app-data-table [columns]="breakdownCols" [data]="data.agentBreakdown" rowKey="agentEmail" noun="agents"
+          storageKey="dash-aca-breakdown" exportName="aca-agent-breakdown" [pageSize]="10"
+          searchPlaceholder="Search agents" emptyIcon="bi-people" emptyTitle="No agents">
+          <ng-template dtCell="agentName" let-agent>
+            {{ agent.agentName }}<span *ngIf="agent.isSelf" class="chip chip-info ms-2">You</span>
+          </ng-template>
+          <ng-template dtCell="isProducing" let-agent>
+            <i class="bi" [ngClass]="agent.isProducing ? 'bi-check-circle-fill text-success' : 'bi-x-circle text-muted'" [attr.aria-label]="agent.isProducing ? 'Producing' : 'Not producing'"></i>
+          </ng-template>
+        </app-data-table>
       </div>
     </div>
   </div>
-</div>
+  <footer class="foot"><i class="bi bi-calendar3 me-1"></i>Verified data: {{ batchDisplay }} · updated monthly from carrier data.</footer>
+</section>

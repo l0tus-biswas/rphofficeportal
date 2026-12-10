@@ -21,12 +21,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
   stats: Stats = {};
   loading = true;
   referralLink = '';
+  today = new Date();
   showReferrerModal = false;
   licensingProgress: LicensingProgress | null = null;
   loadingLicensing = false;
   branding: BrandingConfig = { appName: 'RHP Office', appLogo: null };
   daysRemaining: number = 0;
   private timerInterval: any;
+  private midnightTimeout: any;
+
+  // Transient "Copied" confirmation for the referral card
+  copied: 'link' | 'code' | null = null;
+  private copiedTimeout: any;
 
   // Announcements (latest broadcasts, shown at the top of the dashboard)
   announcements: any[] = [];
@@ -54,12 +60,120 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private sanitizer: DomSanitizer
   ) { }
 
+  /** Which role-specific home screen to render. */
+  get view(): 'admin' | 'agent' | 'recruit' {
+    if (this.authService.isAdmin()) return 'admin';
+    if (this.authService.isAgent()) return 'agent';
+    return 'recruit';
+  }
+
+  get unreadAlertCount(): number {
+    return (this.stats.recentAlerts || []).filter(a => !a.isRead).length;
+  }
+
+  /** Admin "needs attention" items; only items with something to act on are returned. */
+  get attentionItems(): { icon: string; label: string; count: number; link: string; tone: string }[] {
+    const s = this.stats;
+    const items = [
+      { icon: 'bi-file-earmark-text', label: 'New applications (24h)', count: s.newApplications24h || 0, link: '/admin/apa-applications', tone: 'info' },
+      { icon: 'bi-bell', label: 'Unread alerts', count: this.unreadAlertCount, link: '/notifications', tone: 'danger' },
+      { icon: 'bi-person-exclamation', label: 'Unlicensed agents', count: s.unlicensedAgents || 0, link: '/admin/hierarchy', tone: 'warning' },
+      { icon: 'bi-clipboard-check', label: 'Production submitted (24h)', count: s.newProductionSubmitted24h || 0, link: '/production', tone: 'info' }
+    ];
+    return items.filter(i => i.count > 0);
+  }
+
+  /** Compact launcher links, per role. */
+  readonly adminLinks = [
+    { label: 'Users', icon: 'bi-person-lines-fill', link: '/admin/users' },
+    { label: 'Full hierarchy', icon: 'bi-diagram-3', link: '/admin/hierarchy' },
+    { label: 'Applications', icon: 'bi-file-earmark-text', link: '/admin/apa-applications' },
+    { label: 'Production', icon: 'bi-graph-up', link: '/production' },
+    { label: 'ACA clients', icon: 'bi-heart-pulse', link: '/admin/aca-management' },
+    { label: 'Training', icon: 'bi-mortarboard', link: '/admin/training' },
+    { label: 'Billing', icon: 'bi-credit-card', link: '/admin/payments' },
+    { label: 'Notifications', icon: 'bi-bell', link: '/notifications' }
+  ];
+  readonly agentLinks = [
+    { label: 'My recruits', icon: 'bi-people', link: '/recruits' },
+    { label: 'Downline tree', icon: 'bi-diagram-3', link: '/downline' },
+    { label: 'My team', icon: 'bi-person-lines-fill', link: '/my-team' },
+    { label: 'Production', icon: 'bi-graph-up', link: '/production' },
+    { label: 'Commissions', icon: 'bi-cash-stack', link: '/commissions' },
+    { label: 'Carriers', icon: 'bi-building', link: '/carriers' },
+    { label: 'Training', icon: 'bi-book', link: '/training' },
+    { label: 'Onboarding hub', icon: 'bi-folder2-open', link: '/onboarding-hub' },
+    { label: 'Licensing', icon: 'bi-award', link: '/licensing' },
+    { label: 'Announcements', icon: 'bi-megaphone', link: '/broadcasts' }
+  ];
+  readonly recruitLinks = [
+    { label: 'Training', icon: 'bi-book', link: '/training' },
+    { label: 'Licensing', icon: 'bi-award', link: '/licensing' },
+    { label: 'Onboarding hub', icon: 'bi-folder2-open', link: '/onboarding-hub' },
+    { label: 'My profile', icon: 'bi-person', link: '/profile' }
+  ];
+
+  get quickLinks() {
+    return this.view === 'admin' ? this.adminLinks : this.view === 'agent' ? this.agentLinks : this.recruitLinks;
+  }
+
+  /** Leaderboard tab (personal vs team). */
+  leaderboardTab: 'personal' | 'team' = 'personal';
+
+  readonly licensingStepDefs: { key: string; label: string }[] = [
+    { key: 'preLicenseCourse', label: 'Pre-license course' },
+    { key: 'stateExam', label: 'State exam' },
+    { key: 'fingerprinting', label: 'Fingerprinting' },
+    { key: 'diceApplication', label: 'DICE application' },
+    { key: 'stateAppointment', label: 'State appointment' }
+  ];
+
+  get licensingSteps(): { label: string; done: boolean }[] {
+    const c: any = this.licensingProgress?.checklist;
+    return this.licensingStepDefs.map(d => ({ label: d.label, done: !!c?.[d.key]?.completed }));
+  }
+
+  get licensingPercent(): number {
+    return this.licensingProgress?.completionPercentage || 0;
+  }
+
+  get licensingTone(): string {
+    return this.daysRemaining <= 10 ? 'danger' : this.daysRemaining <= 20 ? 'warning' : 'success';
+  }
+
+  /** Role-aware one-liner under the greeting. */
+  get subtitle(): string {
+    const v = this.view;
+    if (v === 'admin') return 'What needs you today, and how the business is moving.';
+    if (v === 'agent') return 'Your progress, your next best step, and what your team is up to.';
+    return 'Finish your onboarding to get appointed and start producing.';
+  }
+
+  /** Alert chip tone for the activity/alert feeds. */
+  alertTone(type: string): string {
+    if (/rejected/.test(type)) return 'danger';
+    if (/approved|in_force/.test(type)) return 'success';
+    if (/edit|production_submitted|promotion/.test(type)) return 'warning';
+    return 'info';
+  }
+
+  /** Maps a backend colour name to a soft tone for activity icons. */
+  activityTone(color: string): string {
+    return ['success', 'danger', 'warning', 'info'].includes(color) ? color : 'neutral';
+  }
+
+  get firstName(): string {
+    const n = (this.user?.name || '').trim();
+    return n ? n.split(/\s+/)[0] : 'there';
+  }
+
+  get greeting(): string {
+    const hr = new Date().getHours();
+    return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  }
+
   ngOnInit(): void {
     this.user = this.authService.getCurrentUser();
-    console.log('Current user:', this.user);
-    console.log('User role:', this.user?.role);
-    console.log('Is Admin:', this.authService.isAdmin());
-    console.log('Is Agent:', this.authService.isAgent());
     
     // Load branding
     this.brandingService.branding$.subscribe(branding => {
@@ -185,14 +299,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.licensingService.getLicensingProgress(this.user._id).subscribe({
       next: (progress) => {
         this.licensingProgress = progress;
-        console.log('Licensing Progress loaded:', progress);
-        console.log('License Types:', progress.licenseTypes);
-        console.log('Has existing license?', this.hasExistingLicense());
         this.loadingLicensing = false;
         this.startDaysRemainingTimer();
       },
-      error: (error) => {
-        console.error('Error loading licensing progress:', error);
+      error: () => {
         this.loadingLicensing = false;
       }
     });
@@ -218,7 +328,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const msUntilMidnight = tomorrow.getTime() - now.getTime();
 
     // Update at midnight, then every 24 hours
-    setTimeout(() => {
+    if (this.midnightTimeout) clearTimeout(this.midnightTimeout);
+    this.midnightTimeout = setTimeout(() => {
       this.calculateDaysRemaining();
       this.timerInterval = setInterval(() => {
         this.calculateDaysRemaining();
@@ -261,6 +372,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
     }
+    if (this.midnightTimeout) {
+      clearTimeout(this.midnightTimeout);
+    }
+    if (this.copiedTimeout) {
+      clearTimeout(this.copiedTimeout);
+    }
   }
 
   getDaysRemainingColor(days: number): string {
@@ -283,61 +400,57 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   loadStats(): void {
-    console.log('loadStats called');
     if (this.authService.isAdmin()) {
-      console.log('Loading admin stats...');
       this.adminService.getStats().subscribe({
         next: (response) => {
-          console.log('Admin stats response:', response);
           this.stats = response.stats;
           this.loading = false;
         },
-        error: (error) => {
-          console.error('Error loading admin stats:', error);
+        error: () => {
           this.loading = false;
         }
       });
     } else if (this.authService.isAgent()) {
-      console.log('Loading agent stats...');
       this.agentService.getStats().subscribe({
         next: (response) => {
-          console.log('Agent stats response:', response);
           this.stats = response.stats;
           this.loading = false;
         },
-        error: (error) => {
-          console.error('Error loading agent stats:', error);
+        error: () => {
           this.loading = false;
         }
       });
     } else {
-      console.log('User is neither admin nor agent');
       this.loading = false;
     }
   }
 
   generateReferralLink(): void {
     const referralCode = this.user?.referralCode;
-    console.log('Referral code:', referralCode);
     if (referralCode) {
       this.referralLink = `${window.location.origin}/apply?ref=${referralCode}`;
-      console.log('Referral link:', this.referralLink);
     } else {
-      console.warn('No referral code found for user');
     }
   }
 
   copyReferralLink(): void {
-    navigator.clipboard.writeText(this.referralLink);
-    alert('Referral link copied to clipboard!');
+    this.copyToClipboard(this.referralLink, 'link');
   }
 
   copyReferralCode(): void {
     const referralCode = this.user?.referralCode;
     if (referralCode) {
-      navigator.clipboard.writeText(referralCode);
-      alert('Referral code copied to clipboard!');
+      this.copyToClipboard(referralCode, 'code');
     }
+  }
+
+  private copyToClipboard(text: string, kind: 'link' | 'code'): void {
+    const done = () => {
+      this.copied = kind;
+      if (this.copiedTimeout) clearTimeout(this.copiedTimeout);
+      this.copiedTimeout = setTimeout(() => { this.copied = null; }, 2000);
+    };
+    navigator.clipboard.writeText(text).then(done, () => { /* clipboard unavailable */ });
   }
 
   showReferrerInfo(): void {
@@ -350,7 +463,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   // §25.6 — Navigate to a section when clicking a metric card
   navigateTo(route: string): void {
-    this.router.navigate([route]);
+    this.router.navigateByUrl(route);
   }
 
   // §25.3 — Time ago display for activity feed

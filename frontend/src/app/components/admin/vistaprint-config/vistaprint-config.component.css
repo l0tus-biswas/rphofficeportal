@@ -1,48 +1,28 @@
-.vistaprint-config-page {
-  min-height: calc(100vh - 70px);
-  background-color: #f8f9fa;
-}
+.vistaprint-config-page { min-height: 60vh; }
+.toggle-box { border: 1px solid var(--border-color); border-radius: 12px; background: var(--gray-50); }
+.warn-text { color: var(--gold-600); }
+.preview-thumb-wrapper { min-height: 120px; }
+.preview-thumb { width: 100%; max-height: 180px; object-fit: contain; background: var(--gray-50); }
+.preview-empty { height: 120px; background: var(--gray-50); }
+.opacity-40 { opacity: .4; }
+.alert-sm { font-size: .8rem; border-radius: 6px; }
 
-.page-header {
-  border-bottom: 2px solid #e9ecef;
-  padding-bottom: 1rem;
-}
-
-.page-title {
-  font-size: 1.6rem;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.card {
-  border-radius: 12px;
-}
-
-.card-header {
-  border-radius: 12px 12px 0 0 !important;
-}
-
-.preview-thumb-wrapper {
-  min-height: 120px;
-}
-
-.preview-thumb {
-  width: 100%;
-  max-height: 180px;
-  object-fit: contain;
-  background: #f8f9fa;
-}
-
-.preview-empty {
-  height: 120px;
-  background: #f8f9fa;
-}
-
-.opacity-40 {
-  opacity: 0.4;
-}
-
-.alert-sm {
-  font-size: 0.8rem;
-  border-radius: 6px;
+/* Settings layout: section navigator + content */
+.cfg-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.cfg-nav { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: .25rem; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: .6rem; }
+.cfg-status { padding: .35rem .6rem .6rem; }
+.cfg-nav-item { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 12px; padding: .6rem .75rem; min-height: 48px; color: var(--gray-800); }
+.cfg-nav-item > i { font-size: 1.1rem; color: var(--gray-500); }
+.cfg-nav-item:hover { background: var(--gray-50); }
+.cfg-nav-item:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
+.cfg-nav-item.active { background: var(--gold-50); box-shadow: inset 3px 0 0 var(--gold-500); }
+.cfg-nav-item.active > i { color: var(--gold-600); }
+.cfg-hint { font-size: .75rem; color: var(--gray-500); }
+.cfg-main { min-width: 0; }
+@media (max-width: 991.98px) {
+  .cfg-layout { grid-template-columns: 1fr; }
+  .cfg-nav { position: static; flex-direction: row; overflow-x: auto; padding: .4rem; }
+  .cfg-status { display: none; }
+  .cfg-nav-item { width: auto; flex: none; white-space: nowrap; }
+  .cfg-hint { display: none; }
 }

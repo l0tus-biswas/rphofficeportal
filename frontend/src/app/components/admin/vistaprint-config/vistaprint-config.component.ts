@@ -4,7 +4,7 @@ import { BusinessCardsService, PrintfulAdminConfig, OptionField, ConvenienceFee 
 @Component({
   selector: 'app-vistaprint-config',
   templateUrl: './vistaprint-config.component.html',
-  styleUrls: ['./vistaprint-config.component.css']
+  styleUrls: ['./vistaprint-config.component.css', '../admin-shared.css']
 })
 export class VistaprintConfigComponent implements OnInit {
   // Form model
@@ -27,6 +27,25 @@ export class VistaprintConfigComponent implements OnInit {
   assetUploading = false;
   assetUrl = '';
   assetError = '';
+
+  // Section navigator + unsaved-changes tracking
+  section: 'connection' | 'fields' | 'fees' | 'designer' | 'guide' = 'connection';
+  sections = [
+    { key: 'connection', label: 'Connection', icon: 'bi-plug', hint: 'API key, store, availability' },
+    { key: 'fields', label: 'Personalization', icon: 'bi-pencil-square', hint: 'Text agents fill in' },
+    { key: 'fees', label: 'Convenience fees', icon: 'bi-cash-coin', hint: 'Added to every order' },
+    { key: 'designer', label: 'Card designer', icon: 'bi-person-vcard', hint: 'Front and back layout' },
+    { key: 'guide', label: 'Setup guide', icon: 'bi-question-circle', hint: 'How it works' }
+  ] as const;
+  private snapshot = '';
+  private templatesDirty = false;
+
+  private formState(): string {
+    return JSON.stringify([this.storeId, this.enabled, this.textFields, this.fees, this.apiKey]);
+  }
+  private markClean(): void { this.snapshot = this.formState(); this.templatesDirty = false; }
+  get dirty(): boolean { return this.templatesDirty || (!!this.snapshot && this.snapshot !== this.formState()); }
+  get statusLabel(): string { return this.config?.hasApiKey ? (this.enabled ? 'Live for agents' : 'Configured, disabled') : 'Not connected'; }
 
   // Current saved config
   config: PrintfulAdminConfig | null = null;
@@ -61,6 +80,7 @@ export class VistaprintConfigComponent implements OnInit {
         this.fees = res.config.fees || [];
         this.templates = res.config.templates || [];
         this.safetyWarnings = res.warnings || [];
+        this.markClean();
         this.loading = false;
       },
       error: (err) => {
@@ -72,6 +92,7 @@ export class VistaprintConfigComponent implements OnInit {
 
   onTemplatesChange(templates: any[]): void {
     this.templates = templates;
+    if (this.snapshot) this.templatesDirty = true;
   }
 
   toggleAdvanced(): void {
@@ -88,6 +109,7 @@ export class VistaprintConfigComponent implements OnInit {
       const parsed = JSON.parse(this.advancedJson);
       if (!Array.isArray(parsed)) throw new Error('Templates must be a JSON array.');
       this.templates = parsed;
+      this.templatesDirty = true;
       this.advancedError = '';
     } catch (e: any) {
       this.advancedError = 'Invalid JSON: ' + (e?.message || 'parse error');
@@ -119,6 +141,7 @@ export class VistaprintConfigComponent implements OnInit {
         this.templates = res.config.templates || [];
         this.safetyWarnings = res.warnings || [];
         this.successMessage = 'Configuration saved.';
+        this.markClean();
         this.saving = false;
         this.apiKey = '';
         setTimeout(() => this.successMessage = '', 4000);

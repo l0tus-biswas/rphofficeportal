@@ -1,5 +1,6 @@
 import { getAppTimezone } from '../../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AcaService, AcaTrackerData, AgentBreakdownEntry } from '../../../services/aca.service';
 
 @Component({
@@ -12,6 +13,13 @@ export class AcaTrackerComponent implements OnInit {
   loading = true;
   error = '';
   showBreakdown = false; // 5.14: expandable agent breakdown
+
+  readonly breakdownCols: DtColumn[] = [
+    { key: 'agentName', label: 'Agent', locked: true },
+    { key: 'agentEmail', label: 'Email' },
+    { key: 'clientCount', label: 'Clients', type: 'number', align: 'end' },
+    { key: 'isProducing', label: 'Producing', align: 'center', value: (a: AgentBreakdownEntry) => a.isProducing ? 'Yes' : 'No' }
+  ];
 
   readonly TIER_COLORS: Record<number, string> = {
     0: 'secondary',

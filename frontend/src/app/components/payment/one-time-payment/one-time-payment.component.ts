@@ -11,7 +11,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-one-time-payment',
   templateUrl: './one-time-payment.component.html',
-  styleUrls: ['./one-time-payment.component.css']
+  styleUrls: ['../../apply/public-shell.css', './one-time-payment.component.css']
 })
 export class OneTimePaymentComponent implements OnInit, OnDestroy {
   stripe: Stripe | null = null;

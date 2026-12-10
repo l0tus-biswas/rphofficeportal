@@ -1,87 +1,88 @@
 <div class="container-fluid py-4">
 
-  <!-- Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="mb-0"><i class="bi bi-check2-square me-2"></i>Income Paid Approval Queue</h2>
-  </div>
+  <app-page-header title="Income paid approvals" icon="bi-check2-square"
+    subtitle="Review income agents report as paid by carriers. Approve to confirm, reject to send it back."
+    [crumbs]="[{label:'Admin'},{label:'Income paid approvals'}]"></app-page-header>
 
   <!-- Alerts -->
   <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
     <i class="bi bi-check-circle-fill me-2"></i>{{ success }}
-    <button type="button" class="btn-close" (click)="success = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="success = ''"></button>
   </div>
   <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
     <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="error = ''"></button>
   </div>
 
-  <div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white">
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span><i class="bi bi-funnel me-2"></i>Filters</span>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <select class="form-select form-select-sm w-auto" [(ngModel)]="statusFilter" (change)="onFilterChange()">
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="">All</option>
-          </select>
-          <label class="small text-muted mb-0">Paid from</label>
-          <input type="date" class="form-control form-control-sm w-auto" [(ngModel)]="fromDateFilter" (change)="onFilterChange()">
-          <label class="small text-muted mb-0">to</label>
-          <input type="date" class="form-control form-control-sm w-auto" [(ngModel)]="toDateFilter" (change)="onFilterChange()">
-        </div>
-      </div>
-    </div>
-    <div class="card-body p-0">
-      <div *ngIf="loading" class="text-center py-4">
-        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-      </div>
-      <table *ngIf="!loading && entries.length > 0" class="table table-sm table-hover mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Agent</th>
-            <th>Client / Policy</th>
-            <th>Date Paid by Carrier</th>
-            <th class="text-end">Amount</th>
-            <th>Notes</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let e of entries">
-            <td>{{ e.agent?.name || '—' }}</td>
-            <td>
-              <ng-container *ngIf="getEntrySubmission(e) as sub; else noSub">
-                {{ sub.clientName }}
-                <div class="text-muted small">{{ sub.productSold }} · {{ sub.carrier?.name || '—' }}</div>
-              </ng-container>
-              <ng-template #noSub>—</ng-template>
-            </td>
-            <td>{{ formatDatePaid(e.datePaidByCarrier) }}</td>
-            <td class="text-end">{{ formatCurrency(e.amount) }}</td>
-            <td class="small text-muted">{{ e.notes || '—' }}</td>
-            <td><span class="badge" [ngClass]="getStatusBadgeClass(e.status)">{{ e.status }}</span></td>
-            <td class="d-flex gap-1">
-              <button class="btn btn-sm btn-outline-secondary" (click)="viewEntry(e)" title="View">
-                <i class="bi bi-eye"></i> View
-              </button>
-              <button *ngIf="e.status === 'pending'" class="btn btn-sm btn-success" (click)="approve(e)" title="Approve">
-                <i class="bi bi-check-lg"></i>
-              </button>
-              <button *ngIf="e.status === 'pending'" class="btn btn-sm btn-outline-danger" (click)="reject(e)" title="Reject">
-                <i class="bi bi-x-lg"></i>
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div *ngIf="!loading && entries.length === 0" class="text-muted small text-center py-4">
-        No entries match this filter.
-      </div>
-    </div>
+  <!-- Queue summary (click to filter) -->
+  <div class="kpi-row">
+    <button type="button" class="kpi kpi-gold" [class.active]="statusFilter === 'pending'" (click)="setStatus('pending')" aria-label="Show pending entries">
+      <div class="kpi-label">Awaiting review</div>
+      <div class="kpi-value">{{ stats.pending }}</div>
+      <div class="kpi-hint">{{ formatCurrency(stats.pendingAmount) }} to confirm</div>
+    </button>
+    <button type="button" class="kpi kpi-success" [class.active]="statusFilter === 'approved'" (click)="setStatus('approved')" aria-label="Show approved entries">
+      <div class="kpi-label">Approved</div>
+      <div class="kpi-value">{{ stats.approved }}</div>
+      <div class="kpi-hint">{{ formatCurrency(stats.approvedAmount) }} confirmed</div>
+    </button>
+    <button type="button" class="kpi kpi-danger" [class.active]="statusFilter === 'rejected'" (click)="setStatus('rejected')" aria-label="Show rejected entries">
+      <div class="kpi-label">Rejected</div>
+      <div class="kpi-value">{{ stats.rejected }}</div>
+      <div class="kpi-hint">sent back to agents</div>
+    </button>
+    <button type="button" class="kpi" [class.active]="statusFilter === ''" (click)="setStatus('')" aria-label="Show all entries">
+      <div class="kpi-label">All entries</div>
+      <div class="kpi-value">{{ stats.pending + stats.approved + stats.rejected }}</div>
+      <div class="kpi-hint">across every status</div>
+    </button>
   </div>
+
+  <app-data-table [columns]="columns" [data]="entries" [loading]="loading" [selectable]="statusFilter === 'pending' || statusFilter === ''"
+      [clickableRows]="true" (rowClick)="viewEntry($event)" rowKey="_id" storageKey="income-paid-approvals" exportName="income-paid" noun="entries"
+      searchPlaceholder="Search agent, client or carrier"
+      emptyIcon="bi-check2-square" [emptyTitle]="statusFilter === 'pending' ? 'Queue is clear' : 'No entries match'"
+      [emptyMessage]="statusFilter === 'pending' ? 'No income-paid entries are waiting for review.' : 'Try a different status or date range.'">
+    <div dtFilters class="ip-filters">
+      <label class="small text-muted mb-0" for="ipFrom">Paid from</label>
+      <input id="ipFrom" type="date" class="form-control" [(ngModel)]="fromDateFilter" (change)="onFilterChange()">
+      <label class="small text-muted mb-0" for="ipTo">to</label>
+      <input id="ipTo" type="date" class="form-control" [(ngModel)]="toDateFilter" (change)="onFilterChange()">
+      <button type="button" class="btn btn-outline-secondary" *ngIf="fromDateFilter || toDateFilter" (click)="fromDateFilter = ''; toDateFilter = ''; onFilterChange()"><i class="bi bi-x-circle me-1"></i>Clear dates</button>
+    </div>
+
+    <ng-template dtCell="agent" let-e><span class="fw-semibold">{{ e.agent?.name || '—' }}</span></ng-template>
+    <ng-template dtCell="policy" let-e>
+      <ng-container *ngIf="getEntrySubmission(e) as sub; else noSub">
+        <div class="fw-semibold">{{ sub.clientName }}</div>
+        <span class="cell-sub">{{ sub.productSold }} · {{ sub.carrier?.name || '—' }}</span>
+      </ng-container>
+      <ng-template #noSub><span class="text-muted">—</span></ng-template>
+    </ng-template>
+    <ng-template dtCell="datePaidByCarrier" let-e><span class="text-nowrap">{{ formatDatePaid(e.datePaidByCarrier) }}</span></ng-template>
+    <ng-template dtCell="amount" let-e><span class="num fw-semibold">{{ formatCurrency(e.amount) }}</span></ng-template>
+    <ng-template dtCell="notes" let-e><span class="truncate text-muted" [title]="e.notes || ''">{{ e.notes || '—' }}</span></ng-template>
+    <ng-template dtCell="status" let-e><span class="chip" [ngClass]="getStatusBadgeClass(e.status)">{{ e.status | titlecase }}</span></ng-template>
+
+    <ng-template #dtActions let-e>
+      <div class="d-inline-flex gap-1">
+        <button class="btn btn-sm btn-outline-secondary" (click)="viewEntry(e)" title="View" aria-label="View entry">
+          <i class="bi bi-eye"></i><span class="ms-1">View</span>
+        </button>
+        <button *ngIf="e.status === 'pending'" class="btn btn-sm btn-outline-success" (click)="approve(e)" title="Approve" aria-label="Approve">
+          <i class="bi bi-check-lg"></i>
+        </button>
+        <button *ngIf="e.status === 'pending'" class="btn btn-sm btn-outline-danger" (click)="reject(e)" title="Reject" aria-label="Reject">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #dtBulk let-rows let-clear="clear">
+      <button type="button" class="btn btn-success btn-sm" (click)="bulkApprove(rows, clear)"><i class="bi bi-check-lg me-1"></i>Approve selected</button>
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="bulkReject(rows, clear)"><i class="bi bi-x-lg me-1"></i>Reject selected</button>
+    </ng-template>
+  </app-data-table>
 </div>
 
 <!-- View Entry Modal -->
@@ -91,9 +92,9 @@
       <div class="modal-header">
         <h5 class="modal-title">
           <i class="bi bi-cash-stack me-2"></i>Income Paid Entry
-          <span class="badge ms-2" [ngClass]="getStatusBadgeClass(e.status)">{{ e.status }}</span>
+          <span class="chip ms-2" [ngClass]="getStatusBadgeClass(e.status)">{{ e.status | titlecase }}</span>
         </h5>
-        <button type="button" class="btn-close" (click)="closeView()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeView()"></button>
       </div>
       <div class="modal-body">
         <div class="row g-3">
@@ -161,7 +162,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="closeView()">Close</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="closeView()">Close</button>
         <button *ngIf="e.status === 'pending'" type="button" class="btn btn-outline-danger" (click)="reject(e)">
           <i class="bi bi-x-lg me-1"></i>Reject
         </button>

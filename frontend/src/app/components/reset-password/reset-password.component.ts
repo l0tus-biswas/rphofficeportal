@@ -2,14 +2,17 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PublicService } from '../../services/public.service';
+import { BrandingService, BrandingConfig } from '../../services/branding.service';
 
 @Component({
   selector: 'app-reset-password',
   templateUrl: './reset-password.component.html',
-  styleUrls: ['./reset-password.component.css']
+  styleUrls: ['../apply/public-shell.css', './reset-password.component.css']
 })
 export class ResetPasswordComponent implements OnInit {
   resetForm!: FormGroup;
+  branding: BrandingConfig = { appName: 'RHP Office', appLogo: null };
+  logoFailed = false;
   loading = false;
   success = false;
   error = '';
@@ -21,10 +24,13 @@ export class ResetPasswordComponent implements OnInit {
     private fb: FormBuilder,
     private publicService: PublicService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private brandingService: BrandingService
   ) {}
 
   ngOnInit(): void {
+    this.branding = this.brandingService.getCurrentBranding();
+    this.brandingService.branding$.subscribe(b => this.branding = b);
     this.token = this.route.snapshot.queryParams['token'] || '';
     
     if (!this.token) {

@@ -1,5 +1,5 @@
 .apply-page {
-  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #faf5ff 100%);
+  background: linear-gradient(135deg, var(--gray-50) 0%, #eef2ff 50%, #faf5ff 100%);
   min-height: 100vh;
   padding-top: 2rem;
   padding-bottom: 4rem;
@@ -43,7 +43,7 @@
   letter-spacing: 0.2em;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #6366f1;
+  color: var(--navy-700);
   margin-bottom: 0.75rem;
 }
 
@@ -60,8 +60,8 @@
   font-size: 0.8rem;
   font-weight: 500;
   color: #475467;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, #ffffff 0%, var(--gray-50) 100%);
+  border: 1px solid var(--gray-200);
   border-radius: 999px;
   padding: 0.45rem 1rem;
   transition: all 0.2s ease;
@@ -92,27 +92,27 @@
 }
 
 .language-toggle .btn-light.active {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
   border: none;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
 }
 
 .language-toggle .btn-outline-secondary {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--gray-200);
   background: #ffffff;
-  color: #64748b;
+  color: var(--gray-500);
 }
 
 .language-toggle .btn-outline-secondary:hover {
-  background: #f8fafc;
+  background: var(--gray-50);
   border-color: #cbd5e1;
 }
 
 .header-progress {
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 20px;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(135deg, #ffffff 0%, var(--gray-50) 100%);
   padding: 1.25rem 1.5rem;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
 }
@@ -120,13 +120,13 @@
 .progress-pill {
   height: 8px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--gray-200);
   overflow: hidden;
 }
 
 .progress-pill .progress-bar {
   border-radius: 999px;
-  background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(90deg, var(--navy-700) 0%, var(--gold-600) 100%);
   transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -160,7 +160,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: #6366f1;
+  color: var(--navy-700);
   font-weight: 600;
   font-size: 0.9rem;
 }
@@ -173,7 +173,7 @@
 
 .step-node {
   flex: 1 1 130px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--gray-200);
   border-radius: 16px;
   padding: 1rem;
   background: #ffffff;
@@ -188,7 +188,7 @@
 }
 
 .step-node.active {
-  border-color: #6366f1;
+  border-color: var(--navy-700);
   background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%);
   box-shadow: 0 4px 16px rgba(99, 102, 241, 0.15);
 }
@@ -207,12 +207,12 @@
   margin: 0 auto 0.5rem;
   font-size: 1.1rem;
   background: #f1f5f9;
-  color: #64748b;
+  color: var(--gray-500);
   transition: all 0.25s ease;
 }
 
 .step-node.active .step-circle {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
 }
@@ -233,7 +233,7 @@
 }
 
 .summary-step:hover {
-  background: #f8fafc;
+  background: var(--gray-50);
 }
 
 .summary-step:last-child {
@@ -244,17 +244,17 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+  background: linear-gradient(135deg, #f1f5f9 0%, var(--gray-200) 100%);
   display: grid;
   place-items: center;
-  color: #64748b;
+  color: var(--gray-500);
   font-size: 1.1rem;
   flex-shrink: 0;
   transition: all 0.25s ease;
 }
 
 .summary-step.active .summary-icon {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
 }
@@ -269,11 +269,11 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(135deg, var(--gray-50) 0%, #f1f5f9 100%);
   display: grid;
   place-items: center;
   margin-right: 0.85rem;
-  color: #64748b;
+  color: var(--gray-500);
   flex-shrink: 0;
 }
 
@@ -293,7 +293,7 @@
 .form-control,
 .form-select {
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--gray-200);
   padding: 0.75rem 1rem;
   font-size: 0.95rem;
   transition: all 0.2s ease;
@@ -301,7 +301,7 @@
 
 .form-control:focus,
 .form-select:focus {
-  border-color: #6366f1;
+  border-color: var(--navy-700);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
 }
 
@@ -314,7 +314,7 @@
 
 /* Button enhancements */
 .btn-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
   border: none;
   border-radius: 12px;
   padding: 0.75rem 1.5rem;
@@ -329,14 +329,14 @@
 
 .btn-outline-primary {
   border-radius: 12px;
-  border: 1.5px solid #6366f1;
-  color: #6366f1;
+  border: 1.5px solid var(--navy-700);
+  color: var(--navy-700);
   font-weight: 600;
   transition: all 0.2s ease;
 }
 
 .btn-outline-primary:hover {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
   border-color: transparent;
   transform: translateY(-1px);
 }
@@ -373,7 +373,7 @@
   top: 0.25rem;
   bottom: 0.25rem;
   width: 4px;
-  background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(180deg, var(--navy-700) 0%, var(--gold-600) 100%);
   border-radius: 2px;
 }
 
@@ -569,7 +569,7 @@
 }
 
 .form-select:focus {
-  border-color: #6366f1;
+  border-color: var(--navy-700);
   box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.15);
 }
 
@@ -585,3 +585,36 @@ select.form-select {
   background-position: right 0.75rem center;
   background-size: 16px 12px;
 }
+
+/* ===== Brand alignment with login / public shell ===== */
+.apply-page { background: var(--gray-50); padding-top: 0; padding-bottom: 3rem; }
+.apply-header {
+  border: 0; border-radius: 0; margin-bottom: 2rem; padding: 2.5rem 0 3rem; backdrop-filter: none; box-shadow: none; color: #fff;
+  background:
+    radial-gradient(800px 360px at 90% -20%, rgba(182,154,98,.28), transparent 60%),
+    linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
+}
+.apply-header__copy h1 {
+  font-family: var(--font-display); font-weight: 400; letter-spacing: -.03em; line-height: 1.05; font-size: clamp(2.1rem, 4vw, 3.1rem);
+  background: none; -webkit-text-fill-color: #fff; color: #fff;
+}
+.apply-header .eyebrow { color: var(--gold-400); }
+.apply-header .text-muted { color: rgba(255,255,255,.75) !important; }
+.header-chips span { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: rgba(255,255,255,.9); }
+.header-chips span:hover { transform: none; box-shadow: none; }
+.language-toggle .text-muted { color: rgba(255,255,255,.75) !important; }
+.language-toggle .btn-light.active { background: var(--gold-500); color: var(--navy-900); box-shadow: none; }
+.language-toggle .btn-outline-secondary { background: transparent; border-color: rgba(255,255,255,.3); color: #fff; }
+.language-toggle .btn-outline-secondary:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.5); color: #fff; }
+.header-progress { background: #fff; border: 0; box-shadow: none; color: var(--navy-900); }
+.header-progress .text-muted { color: var(--gray-500) !important; }
+.progress-pill .progress-bar { background: var(--gold-500); }
+.card, .section-card, .summary-card, .help-card, .doc-card {
+  border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: none; background: #fff; backdrop-filter: none;
+}
+.section-card:hover { box-shadow: none; }
+.recruiter-pill { background: var(--gold-50); border: 1px solid var(--border-color); }
+.form-header h2 { color: var(--navy-900); }
+.apply-page > .container, .apply-header .container { max-width: 1140px; }
+@media (max-width: 575.98px) { .apply-header { padding: 1.75rem 0 2.25rem; } .apply-header__controls { min-width: 0; } }
+.apply-header .language-toggle .btn.btn-outline-secondary { color: #fff !important; opacity: 1; }

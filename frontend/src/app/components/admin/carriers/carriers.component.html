@@ -1,105 +1,64 @@
 
 <div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col">
-      <h2 class="mb-0"><i class="bi bi-building me-2"></i>Carrier Management</h2>
-      <p class="text-muted">Manage insurance carriers and providers</p>
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-primary" (click)="openNewForm()">
-        <i class="bi bi-plus-circle me-2"></i>Add New Carrier
-      </button>
-    </div>
-  </div>
+  <app-page-header title="Carriers" icon="bi-building"
+    subtitle="Manage the insurance carriers and providers agents can write business with."
+    [crumbs]="[{label:'Admin'},{label:'Carriers'}]">
+    <button class="btn btn-primary" (click)="openNewForm()">
+      <i class="bi bi-plus-lg me-2"></i>Add carrier
+    </button>
+  </app-page-header>
 
   <!-- Alerts -->
   <div class="alert alert-success alert-dismissible fade show" *ngIf="success" role="alert">
     <i class="bi bi-check-circle me-2"></i>{{ success }}
-    <button type="button" class="btn-close" (click)="success = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="success = ''"></button>
   </div>
-  <div class="alert alert-danger alert-dismissible fade show" *ngIf="error" role="alert">
+  <div class="alert alert-danger alert-dismissible fade show" *ngIf="error && !showForm" role="alert">
     <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="error = ''"></button>
   </div>
 
-  <!-- Category filter -->
-  <div class="d-flex gap-2 mb-3 flex-wrap">
-    <button class="btn btn-sm" [class.btn-primary]="filterCategory === ''" [class.btn-outline-primary]="filterCategory !== ''" (click)="filterCategory = ''; applyFilter()">All</button>
-    <button *ngFor="let cat of CATEGORIES" class="btn btn-sm"
-      [class.btn-primary]="filterCategory === cat" [class.btn-outline-primary]="filterCategory !== cat"
-      (click)="filterCategory = cat; applyFilter()">{{ cat }}</button>
+  <div class="kpi-row" *ngIf="!loading && carriers.length">
+    <div class="kpi kpi-navy"><div class="kpi-label">Carriers</div><div class="kpi-value">{{ carriers.length }}</div><div class="kpi-hint">in the directory</div></div>
+    <div class="kpi kpi-success"><div class="kpi-label">Active</div><div class="kpi-value">{{ activeCarriers }}</div><div class="kpi-hint">selectable by agents</div></div>
+    <div class="kpi kpi-gold"><div class="kpi-label">Missing contracting link</div><div class="kpi-value">{{ missingLinks }}</div><div class="kpi-hint">active carriers without a link</div></div>
   </div>
 
-  <!-- Carriers Table -->
-  <div class="card">
-    <div class="card-body">
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2 text-muted">Loading carriers...</p>
-      </div>
-
-      <div *ngIf="!loading && filteredCarriers.length === 0" class="text-center py-5">
-        <i class="bi bi-inbox display-1 text-muted"></i>
-        <p class="mt-3 text-muted">No carriers found</p>
-        <button class="btn btn-primary" (click)="openNewForm()"><i class="bi bi-plus-circle me-2"></i>Add First Carrier</button>
-      </div>
-
-      <div *ngIf="!loading && filteredCarriers.length > 0" class="table-responsive">
-        <table class="table table-hover align-middle">
-          <thead class="table-light">
-            <tr>
-              <th role="button" (click)="toggleSort('name')" class="sortable-th">
-                Name
-                <i class="bi ms-1" [ngClass]="{
-                  'bi-sort-alpha-down': sortField === 'name' && sortDirection === 'asc',
-                  'bi-sort-alpha-up': sortField === 'name' && sortDirection === 'desc',
-                  'bi-arrow-down-up text-muted': sortField !== 'name'
-                }"></i>
-              </th>
-              <th>Category</th>
-              <th role="button" (click)="toggleSort('status')" class="sortable-th">
-                Status
-                <i class="bi ms-1" [ngClass]="{
-                  'bi-sort-down': sortField === 'status' && sortDirection === 'asc',
-                  'bi-sort-up': sortField === 'status' && sortDirection === 'desc',
-                  'bi-arrow-down-up text-muted': sortField !== 'status'
-                }"></i>
-              </th>
-              <th>Contracting</th>
-              <th>Notes</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let carrier of filteredCarriers">
-              <td><strong>{{ carrier.name }}</strong></td>
-              <td>
-                <span *ngFor="let cat of carrier.category" class="badge bg-info text-dark me-1">{{ cat }}</span>
-              </td>
-              <td>
-                <span class="badge" [ngClass]="carrier.isActive ? 'bg-success' : 'bg-secondary'">
-                  {{ carrier.isActive ? 'Active' : 'Inactive' }}
-                </span>
-              </td>
-              <td>
-                <a *ngIf="carrier.contractingLink" [href]="carrier.contractingLink" target="_blank" class="btn btn-link btn-sm p-0">
-                  <i class="bi bi-link-45deg"></i> Link
-                </a>
-                <span *ngIf="!carrier.contractingLink" class="text-muted">—</span>
-              </td>
-              <td><small class="text-muted">{{ toPlainText(carrier.notes) || '—' }}</small></td>
-              <td>
-                <div class="btn-group btn-group-sm">
-                  <button class="btn btn-outline-primary" (click)="editCarrier(carrier)" title="Edit"><i class="bi bi-pencil"></i></button>
-                  <button class="btn btn-outline-danger" (click)="deleteCarrier(carrier._id)" title="Delete"><i class="bi bi-trash"></i></button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+  <app-data-table [columns]="columns" [data]="filteredCarriers" [loading]="loading" rowKey="_id" storageKey="admin-carriers"
+      exportName="carriers" noun="carriers" searchPlaceholder="Search carriers"
+      emptyIcon="bi-building" [emptyTitle]="filterCategory ? 'No carriers in this category' : 'No carriers yet'"
+      [emptyMessage]="filterCategory ? 'Try another category or view all carriers.' : 'Add your first carrier so agents can select it on submissions and appointments.'">
+    <div dtFilters class="cat-filter" role="group" aria-label="Filter by category">
+      <button type="button" class="btn btn-sm" [ngClass]="filterCategory === '' ? 'btn-primary' : 'btn-outline-secondary'"
+              [attr.aria-pressed]="filterCategory === ''" (click)="filterCategory = ''; applyFilter()">All</button>
+      <button type="button" *ngFor="let cat of CATEGORIES" class="btn btn-sm"
+              [ngClass]="filterCategory === cat ? 'btn-primary' : 'btn-outline-secondary'"
+              [attr.aria-pressed]="filterCategory === cat"
+              (click)="filterCategory = cat; applyFilter()">{{ cat }}</button>
     </div>
-  </div>
+    <div dtEmpty><button class="btn btn-primary" (click)="openNewForm()"><i class="bi bi-plus-lg me-2"></i>Add carrier</button></div>
+
+    <ng-template dtCell="name" let-carrier><span class="fw-semibold">{{ carrier.name }}</span></ng-template>
+    <ng-template dtCell="category" let-carrier><span *ngFor="let cat of carrier.category" class="chip chip-info me-1">{{ cat }}</span></ng-template>
+    <ng-template dtCell="status" let-carrier>
+      <span class="chip" [ngClass]="carrier.isActive ? 'chip-success' : ''">{{ carrier.isActive ? 'Active' : 'Inactive' }}</span>
+    </ng-template>
+    <ng-template dtCell="contracting" let-carrier>
+      <a *ngIf="carrier.contractingLink" [href]="carrier.contractingLink" target="_blank" rel="noopener" class="link-gold">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Open link
+      </a>
+      <span *ngIf="!carrier.contractingLink" class="text-muted">—</span>
+    </ng-template>
+    <ng-template dtCell="documents" let-carrier><span class="chip"><i class="bi bi-paperclip"></i>{{ carrier.documents?.length || 0 }}</span></ng-template>
+    <ng-template dtCell="notes" let-carrier><span class="truncate text-muted" [title]="toPlainText(carrier.notes)">{{ toPlainText(carrier.notes) || '—' }}</span></ng-template>
+
+    <ng-template #dtActions let-carrier>
+      <div class="d-inline-flex gap-1">
+        <button class="btn btn-sm btn-outline-secondary" (click)="editCarrier(carrier)" title="Edit" aria-label="Edit carrier"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-danger" (click)="deleteCarrier(carrier._id)" title="Delete" aria-label="Delete carrier"><i class="bi bi-trash"></i></button>
+      </div>
+    </ng-template>
+  </app-data-table>
 </div>
 
 <!-- Add / Edit Carrier Modal -->
@@ -107,9 +66,9 @@
   *ngIf="showForm">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
+      <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-building me-2"></i>{{ editMode ? 'Edit Carrier' : 'Add New Carrier' }}</h5>
-        <button type="button" class="btn-close btn-close-white" (click)="cancelForm()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="cancelForm()"></button>
       </div>
       <div class="modal-body">
         <!-- In-context error (e.g. validation / save failure) -->

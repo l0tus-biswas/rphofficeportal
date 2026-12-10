@@ -1,6 +1,7 @@
 import { getAppTimezone } from '../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
 import { AgentService } from '../../services/agent.service';
+import { DtColumn } from '../../ui/data-table/data-table.component';
 import { AuthService } from '../../services/auth.service';
 
 interface TeamMember {
@@ -62,7 +63,7 @@ export class MyTeamComponent implements OnInit {
 
   // Pagination (list view)
   currentPage = 1;
-  pageSize = 50;
+  pageSize = 500;
   totalPages = 1;
 
   // Copied referral code feedback
@@ -76,6 +77,36 @@ export class MyTeamComponent implements OnInit {
   ngOnInit(): void {
     this.loadTeam();
   }
+
+  showAdvanced = false;
+
+  teamView = 'all';
+  teamViews = [
+    { key: 'all', label: 'Everyone' }, { key: 'active', label: 'Active' }, { key: 'inactive', label: 'Inactive' },
+    { key: 'licensed', label: 'Licensed' }, { key: 'unlicensed', label: 'Needs license' }
+  ];
+  columns: DtColumn[] = [
+    { key: 'member', label: 'Member', locked: true, value: (m: any) => m.name + ' ' + m.email },
+    { key: 'status', label: 'Status', value: (m: any) => this.getStatusText(m.isActive) },
+    { key: 'licensed', label: 'License', value: (m: any) => this.getLicenseText(m.isLicensed) },
+    { key: 'level', label: 'Level', type: 'number', align: 'start', value: (m: any) => m.treeLevel },
+    { key: 'recruitedBy', label: 'Recruited by', value: (m: any) => m.recruitedByName || '' },
+    { key: 'joined', label: 'Joined', type: 'date', value: (m: any) => m.createdAt },
+    { key: 'referral', label: 'Referral code', value: (m: any) => m.referralCode || '' }
+  ];
+
+  get rows(): TeamMember[] {
+    switch (this.teamView) {
+      case 'active': return this.listData.filter(m => m.isActive);
+      case 'inactive': return this.listData.filter(m => !m.isActive);
+      case 'licensed': return this.listData.filter(m => m.isLicensed);
+      case 'unlicensed': return this.listData.filter(m => !m.isLicensed);
+      default: return this.listData;
+    }
+  }
+  get licensedPct(): number { return this.stats.totalMembers ? Math.round((this.stats.totalLicensed / this.stats.totalMembers) * 100) : 0; }
+  setTeamView(key: string): void { this.teamView = key; if (this.viewMode !== 'list') this.onViewToggle('list'); }
+  initials(name: string): string { return (name || '?').split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase(); }
 
   loadTeam(): void {
     this.loading = true;
@@ -211,7 +242,7 @@ export class MyTeamComponent implements OnInit {
   }
 
   getLevelColor(level: number): string {
-    const colors = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997'];
+    const colors = ['var(--navy-700)', 'var(--success)', 'var(--gold-500)', 'var(--danger)', 'var(--gold-600)', 'var(--info)'];
     return colors[(level - 1) % colors.length];
   }
 

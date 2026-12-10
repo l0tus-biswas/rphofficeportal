@@ -1,12 +1,11 @@
 
-<div class="container-fluid py-4">
-  <div class="d-flex align-items-center mb-4">
-    <i class="bi bi-folder2-open fs-3 text-primary me-2"></i>
-    <div>
-      <h4 class="mb-0 fw-bold">Onboarding Documents</h4>
-      <small class="text-muted">Upload and manage your required onboarding documents</small>
-    </div>
-  </div>
+<div class="container-fluid">
+  <app-page-header title="Get started" subtitle="Your onboarding journey, from application to your first appointment." icon="bi-rocket-takeoff"></app-page-header>
+
+  <nav class="journey-nav" aria-label="Onboarding sections">
+    <a class="jn-item" routerLink="/onboarding"><span class="jn-num"><i class="bi bi-check-lg"></i></span>Application</a>
+    <a class="jn-item active" routerLink="/onboarding-hub" aria-current="page"><span class="jn-num">2</span>Documents</a>
+  </nav>
 
   <!-- Alerts -->
   <div *ngIf="error" class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -18,32 +17,27 @@
     <button type="button" class="btn-close" (click)="success=''"></button>
   </div>
 
-  <!-- Progress bar -->
-  <div *ngIf="!loading && docCards.length > 0" class="card border-0 shadow-sm mb-4 bg-light">
-    <div class="card-body py-3 px-4">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="fw-semibold text-dark">Onboarding Progress</span>
-        <span class="text-muted small">{{ completedRequiredCount }} approved, {{ submittedRequiredCount }} submitted of {{ requiredCount }} required</span>
-      </div>
-      <div class="progress" style="height: 10px;">
-        <div class="progress-bar bg-success" role="progressbar"
-             [style.width.%]="requiredCount > 0 ? (completedRequiredCount / requiredCount) * 100 : 0"
-             [attr.aria-valuenow]="completedRequiredCount"
-             aria-valuemin="0" [attr.aria-valuemax]="requiredCount">
-        </div>
-        <div class="progress-bar bg-info bg-opacity-50" role="progressbar"
-             [style.width.%]="requiredCount > 0 ? ((submittedRequiredCount - completedRequiredCount) / requiredCount) * 100 : 0">
-        </div>
-      </div>
-      <div *ngIf="completedRequiredCount === requiredCount && requiredCount > 0" class="mt-2 text-success small fw-semibold">
-        <i class="bi bi-check-circle-fill me-1"></i>All required documents approved!
-      </div>
+  <!-- Progress + next action -->
+  <section *ngIf="!loading && docCards.length > 0" class="hub-hero">
+    <div class="ring" [style.--pct]="requiredCount > 0 ? (completedRequiredCount / requiredCount) * 100 : 0" role="img"
+         [attr.aria-label]="completedRequiredCount + ' of ' + requiredCount + ' required documents approved'">
+      <span class="ring-num">{{ completedRequiredCount }}<small>/{{ requiredCount }}</small></span>
     </div>
-  </div>
+    <div class="hero-text">
+      <div class="hero-kicker">{{ completedRequiredCount === requiredCount && requiredCount > 0 ? 'All set' : 'Next step' }}</div>
+      <h2 class="hero-title" *ngIf="nextDoc as nd">Upload your {{ nd.docType.name }}</h2>
+      <h2 class="hero-title" *ngIf="!nextDoc && completedRequiredCount === requiredCount">All required documents approved</h2>
+      <h2 class="hero-title" *ngIf="!nextDoc && completedRequiredCount !== requiredCount">Waiting on review</h2>
+      <p class="hero-sub">{{ completedRequiredCount }} approved, {{ submittedRequiredCount - completedRequiredCount }} awaiting review, {{ requiredCount - submittedRequiredCount }} still to submit of {{ requiredCount }} required.</p>
+    </div>
+    <div class="hero-cta" *ngIf="nextDoc as nd">
+      <button type="button" class="btn btn-gold" (click)="scrollToCard(nd)">Go to document<i class="bi bi-arrow-down ms-2"></i></button>
+    </div>
+  </section>
 
   <!-- Pending Document Requests from Admin -->
   <div *ngIf="pendingRequests.length > 0" class="card border-warning shadow-sm mb-4">
-    <div class="card-header bg-warning bg-opacity-10 border-warning">
+    <div class="card-header tint tint-warning border-warning">
       <h6 class="mb-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Requested Documents</h6>
     </div>
     <div class="card-body p-0">
@@ -81,16 +75,13 @@
   </div>
 
   <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Loading...</span>
-    </div>
-    <p class="text-muted mt-2">Loading RHP Vault...</p>
+  <div *ngIf="loading" class="mb-4">
+    <app-skeleton variant="cards" [rows]="3"></app-skeleton>
   </div>
 
   <!-- Submitted/Completed Document Requests -->
-  <div *ngIf="!loading && completedRequests.length > 0" class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-light">
+  <div *ngIf="!loading && completedRequests.length > 0" class="card req-card mb-4">
+    <div class="card-header">
       <h6 class="mb-0"><i class="bi bi-check-circle text-success me-2"></i>Submitted Document Requests</h6>
     </div>
     <div class="card-body p-0">
@@ -132,14 +123,17 @@
   </div>
 
   <!-- Document Cards -->
-  <div *ngIf="!loading" class="row g-4">
-    <div *ngFor="let card of docCards" class="col-12 col-md-6 col-lg-4">
-      <div class="card h-100 border-0 shadow-sm"
-           [class.border-start]="true"
-           [class.border-4]="true"
-           [class.border-success]="card.document"
-           [class.border-warning]="!card.document && card.docType.required"
-           [class.border-secondary]="!card.document && !card.docType.required">
+  <div class="doc-filters" *ngIf="!loading && docCards.length > 0" role="group" aria-label="Filter documents">
+    <button type="button" class="fchip" [class.active]="docFilter === 'all'" (click)="docFilter = 'all'">All<span>{{ docCards.length }}</span></button>
+    <button type="button" class="fchip" [class.active]="docFilter === 'todo'" (click)="docFilter = 'todo'">To do<span>{{ countState('todo') }}</span></button>
+    <button type="button" class="fchip" [class.active]="docFilter === 'review'" (click)="docFilter = 'review'">Under review<span>{{ countState('review') }}</span></button>
+    <button type="button" class="fchip" [class.active]="docFilter === 'approved'" (click)="docFilter = 'approved'">Approved<span>{{ countState('approved') }}</span></button>
+  </div>
+  <app-empty-state *ngIf="!loading && docCards.length > 0 && visibleCards.length === 0" icon="bi-check2-circle" [compact]="true" title="Nothing here" message="No documents in this group."></app-empty-state>
+
+  <div *ngIf="!loading" class="row g-4 align-items-start">
+    <div *ngFor="let card of visibleCards" class="col-12 col-md-6 col-lg-4" [id]="'doc-' + card.docType._id">
+      <div class="card h-100 doc-card" [ngClass]="'st-' + cardState(card)">
         <div class="card-body d-flex flex-column">
 
           <!-- Header -->
@@ -166,7 +160,7 @@
           <!-- Current document status -->
           <div *ngIf="card.document" class="mb-3">
             <!-- Approved -->
-            <div *ngIf="card.document.status === 'approved'" class="d-flex align-items-center gap-2 p-2 bg-success bg-opacity-10 rounded">
+            <div *ngIf="card.document.status === 'approved'" class="d-flex align-items-center gap-2 p-2 tint tint-success rounded">
               <i class="bi bi-check-circle-fill text-success"></i>
               <div class="overflow-hidden">
                 <div class="small fw-semibold text-success">Approved</div>
@@ -176,7 +170,7 @@
               </div>
             </div>
             <!-- Rejected -->
-            <div *ngIf="card.document.status === 'rejected'" class="d-flex align-items-center gap-2 p-2 bg-danger bg-opacity-10 rounded">
+            <div *ngIf="card.document.status === 'rejected'" class="d-flex align-items-center gap-2 p-2 tint tint-danger rounded">
               <i class="bi bi-x-circle-fill text-danger"></i>
               <div class="overflow-hidden">
                 <div class="small fw-semibold text-danger">Rejected</div>
@@ -186,7 +180,7 @@
               </div>
             </div>
             <!-- Missing / Resubmit -->
-            <div *ngIf="card.document.status === 'missing'" class="d-flex align-items-center gap-2 p-2 bg-warning bg-opacity-10 rounded">
+            <div *ngIf="card.document.status === 'missing'" class="d-flex align-items-center gap-2 p-2 tint tint-warning rounded">
               <i class="bi bi-exclamation-triangle-fill text-warning"></i>
               <div class="overflow-hidden">
                 <div class="small fw-semibold text-warning">Resubmission Required</div>
@@ -196,7 +190,7 @@
               </div>
             </div>
             <!-- Pending -->
-            <div *ngIf="card.document.status === 'pending' || !card.document.status" class="d-flex align-items-center gap-2 p-2 bg-info bg-opacity-10 rounded">
+            <div *ngIf="card.document.status === 'pending' || !card.document.status" class="d-flex align-items-center gap-2 p-2 tint tint-info rounded">
               <i class="bi bi-clock-fill text-info"></i>
               <div class="overflow-hidden">
                 <div class="small fw-semibold text-info">Pending Review</div>
@@ -262,7 +256,7 @@
           </div>
 
           <!-- Actions -->
-          <div class="mt-auto">
+          <div class="mt-3">
 
             <!-- APA Agreement — read-only link (filePath preferred; it's a
                  protected file we can authenticate for, whereas externalLink
@@ -405,8 +399,8 @@
   </div>
 
   <!-- Empty state -->
-  <div *ngIf="!loading && docCards.length === 0" class="text-center py-5">
-    <i class="bi bi-folder2-open fs-1 text-muted"></i>
-    <p class="text-muted mt-2">No document types configured yet.</p>
-  </div>
+  <app-empty-state *ngIf="!loading && docCards.length === 0" icon="bi-folder2-open"
+    title="No documents required yet" message="When your administrator configures required documents, they will appear here for upload.">
+    <button class="btn btn-outline-secondary" (click)="loadData()"><i class="bi bi-arrow-clockwise me-2"></i>Refresh</button>
+  </app-empty-state>
 </div>

@@ -1,18 +1,10 @@
 <div class="admin-onboarding-detail">
-  <div class="container-fluid py-4">
-    <div class="row mb-4">
-      <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-3">
-          <button class="btn btn-outline-secondary" (click)="goBack()">
-            <i class="bi bi-arrow-left me-2"></i>Back
-          </button>
-          <div>
-            <h1 class="h3 mb-1">Onboarding Review</h1>
-            <p class="text-muted mb-0">Review and manage agent onboarding hub documents</p>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="container-fluid px-md-4 py-4">
+    <app-page-header title="Onboarding review" icon="bi-clipboard2-check"
+      subtitle="Review and manage this agent's onboarding hub documents."
+      [crumbs]="[{label:'Admin'}, {label:'Onboarding', link:'/admin/onboarding'}, {label:'Review'}]">
+      <button class="btn btn-outline-secondary" (click)="goBack()"><i class="bi bi-arrow-left me-1"></i>All agents</button>
+    </app-page-header>
 
     <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
       <i class="bi bi-check-circle-fill me-2"></i>{{ success }}
@@ -24,214 +16,151 @@
       <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
     </div>
 
-    <div *ngIf="loading" class="text-center py-5">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-3 text-muted">Loading onboarding details...</p>
+    <div *ngIf="loading">
+      <app-skeleton variant="cards" [rows]="3"></app-skeleton>
+      <div class="mt-4"><app-skeleton variant="list" [rows]="4"></app-skeleton></div>
     </div>
 
     <div *ngIf="!loading && detail">
-      <div class="row mb-4">
-        <div class="col-lg-8">
-          <div class="card shadow-sm h-100">
-            <div class="card-body d-flex align-items-center">
-              <div class="me-3">
-                <i class="bi bi-person-circle text-primary" style="font-size: 4rem;"></i>
-              </div>
-              <div class="flex-grow-1">
-                <h4 class="mb-1">{{ detail.agent.name || 'N/A' }}</h4>
-                <p class="text-muted mb-1"><i class="bi bi-envelope me-2"></i>{{ detail.agent.email || 'N/A' }}</p>
-                <span [ngClass]="getStatusBadgeClass(detail.status)">
-                  <i [ngClass]="getStatusIcon(detail.status)" class="me-1"></i>
-                  {{ detail.status | titlecase }}
-                </span>
-              </div>
-            </div>
+      <!-- Who / where they stand -->
+      <div class="card aod-hero mb-4">
+        <div class="aod-hero-id">
+          <span class="aod-avatar" aria-hidden="true">{{ (detail.agent.name || '?').charAt(0) }}</span>
+          <div class="min-w-0">
+            <div class="aod-name">{{ detail.agent.name || 'N/A' }}</div>
+            <div class="text-muted text-truncate"><i class="bi bi-envelope me-1"></i>{{ detail.agent.email || 'N/A' }}</div>
+            <span class="mt-2 d-inline-block" [ngClass]="getStatusBadgeClass(detail.status)"><i [ngClass]="getStatusIcon(detail.status)"></i>{{ detail.status | titlecase }}</span>
           </div>
         </div>
-        <div class="col-lg-4">
-          <div class="card shadow-sm h-100">
-            <div class="card-body text-center">
-              <h6 class="text-muted mb-3">Required Progress</h6>
-              <div class="d-flex justify-content-around">
-                <div>
-                  <h4 class="mb-0">{{ getCompletedSteps() }}/{{ getRequiredCount() }}</h4>
-                  <small class="text-muted">Uploaded</small>
-                </div>
-                <div>
-                  <h4 class="mb-0">{{ getApprovedSteps() }}/{{ getRequiredCount() }}</h4>
-                  <small class="text-muted">Approved</small>
-                </div>
-              </div>
-            </div>
+        <div class="aod-prog">
+          <div class="aod-prog-row">
+            <span><strong>{{ getApprovedSteps() }}</strong> of {{ getRequiredCount() }} required documents approved</span>
+            <span class="text-muted small">{{ getCompletedSteps() }} uploaded</span>
           </div>
+          <div class="progress aod-bar" role="progressbar" [attr.aria-valuenow]="progressPct" aria-valuemin="0" aria-valuemax="100" aria-label="Approved required documents">
+            <div class="progress-bar" [style.width.%]="progressPct"></div>
+          </div>
+          <div class="aod-prog-foot" *ngIf="reviewCount > 0"><i class="bi bi-hourglass-split me-1"></i>{{ reviewCount }} {{ reviewCount === 1 ? 'document is' : 'documents are' }} waiting for your review</div>
         </div>
       </div>
 
-      <!-- APA application edit access -->
-      <div class="card shadow-sm mb-4" *ngIf="editReq">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-          <h6 class="mb-0"><i class="bi bi-pencil-square me-2"></i>APA Application Edit Access</h6>
-          <span class="badge"
-                [ngClass]="{
-                  'bg-warning text-dark': editReq.editRequest.status === 'pending',
-                  'bg-success': editReq.editRequest.status === 'approved',
-                  'bg-danger': editReq.editRequest.status === 'denied',
-                  'bg-secondary': editReq.editRequest.status === 'locked' || editReq.editRequest.status === 'none'
-                }">
-            {{ editReq.editRequest.status === 'approved' ? 'Unlocked' : (editReq.editRequest.status === 'none' ? 'Locked' : (editReq.editRequest.status | titlecase)) }}
-          </span>
+      <div class="row g-4">
+        <!-- Documents grouped by what to do -->
+        <div class="col-xl-8 order-2 order-xl-1">
+          <section class="aod-group" *ngFor="let g of groups">
+            <header class="aod-group-head">
+              <div class="aod-gh"><i class="bi {{ g.icon }} me-2"></i>{{ g.title }} <span class="aod-count">{{ g.cards.length }}</span></div>
+              <small class="text-muted">{{ g.hint }}</small>
+            </header>
+            <div class="aod-docs">
+              <article class="card aod-doc" *ngFor="let card of g.cards">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <div class="aod-doc-title">{{ card.docType.name }}</div>
+                    <span class="chip chip-warning flex-none" *ngIf="card.docType.required">Required</span>
+                  </div>
+                  <p class="text-muted small mb-2" *ngIf="card.docType.description">{{ card.docType.description }}</p>
+
+                  <div *ngIf="card.document; else notUploadedBlock">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span [ngClass]="getStatusBadgeClass(card.document.status || 'pending')">
+                          <i [ngClass]="getStatusIcon(card.document.status || 'pending')"></i>{{ (card.document.status || 'pending') | titlecase }}
+                        </span>
+                        <span class="chip chip-info" *ngIf="card.document.uploadedBy && card.document.uploadedBy._id !== detail.agent._id">
+                          <i class="bi bi-person-badge"></i>Uploaded by admin
+                        </span>
+                      </div>
+                      <small class="text-muted">{{ formatDate(card.document.uploadedAt) }}</small>
+                    </div>
+                    <p class="mb-2 text-break small" *ngIf="card.document.originalFileName"><i class="bi bi-paperclip me-1"></i>{{ card.document.originalFileName }}</p>
+                    <div class="aod-comment" *ngIf="card.document.adminComment"><strong>Comment:</strong> {{ card.document.adminComment }}</div>
+
+                    <div class="d-flex gap-2 flex-wrap">
+                      <button class="btn btn-sm" [ngClass]="g.key === 'review' ? 'btn-primary' : 'btn-outline-primary'"
+                              (click)="openActionModal(card.document._id!, card.docType.name, card.document.status || 'pending', card.document.adminComment || '')">
+                        <i class="bi bi-check-circle me-1"></i>Review
+                      </button>
+                      <button class="btn btn-sm btn-outline-primary" (click)="viewDocument(card.document)"><i class="bi bi-eye me-1"></i>View</button>
+                      <button class="btn btn-sm btn-outline-primary" (click)="downloadDocument(card.document)" aria-label="Download document"><i class="bi bi-download"></i></button>
+                      <button *ngIf="card.docType.hasDirectDepositFields && card.document.hasBankingData" class="btn btn-sm btn-outline-secondary"
+                              (click)="viewBankInfo(card.document._id!)" [disabled]="bankInfoLoading"><i class="bi bi-bank me-1"></i>Bank info</button>
+                      <span *ngIf="card.docType.hasDirectDepositFields && !card.document.hasBankingData" class="chip chip-warning align-self-center">
+                        <i class="bi bi-exclamation-triangle"></i>Banking info not submitted
+                      </span>
+                      <button class="btn btn-sm btn-outline-secondary" (click)="triggerUpload(card.docType._id!)" [disabled]="uploadLoading">
+                        <span *ngIf="uploadLoading && uploadingDocTypeId === card.docType._id" class="spinner-border spinner-border-sm me-1"></span>
+                        <i class="bi bi-arrow-repeat me-1" *ngIf="!(uploadLoading && uploadingDocTypeId === card.docType._id)"></i>Replace
+                      </button>
+                    </div>
+
+                    <div *ngIf="bankInfoDocId === card.document._id && bankInfo" class="mt-3 p-3 aod-bank">
+                      <h6 class="fw-semibold mb-2"><i class="bi bi-shield-lock me-1"></i>Banking information (decrypted)</h6>
+                      <div class="row g-2">
+                        <div class="col-6"><small class="text-muted d-block">Account type</small><span class="fw-semibold text-capitalize">{{ bankInfo.accountType }}</span></div>
+                        <div class="col-6"><small class="text-muted d-block">Routing number</small><span class="fw-semibold font-monospace">{{ bankInfo.routingNumber }}</span></div>
+                        <div class="col-12"><small class="text-muted d-block">Account number</small><span class="fw-semibold font-monospace">{{ bankInfo.accountNumber }}</span></div>
+                      </div>
+                      <button class="btn btn-sm btn-outline-secondary mt-2" (click)="bankInfoDocId = ''; bankInfo = null"><i class="bi bi-x me-1"></i>Hide</button>
+                    </div>
+                  </div>
+
+                  <ng-template #notUploadedBlock>
+                    <button class="btn btn-sm btn-outline-primary" (click)="triggerUpload(card.docType._id!)" [disabled]="uploadLoading">
+                      <span *ngIf="uploadLoading && uploadingDocTypeId === card.docType._id" class="spinner-border spinner-border-sm me-1"></span>
+                      <i class="bi bi-upload me-1" *ngIf="!(uploadLoading && uploadingDocTypeId === card.docType._id)"></i>Upload on behalf
+                    </button>
+                  </ng-template>
+                </div>
+              </article>
+            </div>
+          </section>
+          <app-empty-state *ngIf="!groups.length" icon="bi-folder2-open" title="No document types configured" message="Add document types to start collecting onboarding documents."></app-empty-state>
         </div>
-        <div class="card-body">
-          <div class="alert alert-warning py-2" *ngIf="editReq.editRequest.status === 'pending' && editReq.editRequest.reason">
-            <small><strong>Agent's request:</strong> {{ editReq.editRequest.reason }}</small>
-          </div>
-          <p class="small text-muted mb-2" *ngIf="editReq.editRequest.status === 'approved'">
-            The agent can edit their application now. It locks automatically once they save (or you can re-lock it).
-            <span *ngIf="editReq.editRequest.lastEditedAt">Last edited {{ formatDate(editReq.editRequest.lastEditedAt) }}.</span>
-          </p>
-          <p class="small text-muted mb-2" *ngIf="editReq.editRequest.status === 'none' || editReq.editRequest.status === 'locked'">
-            The application is locked. You can unlock it for the agent at any time.
-          </p>
 
-          <div class="row g-2 align-items-end">
-            <div class="col-md-6">
-              <label class="form-label small mb-1">Note to agent (optional)</label>
-              <input type="text" class="form-control form-control-sm" maxlength="1000" [(ngModel)]="editNote">
-            </div>
-            <div class="col-md-6 d-flex gap-2 flex-wrap">
-              <button class="btn btn-sm btn-success" *ngIf="editReq.editRequest.status !== 'approved'"
-                      [disabled]="editActionLoading" (click)="changeEditAccess('approve')">
-                <i class="bi bi-unlock me-1"></i>{{ editReq.editRequest.status === 'pending' ? 'Approve' : 'Unlock' }}
-              </button>
-              <button class="btn btn-sm btn-outline-danger" *ngIf="editReq.editRequest.status === 'pending'"
-                      [disabled]="editActionLoading" (click)="changeEditAccess('deny')">
-                <i class="bi bi-x-circle me-1"></i>Deny
-              </button>
-              <button class="btn btn-sm btn-outline-secondary" *ngIf="editReq.editRequest.status === 'approved'"
-                      [disabled]="editActionLoading" (click)="changeEditAccess('lock')">
-                <i class="bi bi-lock me-1"></i>Re-lock
-              </button>
-              <button class="btn btn-sm btn-outline-info" *ngIf="editReq.editHistory.length" (click)="showEditHistory = !showEditHistory">
-                <i class="bi bi-clock-history me-1"></i>{{ showEditHistory ? 'Hide' : 'Show' }} changes
-              </button>
-            </div>
-          </div>
-
-          <div *ngIf="showEditHistory" class="mt-3">
-            <div *ngFor="let h of editReq.editHistory" class="mb-2">
-              <strong class="small">{{ formatDate(h.editedAt) }}</strong>
-              <ul class="small mb-0">
-                <li *ngFor="let c of h.changes"><code>{{ c.field }}</code>: {{ c.from || '(empty)' }} &rarr; {{ c.to || '(empty)' }}</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row g-3">
-        <div class="col-lg-6" *ngFor="let card of detail.cards">
-          <div class="card shadow-sm h-100">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-              <h6 class="mb-0">{{ card.docType.name }}</h6>
-              <span class="badge bg-warning text-dark" *ngIf="card.docType.required">Required</span>
+        <!-- APA edit access -->
+        <aside class="col-xl-4 order-1 order-xl-2" *ngIf="editReq">
+          <div class="card aod-side">
+            <div class="card-header aod-ch d-flex justify-content-between align-items-center">
+              <div class="aod-gh sm"><i class="bi bi-pencil-square me-2"></i>APA edit access</div>
+              <span class="chip" [ngClass]="{'chip-warning': editReq.editRequest.status === 'pending','chip-success': editReq.editRequest.status === 'approved','chip-danger': editReq.editRequest.status === 'denied'}">
+                {{ editReq.editRequest.status === 'approved' ? 'Unlocked' : (editReq.editRequest.status === 'none' ? 'Locked' : (editReq.editRequest.status | titlecase)) }}
+              </span>
             </div>
             <div class="card-body">
-              <p class="text-muted small" *ngIf="card.docType.description">{{ card.docType.description }}</p>
-
-              <div *ngIf="card.document; else notUploadedBlock">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                  <div class="d-flex align-items-center gap-2">
-                    <span [ngClass]="getStatusBadgeClass(card.document.status || 'pending')">
-                      <i [ngClass]="getStatusIcon(card.document.status || 'pending')" class="me-1"></i>
-                      {{ (card.document.status || 'pending') | titlecase }}
-                    </span>
-                    <span class="badge bg-purple text-white"
-                          *ngIf="card.document.uploadedBy && card.document.uploadedBy._id !== detail.agent._id">
-                      <i class="bi bi-person-badge me-1"></i>Uploaded by Admin
-                    </span>
-                  </div>
-                  <small class="text-muted">{{ formatDate(card.document.uploadedAt) }}</small>
-                </div>
-
-                <p class="mb-2" *ngIf="card.document.originalFileName">
-                  <i class="bi bi-paperclip me-1"></i>{{ card.document.originalFileName }}
-                </p>
-
-                <div class="alert alert-warning py-2" *ngIf="card.document.adminComment">
-                  <small><strong>Comment:</strong> {{ card.document.adminComment }}</small>
-                </div>
-
-                <div class="d-flex gap-2 flex-wrap">
-                  <button class="btn btn-sm btn-primary" (click)="viewDocument(card.document)">
-                    <i class="bi bi-eye me-1"></i>View
-                  </button>
-                  <button class="btn btn-sm btn-outline-primary" (click)="downloadDocument(card.document)">
-                    <i class="bi bi-download me-1"></i>Download
-                  </button>
-                  <button *ngIf="card.docType.hasDirectDepositFields && card.document.hasBankingData"
-                          class="btn btn-sm btn-outline-info"
-                          (click)="viewBankInfo(card.document._id!)"
-                          [disabled]="bankInfoLoading">
-                    <i class="bi bi-bank me-1"></i>Bank Info
-                  </button>
-                  <span *ngIf="card.docType.hasDirectDepositFields && !card.document.hasBankingData"
-                        class="badge bg-warning text-dark align-self-center">
-                    <i class="bi bi-exclamation-triangle me-1"></i>Banking info not submitted
-                  </span>
-                  <button class="btn btn-sm btn-success"
-                          (click)="openActionModal(card.document._id!, card.docType.name, card.document.status || 'pending', card.document.adminComment || '')">
-                    <i class="bi bi-check-circle me-1"></i>Review
-                  </button>
-                  <button class="btn btn-sm btn-outline-secondary"
-                          (click)="triggerUpload(card.docType._id!)"
-                          [disabled]="uploadLoading">
-                    <span *ngIf="uploadLoading && uploadingDocTypeId === card.docType._id" class="spinner-border spinner-border-sm me-1"></span>
-                    <i class="bi bi-arrow-repeat me-1" *ngIf="!(uploadLoading && uploadingDocTypeId === card.docType._id)"></i>
-                    Replace
-                  </button>
-                </div>
-
-                <!-- Bank info display -->
-                <div *ngIf="bankInfoDocId === card.document._id && bankInfo" class="mt-3 p-3 bg-light rounded border">
-                  <h6 class="fw-semibold mb-2"><i class="bi bi-shield-lock text-info me-1"></i>Banking Information (Decrypted)</h6>
-                  <div class="row g-2">
-                    <div class="col-6">
-                      <small class="text-muted d-block">Account Type</small>
-                      <span class="fw-semibold text-capitalize">{{ bankInfo.accountType }}</span>
-                    </div>
-                    <div class="col-6">
-                      <small class="text-muted d-block">Routing Number</small>
-                      <span class="fw-semibold font-monospace">{{ bankInfo.routingNumber }}</span>
-                    </div>
-                    <div class="col-12">
-                      <small class="text-muted d-block">Account Number</small>
-                      <span class="fw-semibold font-monospace">{{ bankInfo.accountNumber }}</span>
-                    </div>
-                  </div>
-                  <button class="btn btn-sm btn-outline-secondary mt-2" (click)="bankInfoDocId = ''; bankInfo = null">
-                    <i class="bi bi-x me-1"></i>Hide
-                  </button>
+              <div class="alert alert-warning py-2" *ngIf="editReq.editRequest.status === 'pending' && editReq.editRequest.reason">
+                <small><strong>Agent's request:</strong> {{ editReq.editRequest.reason }}</small>
+              </div>
+              <p class="small text-muted mb-2" *ngIf="editReq.editRequest.status === 'approved'">
+                The agent can edit their application now. It locks automatically once they save (or you can re-lock it).
+                <span *ngIf="editReq.editRequest.lastEditedAt">Last edited {{ formatDate(editReq.editRequest.lastEditedAt) }}.</span>
+              </p>
+              <p class="small text-muted mb-2" *ngIf="editReq.editRequest.status === 'none' || editReq.editRequest.status === 'locked'">The application is locked. You can unlock it for the agent at any time.</p>
+              <label class="form-label small mb-1" for="aodNote">Note to agent (optional)</label>
+              <input id="aodNote" type="text" class="form-control mb-3" maxlength="1000" [(ngModel)]="editNote">
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-primary" *ngIf="editReq.editRequest.status !== 'approved'" [disabled]="editActionLoading" (click)="changeEditAccess('approve')">
+                  <i class="bi bi-unlock me-1"></i>{{ editReq.editRequest.status === 'pending' ? 'Approve' : 'Unlock' }}
+                </button>
+                <button class="btn btn-outline-danger" *ngIf="editReq.editRequest.status === 'pending'" [disabled]="editActionLoading" (click)="changeEditAccess('deny')">
+                  <i class="bi bi-x-circle me-1"></i>Deny
+                </button>
+                <button class="btn btn-outline-secondary" *ngIf="editReq.editRequest.status === 'approved'" [disabled]="editActionLoading" (click)="changeEditAccess('lock')">
+                  <i class="bi bi-lock me-1"></i>Re-lock
+                </button>
+                <button class="btn btn-outline-secondary" *ngIf="editReq.editHistory.length" (click)="showEditHistory = !showEditHistory">
+                  <i class="bi bi-clock-history me-1"></i>{{ showEditHistory ? 'Hide' : 'Show' }} changes
+                </button>
+              </div>
+              <div *ngIf="showEditHistory" class="mt-3">
+                <div *ngFor="let h of editReq.editHistory" class="mb-2">
+                  <strong class="small">{{ formatDate(h.editedAt) }}</strong>
+                  <ul class="small mb-0"><li *ngFor="let c of h.changes"><code>{{ c.field }}</code>: {{ c.from || '(empty)' }} &rarr; {{ c.to || '(empty)' }}</li></ul>
                 </div>
               </div>
-
-              <ng-template #notUploadedBlock>
-                <div class="text-center text-muted py-3">
-                  <i class="bi bi-file-earmark-x" style="font-size: 2rem;"></i>
-                  <p class="mb-0 mt-2">Document not uploaded yet</p>
-                  <button class="btn btn-sm btn-outline-primary mt-2"
-                          (click)="triggerUpload(card.docType._id!)"
-                          [disabled]="uploadLoading">
-                    <span *ngIf="uploadLoading && uploadingDocTypeId === card.docType._id" class="spinner-border spinner-border-sm me-1"></span>
-                    <i class="bi bi-upload me-1" *ngIf="!(uploadLoading && uploadingDocTypeId === card.docType._id)"></i>
-                    Upload on Behalf
-                  </button>
-                </div>
-              </ng-template>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   </div>
@@ -242,7 +171,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Update Document Status</h5>
-        <button type="button" class="btn-close" (click)="closeActionModal()"></button>
+        <button type="button" class="btn-close" (click)="closeActionModal()" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <p class="mb-3">Update status for <strong>{{ selectedDocumentLabel }}</strong></p>

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommissionService, CommissionStatement } from '../../../services/commission.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
@@ -9,6 +10,16 @@ import { AuthService } from '../../../services/auth.service';
 })
 export class CommissionsComponent implements OnInit {
   statements: CommissionStatement[] = [];
+  columns: DtColumn[] = [
+    { key: 'payPeriod', label: 'Pay period', type: 'date' },
+    { key: 'carriers', label: 'Carriers', value: (s: any) => (s.carrierList || s.carriers || [s.carrier] || []).join(', ') },
+    { key: 'file', label: 'File', hidden: true, value: (s: any) => s.originalFileName || 'statement.pdf' },
+    { key: 'uploaded', label: 'Uploaded', type: 'date', value: (s: any) => s.uploadedAt },
+    { key: 'notes', label: 'Notes', align: 'center', value: (s: any) => s.notes?.length || 0 }
+  ];
+  get latest(): any {
+    return [...this.statements].sort((a: any, b: any) => +new Date(b.payPeriod) - +new Date(a.payPeriod))[0];
+  }
   loading = true;
   error = '';
 

@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { PromotionService, PromotionLevel } from '../../../services/promotion.service';
 
 @Component({
@@ -189,6 +190,48 @@ export class PromotionLevelsComponent implements OnInit {
         this.error = err?.error?.message || err?.error?.data?.message || 'Failed to delete level.';
         setTimeout(() => this.error = '', 5000);
       }
+    });
+  }
+
+  columns: DtColumn[] = [
+    { key: 'rank', label: '#', sortable: false, exportable: true, width: '3.5rem', value: (l: any) => this.levels.indexOf(l) + 1 },
+    { key: 'name', label: 'Level', locked: true, sortable: false, value: (l: any) => this.formatLevel(l.name) },
+    { key: 'commissionPercent', label: 'Commission', sortable: false, value: (l: any) => l.commissionPercent + '%' },
+    { key: 'producer', label: 'Producer track', sortable: false, value: (l: any) => this.producerSummary(l) },
+    { key: 'builder', label: 'Builder track', sortable: false, value: (l: any) => this.builderSummary(l) },
+    { key: 'skip', label: 'Skip-to', sortable: false, value: (l: any) => (l.canSkipTo ? `${l.skipMultiplier || 1.4}x, ${l.skipLegCapPercent || 50}% leg cap` : 'No') },
+    { key: 'isActive', label: 'Status', sortable: false, value: (l: any) => (l.isActive ? 'Active' : 'Inactive') }
+  ];
+
+  get activeCount(): number { return this.levels.filter(l => l.isActive).length; }
+  get skipCount(): number { return this.levels.filter(l => l.canSkipTo).length; }
+
+  producerSummary(l: PromotionLevel): string {
+    const parts: string[] = [];
+    if (l.producerPremiumThreshold > 0) parts.push(`$${l.producerPremiumThreshold.toLocaleString()} premium / ${l.producerWindowDays}d`);
+    if (l.producerIncomeThreshold > 0) parts.push(`$${l.producerIncomeThreshold.toLocaleString()} income / ${l.producerIncomeWindowDays}d`);
+    return parts.join(' + ') || 'No requirement';
+  }
+
+  builderSummary(l: PromotionLevel): string {
+    const parts: string[] = [];
+    if (l.builderPremiumThreshold > 0) parts.push(`$${l.builderPremiumThreshold.toLocaleString()} team premium / ${l.builderWindowDays}d`);
+    if (l.builderRequiredRanks?.length) {
+      parts.push('Team: ' + l.builderRequiredRanks.map(r => `${r.count} ${this.formatLevel(r.rank)}${r.count > 1 ? 's' : ''}`).join(' OR '));
+    } else if (l.builderAgentCountThreshold > 0) {
+      parts.push(`${l.builderAgentCountThreshold} agents`);
+    }
+    if (l.builderIncomeThreshold > 0) parts.push(`$${l.builderIncomeThreshold.toLocaleString()} income / ${l.builderIncomeWindowDays}d`);
+    return parts.join(' + ') || 'No requirement';
+  }
+
+  /** Drag-to-reorder from the table: same save path as the arrow buttons. */
+  onRowsReordered(next: any[]): void {
+    this.levels = next;
+    const order = this.levels.map((l, i) => ({ id: l._id, rank: i + 1 }));
+    this.promotionService.reorderLevels(order).subscribe({
+      next: (res: any) => { this.levels = (res.data || res).levels || this.levels; },
+      error: () => { this.loadLevels(); }
     });
   }
 

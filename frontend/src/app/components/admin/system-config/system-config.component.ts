@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../../environments/environment';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 
 interface SystemConfig {
   _id: string;
@@ -22,7 +23,7 @@ interface GroupedConfigs {
 @Component({
   selector: 'app-system-config',
   templateUrl: './system-config.component.html',
-  styleUrls: ['./system-config.component.css']
+  styleUrls: ['./system-config.component.css', '../admin-shared.css']
 })
 export class SystemConfigComponent implements OnInit {
   configs: GroupedConfigs = {};
@@ -91,6 +92,36 @@ export class SystemConfigComponent implements OnInit {
     });
   }
 
+  // ── Section navigator + unsaved-changes tracking ─────────────────────
+  section: 'access' | 'email' | 'quickbooks' = 'access';
+  private siteSnap = '';
+  private emailSnap = '';
+  private siteState(): string { return JSON.stringify(this.siteAccessMessage); }
+  private emailState(): string { return JSON.stringify(this.emailConfig); }
+  get siteDirty(): boolean { return !!this.siteSnap && this.siteSnap !== this.siteState(); }
+  get emailDirty(): boolean { return !!this.emailSnap && this.emailSnap !== this.emailState(); }
+  get anyDirty(): boolean { return (this.section === 'access' && this.siteDirty) || (this.section === 'email' && this.emailDirty); }
+  saveSection(): void {
+    if (this.section === 'access') this.saveSiteAccess();
+    else if (this.section === 'email') this.saveEmailConfig();
+  }
+
+  unsyncedColumns: DtColumn[] = [
+    { key: 'name', label: 'Agent', locked: true },
+    { key: 'email', label: 'Email' },
+    { key: 'qboSyncError', label: 'Last error' }
+  ];
+  syncedColumns: DtColumn[] = [
+    { key: 'name', label: 'Agent', locked: true },
+    { key: 'email', label: 'Email' },
+    { key: 'qboVendorId', label: 'QBO ID' },
+    { key: 'qboSyncedAt', label: 'Synced at', type: 'datetime' }
+  ];
+  notLicensedColumns: DtColumn[] = [
+    { key: 'name', label: 'Agent', locked: true },
+    { key: 'email', label: 'Email' }
+  ];
+
   loadSiteAccess(): void {
     this.siteAccessLoading = true;
     this.http.get<any>(`${environment.apiUrl}/admin/config/site-access`).subscribe({
@@ -101,7 +132,7 @@ export class SystemConfigComponent implements OnInit {
         if (message) {
           this.siteAccessMessage = message;
         }
-        this.siteAccessLoading = false;
+        this.siteAccessLoading = false; this.siteSnap = this.siteState();
       },
       error: () => {
         this.siteAccessLoading = false;
@@ -120,6 +151,7 @@ export class SystemConfigComponent implements OnInit {
     }).subscribe({
       next: (response) => {
         this.success = response?.message || 'Site access settings updated';
+        this.siteSnap = this.siteState();
         this.siteAccessSaving = false;
         setTimeout(() => this.success = '', 3000);
       },
@@ -148,7 +180,7 @@ export class SystemConfigComponent implements OnInit {
             replyTo: email.replyTo || ''
           };
         }
-        this.emailLoading = false;
+        this.emailLoading = false; this.emailSnap = this.emailState();
       },
       error: () => {
         this.emailLoading = false;
@@ -174,6 +206,7 @@ export class SystemConfigComponent implements OnInit {
     }).subscribe({
       next: (response) => {
         this.success = response?.message || 'Email configuration updated';
+        this.emailSnap = this.emailState();
         this.emailSaving = false;
         setTimeout(() => this.success = '', 3000);
       },
@@ -365,15 +398,7 @@ export class SystemConfigComponent implements OnInit {
   }
 
   getCategoryBadgeClass(category: string): string {
-    const badgeMap: { [key: string]: string } = {
-      'database': 'bg-primary',
-      'server': 'bg-success',
-      'email': 'bg-info',
-      'jwt': 'bg-warning',
-      'application': 'bg-secondary',
-      'other': 'bg-dark'
-    };
-    return badgeMap[category] || 'bg-secondary';
+    return 'chip-info';
   }
 
   copyToClipboard(value: string): void {

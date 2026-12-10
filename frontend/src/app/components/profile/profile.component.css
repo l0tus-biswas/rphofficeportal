@@ -1,21 +1,55 @@
-.card {
-  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+.settings-card { box-shadow: none; }
+.sec-head { display: flex; gap: .9rem; align-items: flex-start; margin-bottom: 1.25rem; }
+.sec-icon { width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; background: var(--gold-50); color: var(--gold-600); font-size: 1.1rem; }
+.sec-title { font-family: var(--font-sans, inherit) !important; font-size: 1.05rem !important; font-weight: 600 !important; color: var(--navy-900); margin: 0; }
+.sec-desc { color: var(--gray-500); font-size: .85rem; margin: .15rem 0 0; }
+.mini-title { font-family: var(--font-sans, inherit) !important; font-size: .95rem !important; font-weight: 600 !important; color: var(--navy-900); margin: 0 0 .25rem; }
+.form-label { font-weight: 600; font-size: .85rem; color: var(--gray-700); }
+.form-text { color: var(--gray-500); }
+.form-control:disabled, .form-select:disabled { background-color: var(--gray-50); color: var(--gray-700); cursor: not-allowed; }
+.form-actions { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+
+.save-bar {
+  position: sticky; bottom: 1rem; z-index: 20; margin-bottom: 1.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: .75rem 1rem; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius);
+  box-shadow: 0 8px 24px rgba(23, 43, 66, .12);
+}
+.save-hint { color: var(--gray-600); font-size: .875rem; font-weight: 500; }
+.save-actions { display: flex; gap: .6rem; }
+
+.code-row { display: flex; align-items: center; gap: .5rem; }
+code { background: var(--gray-50); padding: 3px 8px; border-radius: 6px; font-size: .85rem; color: var(--navy-800); }
+
+@media (max-width: 767.98px) {
+  .save-bar { bottom: .5rem; }
+  .save-actions { width: 100%; }
+  .save-actions .btn { flex: 1; }
+  .form-actions .btn { width: 100%; }
 }
 
-.card-header {
-  background-color: #f8f9fa;
-  border-bottom: 1px solid #dee2e6;
-}
+.id-banner { box-shadow: none; margin-bottom: 1.5rem; background: linear-gradient(135deg, var(--gold-50), #fff 70%); }
+.id-banner .card-body { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; padding: 1.25rem 1.5rem !important; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; background: var(--navy-900); color: #fff; font-family: var(--font-display); font-size: 1.6rem; text-transform: uppercase; }
+.avatar-lg { width: 64px; height: 64px; font-size: 2rem; }
+.id-text { min-width: 0; flex: 1 1 200px; }
+.id-name { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; color: var(--navy-900); }
+.id-email { color: var(--gray-500); font-size: .88rem; overflow-wrap: anywhere; }
+.id-chips { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.id-meta { color: var(--gray-500); font-size: .8rem; }
 
-.form-control:disabled {
-  background-color: #e9ecef;
-  cursor: not-allowed;
-}
+.settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2rem; align-items: start; }
+.section-nav { position: sticky; top: 1rem; display: grid; gap: .25rem; }
+.nav-item { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: 0 1rem; border: 0; border-radius: var(--border-radius); background: transparent; color: var(--gray-600); font-weight: 500; font-size: .92rem; text-align: left; transition: background var(--transition), color var(--transition); }
+.nav-item i { font-size: 1.05rem; }
+.nav-item:hover { background: var(--gray-100); color: var(--navy-900); }
+.nav-item.active { background: var(--navy-900); color: #fff; }
+.nav-item:focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
+.settings-main { max-width: 760px; min-width: 0; }
+[hidden] { display: none !important; }
 
-code {
-  background-color: #f8f9fa;
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-size: 90%;
-  color: #d63384;
+@media (max-width: 767.98px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .section-nav { position: static; display: flex; overflow-x: auto; gap: .5rem; padding-bottom: .25rem; }
+  .nav-item { flex: 0 0 auto; border: 1px solid var(--border-color); }
 }

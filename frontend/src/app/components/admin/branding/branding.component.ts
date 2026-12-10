@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-branding',
   templateUrl: './branding.component.html',
-  styleUrls: ['./branding.component.css']
+  styleUrls: ['./branding.component.css', '../admin-shared.css']
 })
 export class BrandingComponent implements OnInit {
   appName: string = '';
@@ -13,6 +13,9 @@ export class BrandingComponent implements OnInit {
   selectedFile: File | null = null;
   previewUrl: string | null = null;
   loading: boolean = false;
+  loadedName = '';
+  section: 'identity' | 'logo' = 'identity';
+  get dirty(): boolean { return !!this.selectedFile || (!!this.loadedName && this.appName.trim() !== this.loadedName); }
   successMessage: string = '';
   errorMessage: string = '';
 
@@ -26,6 +29,7 @@ export class BrandingComponent implements OnInit {
     this.brandingService.getBranding().subscribe({
       next: (response) => {
         this.appName = response.appName || 'RHP Office';
+        this.loadedName = this.appName.trim();
         if (response.appLogo) {
           this.appLogo = `${environment.baseUrl}${response.appLogo}`;
         }

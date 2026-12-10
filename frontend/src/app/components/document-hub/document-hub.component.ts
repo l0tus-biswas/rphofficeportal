@@ -1,4 +1,5 @@
 import { getAppTimezone } from '../../services/timezone.service';
+import { DtColumn } from '../../ui/data-table/data-table.component';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -570,6 +571,42 @@ export class DocumentHubComponent implements OnInit {
     }
   }
 
+  layout: 'list' | 'grid' = (localStorage.getItem('rhp.vault.layout') as any) === 'grid' ? 'grid' : 'list';
+  selectedFile: any = null;
+  responseColumns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', value: (r: any) => r.agent?.name || '' },
+    { key: 'status', label: 'Status', value: (r: any) => r.status },
+    { key: 'file', label: 'File', value: (r: any) => r.originalFileName || '' },
+    { key: 'submittedAt', label: 'Submitted', type: 'date' }
+  ];
+  get fileColumns(): DtColumn[] {
+    return [
+      { key: 'name', label: 'Name', locked: true, value: (f: any) => f.name + ' ' + (f.originalFileName || '') },
+      { key: 'size', label: 'Size', type: 'number', value: (f: any) => f.fileSize || 0, align: 'start' },
+      { key: 'uploaded', label: 'Uploaded', type: 'date', value: (f: any) => f.createdAt },
+      ...(this.isAdmin ? [{ key: 'visibility', label: 'Visibility', value: (f: any) => f.visibility } as DtColumn] : [])
+    ];
+  }
+  setLayout(l: 'list' | 'grid'): void { this.layout = l; try { localStorage.setItem('rhp.vault.layout', l); } catch { /* storage unavailable */ } }
+
+  async reorderFiles(next: any[]): Promise<void> {
+    this.files = next as any;
+    const updates: Array<Promise<any>> = [];
+    this.files.forEach((file, index) => {
+      (file as any).sortOrder = index;
+      updates.push(firstValueFrom(this.docHubService.updateFile(file._id!, { sortOrder: index } as any)));
+    });
+    try {
+      await Promise.all(updates);
+      this.success = 'Files reordered successfully!';
+      setTimeout(() => this.success = '', 3000);
+    } catch {
+      this.error = 'Failed to reorder files.';
+      setTimeout(() => this.error = '', 5000);
+      this.loadFiles();
+    }
+  }
+
   async dropFile(event: CdkDragDrop<any[]>): Promise<void> {
     if (event.previousIndex === event.currentIndex) return;
     moveItemInArray(this.files, event.previousIndex, event.currentIndex);
@@ -616,6 +653,11 @@ export class DocumentHubComponent implements OnInit {
     const due = new Date(dueDate);
     due.setHours(23, 59, 59, 999);
     return due < new Date();
+  }
+
+  getRequestStatusChip(status: string): string {
+    const m: any = { pending: 'chip-warning', submitted: 'chip-info', approved: 'chip-success', rejected: 'chip-danger' };
+    return m[status] || '';
   }
 
   getRequestStatusBadge(status: string): string {

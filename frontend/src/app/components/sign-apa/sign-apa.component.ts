@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-sign-apa',
   templateUrl: './sign-apa.component.html',
-  styleUrls: ['./sign-apa.component.css']
+  styleUrls: ['../apply/public-shell.css', './sign-apa.component.css']
 })
 export class SignApaComponent implements OnInit {
   applicationId = '';
@@ -17,6 +17,7 @@ export class SignApaComponent implements OnInit {
   agreeToTerms = false;
   agreeToElectronic = false;
   branding: BrandingConfig = { appName: 'RHP Office', appLogo: null };
+  logoFailed = false;
 
   constructor(
     private route: ActivatedRoute,

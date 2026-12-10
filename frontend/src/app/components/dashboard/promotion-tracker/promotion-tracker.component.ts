@@ -78,6 +78,17 @@ export class PromotionTrackerComponent implements OnInit {
     return 'future';
   }
 
+  /** Single ladder state: the next level is "ready" once the overall promotion threshold is met. */
+  stepClass(level: PromotionLevel): string {
+    if (!this.data) return 'future';
+    const currentRank = this.data.currentLevel.rank;
+    const nextRank    = this.data.nextLevel?.rank ?? -1;
+    if (level.rank < currentRank)   return 'completed';
+    if (level.rank === currentRank) return 'current';
+    if (level.rank === nextRank)    return this.data.promotionReady ? 'next-ready' : 'next-pending';
+    return 'future';
+  }
+
   /** Skip multiplier from the backend (fast-track level first, then skipInfo), default 1.4 */
   get skipMultiplier(): number {
     return this.data?.fastTrack?.skipMultiplier || this.data?.skipInfo?.skipMultiplier || 1.4;

@@ -1,14 +1,12 @@
 
-<div class="container-fluid">
-  <div class="row">
-    <main class="col-12 px-md-4">
-      <!-- Header -->
-      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2"><i class="bi bi-ticket-perforated-fill me-2"></i>Coupon Management</h1>
-        <button class="btn btn-primary" (click)="openCreateModal()">
-          <i class="bi bi-plus-circle me-1"></i>Create Coupon
-        </button>
-      </div>
+<div class="container-fluid py-4">
+  <app-page-header title="Coupons" icon="bi-ticket-perforated-fill"
+    subtitle="Create and manage discount codes for agent fees and subscriptions."
+    [crumbs]="[{label:'Admin'},{label:'Coupons'}]">
+    <button class="btn btn-primary" (click)="openCreateModal()">
+      <i class="bi bi-plus-lg me-2"></i>Create coupon
+    </button>
+  </app-page-header>
 
       <!-- Success/Error Alerts -->
       <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
@@ -21,152 +19,87 @@
         <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
       </div>
 
-      <!-- Filters -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-5">
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="text" class="form-control" placeholder="Search by code or description..." 
-                  [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" [(ngModel)]="statusFilter" (change)="onFilterChange()">
-                <option value="all">All Status</option>
-                <option value="active">Active Only</option>
-                <option value="inactive">Inactive Only</option>
-              </select>
-            </div>
-            <div class="col-md-4">
-              <select class="form-select" [(ngModel)]="sortBy" (change)="onSortChange(sortBy)">
-                <option value="createdAt:desc">Newest First</option>
-                <option value="createdAt:asc">Oldest First</option>
-                <option value="code:asc">Code (A-Z)</option>
-                <option value="code:desc">Code (Z-A)</option>
-                <option value="validUntil:asc">Expiring Soon</option>
-              </select>
-            </div>
+      <!-- Offer overview (click to filter) -->
+      <div class="kpi-row">
+        <button type="button" class="kpi kpi-success" [class.active]="statusFilter === 'active'" (click)="setStatus('active')" aria-label="Show active coupons">
+          <div class="kpi-label">Live now</div>
+          <div class="kpi-value">{{ kpi.active }}</div>
+          <div class="kpi-hint">redeemable coupons</div>
+        </button>
+        <button type="button" class="kpi kpi-gold" [class.active]="statusFilter === 'expiring'" (click)="setStatus('expiring')" aria-label="Show coupons expiring soon">
+          <div class="kpi-label">Expiring in 30 days</div>
+          <div class="kpi-value">{{ kpi.expiring }}</div>
+          <div class="kpi-hint">review or extend</div>
+        </button>
+        <button type="button" class="kpi kpi-danger" [class.active]="statusFilter === 'ended'" (click)="setStatus('ended')" aria-label="Show expired or exhausted coupons">
+          <div class="kpi-label">Expired / exhausted</div>
+          <div class="kpi-value">{{ kpi.ended }}</div>
+          <div class="kpi-hint">no longer redeemable</div>
+        </button>
+        <div class="kpi kpi-navy">
+          <div class="kpi-label">Redemptions</div>
+          <div class="kpi-value">{{ kpi.redemptions }}</div>
+          <div class="kpi-hint">across all coupons</div>
+        </div>
+      </div>
+
+      <app-data-table [columns]="columns" [data]="visible" [loading]="loading" [selectable]="true" rowKey="_id" [pageSize]="10"
+          storageKey="admin-coupons" exportName="coupons" noun="coupons" searchPlaceholder="Search by code or description"
+          emptyIcon="bi-ticket-perforated" [emptyTitle]="statusFilter !== 'all' ? 'No coupons match' : 'No coupons yet'"
+          [emptyMessage]="statusFilter !== 'all' ? 'Try a different filter.' : 'Create your first coupon to offer agents a discount.'">
+        <div dtFilters class="cp-filters">
+          <select class="form-select" [(ngModel)]="statusFilter" (change)="onFilterChange()" aria-label="Status">
+            <option value="all">All statuses</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+            <option value="expiring">Expiring soon</option>
+            <option value="ended">Expired / exhausted</option>
+          </select>
+          <button type="button" class="btn btn-outline-secondary" *ngIf="statusFilter !== 'all'" (click)="statusFilter = 'all'; onFilterChange()"><i class="bi bi-x-circle me-1"></i>Clear</button>
+        </div>
+        <div dtEmpty><button class="btn btn-primary" (click)="openCreateModal()"><i class="bi bi-plus-lg me-2"></i>Create coupon</button></div>
+
+        <ng-template dtCell="code" let-coupon>
+          <div class="coupon-code">{{ coupon.code }}</div>
+          <span class="cell-sub truncate" [title]="coupon.description">{{ coupon.description }}</span>
+        </ng-template>
+        <ng-template dtCell="discount" let-coupon>
+          <span class="chip chip-info">{{ getDiscountDisplay(coupon) }}</span>
+          <span class="cell-sub" *ngIf="coupon.minPurchaseAmount > 0">Min ${{ coupon.minPurchaseAmount }}</span>
+        </ng-template>
+        <ng-template dtCell="validUntil" let-coupon>
+          <small class="text-nowrap">{{ coupon.validFrom | appDate: 'MMM d, y' }} &rarr; {{ coupon.validUntil | appDate: 'MMM d, y' }}</small>
+        </ng-template>
+        <ng-template dtCell="usage" let-coupon>
+          <div class="fw-semibold">{{ coupon.usageCount }} / {{ coupon.usageLimit || '∞' }}</div>
+          <span class="cell-sub">{{ coupon.userUsageLimit }} per user</span>
+        </ng-template>
+        <ng-template dtCell="roles" let-coupon><small>{{ getRolesDisplay(coupon.applicableRoles) }}</small></ng-template>
+        <ng-template dtCell="status" let-coupon><span class="chip" [ngClass]="getStatusBadgeClass(coupon)">{{ getStatusText(coupon) }}</span></ng-template>
+
+        <ng-template #dtActions let-coupon>
+          <div class="d-inline-flex gap-1">
+            <button class="btn btn-sm btn-outline-secondary" (click)="openEditModal(coupon)" title="Edit" aria-label="Edit coupon">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm"
+              [ngClass]="coupon.isActive ? 'btn-outline-warning' : 'btn-outline-success'"
+              (click)="toggleCouponStatus(coupon)"
+              [title]="coupon.isActive ? 'Deactivate' : 'Activate'"
+              [attr.aria-label]="coupon.isActive ? 'Deactivate coupon' : 'Activate coupon'">
+              <i class="bi" [ngClass]="coupon.isActive ? 'bi-pause' : 'bi-play'"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" (click)="openDeleteModal(coupon)" title="Delete" aria-label="Delete coupon">
+              <i class="bi bi-trash"></i>
+            </button>
           </div>
-        </div>
-      </div>
+        </ng-template>
 
-      <!-- Loading State -->
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="mt-3 text-muted">Loading coupons...</p>
-      </div>
-
-      <!-- Empty State -->
-      <div *ngIf="!loading && coupons.length === 0" class="text-center py-5">
-        <i class="bi bi-ticket-perforated display-1 text-muted d-block mb-3"></i>
-        <h4 class="text-muted">No Coupons Found</h4>
-        <p class="text-muted">
-          {{ searchTerm || statusFilter !== 'all' ? 'Try adjusting your filters' : 'Create your first coupon to get started' }}
-        </p>
-      </div>
-
-      <!-- Coupons Table -->
-      <div *ngIf="!loading && coupons.length > 0" class="card shadow-sm">
-        <div class="table-responsive">
-          <table class="table table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Code</th>
-                <th>Description</th>
-                <th>Discount</th>
-                <th>Valid Period</th>
-                <th>Usage</th>
-                <th>Roles</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let coupon of coupons">
-                <td>
-                  <strong class="text-primary">{{ coupon.code }}</strong>
-                </td>
-                <td>
-                  <div class="text-truncate" style="max-width: 200px;" [title]="coupon.description">
-                    {{ coupon.description }}
-                  </div>
-                </td>
-                <td>
-                  <span class="badge bg-info">{{ getDiscountDisplay(coupon) }}</span>
-                  <div class="small text-muted" *ngIf="coupon.minPurchaseAmount > 0">
-                    Min: ${{ coupon.minPurchaseAmount }}
-                  </div>
-                </td>
-                <td>
-                  <div class="small">
-                    <div><i class="bi bi-calendar-check me-1"></i>{{ coupon.validFrom | appDate: 'MMM d, y' }}</div>
-                    <div><i class="bi bi-calendar-x me-1"></i>{{ coupon.validUntil | appDate: 'MMM d, y' }}</div>
-                  </div>
-                </td>
-                <td>
-                  <div class="small">
-                    {{ coupon.usageCount }} / {{ coupon.usageLimit || '∞' }}
-                  </div>
-                  <div class="small text-muted">
-                    Per user: {{ coupon.userUsageLimit }}
-                  </div>
-                </td>
-                <td>
-                  <small>{{ getRolesDisplay(coupon.applicableRoles) }}</small>
-                </td>
-                <td>
-                  <span class="badge" [ngClass]="getStatusBadgeClass(coupon)">
-                    {{ getStatusText(coupon) }}
-                  </span>
-                </td>
-                <td>
-                  <div class="btn-group btn-group-sm">
-                    <button class="btn btn-outline-primary" (click)="openEditModal(coupon)" title="Edit">
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn" 
-                      [ngClass]="coupon.isActive ? 'btn-outline-warning' : 'btn-outline-success'"
-                      (click)="toggleCouponStatus(coupon)" 
-                      [title]="coupon.isActive ? 'Deactivate' : 'Activate'">
-                      <i class="bi" [ngClass]="coupon.isActive ? 'bi-pause' : 'bi-play'"></i>
-                    </button>
-                    <button class="btn btn-outline-danger" (click)="openDeleteModal(coupon)" title="Delete">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Pagination -->
-      <nav *ngIf="!loading && totalPages > 1" aria-label="Coupons pagination" class="mt-4">
-        <ul class="pagination justify-content-center">
-          <li class="page-item" [class.disabled]="currentPage === 1">
-            <a class="page-link" (click)="onPageChange(currentPage - 1)" aria-label="Previous">
-              <span aria-hidden="true">&laquo;</span>
-            </a>
-          </li>
-          <li class="page-item" *ngFor="let page of [].constructor(totalPages); let i = index" 
-              [class.active]="currentPage === i + 1">
-            <a class="page-link" (click)="onPageChange(i + 1)">{{ i + 1 }}</a>
-          </li>
-          <li class="page-item" [class.disabled]="currentPage === totalPages">
-            <a class="page-link" (click)="onPageChange(currentPage + 1)" aria-label="Next">
-              <span aria-hidden="true">&raquo;</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
-
-    </main>
-  </div>
+        <ng-template #dtBulk let-rows let-clear="clear">
+          <button type="button" class="btn btn-outline-success btn-sm" (click)="bulkToggle(rows, true, clear)"><i class="bi bi-play me-1"></i>Activate</button>
+          <button type="button" class="btn btn-outline-warning btn-sm" (click)="bulkToggle(rows, false, clear)"><i class="bi bi-pause me-1"></i>Deactivate</button>
+        </ng-template>
+      </app-data-table>
 </div>
 
 <!-- Create/Edit Coupon Modal -->
@@ -178,7 +111,7 @@
           <i class="bi bi-ticket-perforated me-2"></i>
           {{ isEditMode ? 'Edit Coupon' : 'Create New Coupon' }}
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <form [formGroup]="couponForm">
@@ -326,7 +259,7 @@
           <i class="bi bi-exclamation-triangle text-danger me-2"></i>
           Confirm Delete
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <p>Are you sure you want to delete the coupon <strong>{{ couponToDelete?.code }}</strong>?</p>

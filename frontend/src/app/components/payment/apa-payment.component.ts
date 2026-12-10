@@ -8,7 +8,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-apa-payment',
   templateUrl: './apa-payment.component.html',
-  styleUrls: ['./apa-payment.component.css']
+  styleUrls: ['../apply/public-shell.css', './apa-payment.component.css']
 })
 export class ApaPaymentComponent implements OnInit {
   applicationId = '';
@@ -20,6 +20,7 @@ export class ApaPaymentComponent implements OnInit {
   
   paymentForm!: FormGroup;
   branding: BrandingConfig = { appName: 'RHP Office', appLogo: null };
+  logoFailed = false;
   
   monthlyFee = 20;
   couponApplied = false;

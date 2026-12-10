@@ -1,100 +1,99 @@
 
 <div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col">
-      <h2 class="mb-0"><i class="bi bi-building me-2"></i>Carriers</h2>
-      <p class="text-muted">View available carriers and the instructions and requirements provided by your admin.</p>
-    </div>
-  </div>
+  <app-page-header title="Carriers" icon="bi-building"
+    subtitle="Browse carriers, check your appointment status, and read the contracting instructions from your admin."></app-page-header>
 
-  <!-- Alerts -->
-  <div class="alert alert-danger alert-dismissible fade show" *ngIf="error" role="alert">
+  <div class="alert alert-danger alert-dismissible fade show" *ngIf="error && !showDetailsModal" role="alert">
     <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn btn-sm btn-outline-danger ms-3" (click)="error = ''; loadData()">Retry</button>
+    <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
   </div>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary" role="status"></div>
-    <p class="mt-2 text-muted">Loading carriers...</p>
+  <div *ngIf="loading">
+    <app-skeleton variant="cards" [rows]="6"></app-skeleton>
   </div>
 
-  <!-- Tab Navigation -->
   <div *ngIf="!loading">
+    <!-- My appointments at a glance -->
+    <div class="summary">
+      <button type="button" class="kpi kpi-accent" [class.sel]="statusFilter === 'Appointed'" (click)="toggleStatus('Appointed')"><span class="kpi-label">Appointed</span><span class="kpi-value">{{ countStatus('Appointed') }}</span><span class="kpi-hint">ready to write</span></button>
+      <button type="button" class="kpi" [class.sel]="statusFilter === 'Pending'" (click)="toggleStatus('Pending')"><span class="kpi-label">In progress</span><span class="kpi-value">{{ countStatus('Pending') }}</span><span class="kpi-hint">pending / requested</span></button>
+      <button type="button" class="kpi" [class.sel]="statusFilter === 'None'" (click)="toggleStatus('None')"><span class="kpi-label">Not appointed</span><span class="kpi-value">{{ countStatus('None') }}</span><span class="kpi-hint">request a contract below</span></button>
+    </div>
+
+    <div class="filters">
+      <div class="input-group search-box">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" placeholder="Search carriers" aria-label="Search carriers" [(ngModel)]="searchTerm">
+      </div>
+      <button *ngIf="statusFilter || searchTerm" type="button" class="btn btn-link btn-sm text-decoration-none" (click)="statusFilter = ''; searchTerm = ''">Clear filters</button>
+    </div>
+
     <ul class="nav nav-tabs mb-4">
       <li class="nav-item" *ngFor="let tab of TABS">
-        <button class="nav-link" [class.active]="activeTab === tab.category" (click)="activeTab = tab.category">
+        <button class="nav-link" type="button" [class.active]="activeTab === tab.category" (click)="activeTab = tab.category">
           <i class="bi {{ tab.icon }} me-2"></i>{{ tab.label }}
-          <span class="badge bg-secondary ms-1">{{ (carriersByCategory[tab.category] || []).length }}</span>
+          <span class="chip ms-1">{{ (carriersByCategory[tab.category] || []).length }}</span>
         </button>
       </li>
     </ul>
 
-    <!-- Carrier Cards -->
-    <div *ngIf="currentCarriers.length === 0" class="text-center py-5">
-      <i class="bi bi-inbox display-1 text-muted"></i>
-      <p class="mt-3 text-muted">No carriers available in this category yet.</p>
-    </div>
+    <app-empty-state *ngIf="visibleCarriers.length === 0" icon="bi-building"
+      [title]="(statusFilter || searchTerm) ? 'No carriers match' : 'No carriers in this category yet'"
+      [message]="(statusFilter || searchTerm) ? 'Try clearing the search or status filter.' : 'Your admin hasn\'t added carriers here. Check another tab or come back soon.'"></app-empty-state>
 
-    <div class="row g-3" *ngIf="currentCarriers.length > 0">
-      <div class="col-md-6 col-lg-4" *ngFor="let carrier of currentCarriers">
-        <div class="card h-100 shadow-sm">
-          <div class="card-header d-flex align-items-center justify-content-between">
-            <strong class="carrier-name-heading">{{ carrier.name }}</strong>
-            <!-- Appointment status badge -->
-            <span class="badge" [ngClass]="statusBadgeClass(getStatus(carrier)?.status)">
-              {{ statusLabel(getStatus(carrier)?.status) }}
-            </span>
+    <div class="carrier-grid" *ngIf="visibleCarriers.length > 0">
+      <article class="card carrier-card" *ngFor="let carrier of visibleCarriers" [attr.data-status]="getStatus(carrier)?.status || 'none'">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+            <strong class="carrier-name-heading text-truncate" [title]="carrier.name">{{ carrier.name }}</strong>
+            <span class="chip flex-shrink-0" [ngClass]="statusChipClass(getStatus(carrier)?.status)">{{ statusLabel(getStatus(carrier)?.status) }}</span>
           </div>
 
-          <div class="card-body d-flex flex-column">
-            <div class="mb-3">
-              <span *ngFor="let cat of carrier.category" class="badge bg-info text-dark me-1">{{ cat }}</span>
+          <div class="mb-3 d-flex flex-wrap gap-1">
+            <span *ngFor="let cat of carrier.category" class="chip chip-info">{{ cat }}</span>
+          </div>
+
+          <ng-container *ngIf="getStatus(carrier) as status">
+            <div class="small mb-3 text-muted">
+              <i class="bi me-1" [ngClass]="{
+                'bi-check-circle': status.status === 'Appointed',
+                'bi-clock': status.status === 'Pending' || status.status === 'Requested',
+                'bi-x-circle': status.status === 'Unappointed'
+              }"></i>
+              <span *ngIf="status.status === 'Appointed'">Appointed on {{ status.appointedAt | appDate:'mediumDate' }}</span>
+              <span *ngIf="status.status === 'Pending' || status.status === 'Requested'">Pending / in progress</span>
+              <span *ngIf="status.status === 'Unappointed'">Not appointed yet</span>
             </div>
+          </ng-container>
 
-            <!-- Appointment summary -->
-            <ng-container *ngIf="getStatus(carrier) as status">
-              <div class="small mb-3" [ngClass]="status.status === 'Unappointed' ? 'text-secondary' : 'text-muted'">
-                <i class="bi me-1" [ngClass]="{
-                  'bi-check-circle': status.status === 'Appointed',
-                  'bi-clock': status.status === 'Pending' || status.status === 'Requested',
-                  'bi-x-circle': status.status === 'Unappointed'
-                }"></i>
-                <span *ngIf="status.status === 'Appointed'">Appointed on {{ status.appointedAt | appDate:'mediumDate' }}</span>
-                <span *ngIf="status.status === 'Pending' || status.status === 'Requested'">Pending / In Progress</span>
-                <span *ngIf="status.status === 'Unappointed'">Unappointed</span>
-              </div>
-            </ng-container>
-
-            <!-- View Details -->
-            <button class="btn btn-primary btn-sm w-100 mt-auto" (click)="openDetails(carrier)">
-              <i class="bi bi-info-circle me-1"></i>View Details
-            </button>
-          </div>
+          <button class="btn mt-auto w-100" [ngClass]="canRequestContract(carrier) ? 'btn-primary' : 'btn-outline-primary'" type="button" (click)="openDetails(carrier)">
+            <i class="bi me-1" [ngClass]="canRequestContract(carrier) ? 'bi-file-earmark-text' : 'bi-info-circle'"></i>{{ canRequestContract(carrier) ? 'Details & request contract' : 'View details' }}
+          </button>
         </div>
-      </div>
+      </article>
     </div>
   </div>
 </div>
 
 <!-- Carrier Details Modal -->
-<div class="modal fade" [class.show]="showDetailsModal" [style.display]="showDetailsModal ? 'block' : 'none'"
+<div class="modal fade drawer-modal" [class.show]="showDetailsModal" [style.display]="showDetailsModal ? 'block' : 'none'"
   tabindex="-1" *ngIf="showDetailsModal && selectedCarrier as carrier">
-  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+  <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title carrier-name-heading">
           <i class="bi bi-building me-2"></i>{{ carrier.name }}
         </h5>
-        <button type="button" class="btn-close" (click)="closeDetails()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeDetails()"></button>
       </div>
       <div class="modal-body">
         <!-- Categories + status -->
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
           <div>
-            <span *ngFor="let cat of carrier.category" class="badge bg-info text-dark me-1">{{ cat }}</span>
+            <span *ngFor="let cat of carrier.category" class="chip chip-info me-1">{{ cat }}</span>
           </div>
-          <span class="badge" [ngClass]="statusBadgeClass(getStatus(carrier)?.status)">
+          <span class="chip" [ngClass]="statusChipClass(getStatus(carrier)?.status)">
             {{ statusLabel(getStatus(carrier)?.status) }}
           </span>
         </div>
@@ -173,14 +172,11 @@
         </ng-container>
 
         <!-- Empty state -->
-        <div *ngIf="!carrier.contractingInstructions && !carrier.whatToExpect && !carrier.notes
+        <app-empty-state *ngIf="!carrier.contractingInstructions && !carrier.whatToExpect && !carrier.notes
               && !carrier.contractingLink && !carrier.supplementalLevelGuide
               && (!carrier.documents || carrier.documents.length === 0)
               && !carrier.contactInfo?.phone && !carrier.contactInfo?.email && !carrier.contactInfo?.website"
-          class="text-center text-muted py-3">
-          <i class="bi bi-info-circle display-6 d-block mb-2"></i>
-          No additional details have been provided for this carrier yet.
-        </div>
+          [compact]="true" icon="bi-info-circle" title="No details yet" message="No additional details have been provided for this carrier."></app-empty-state>
         <!-- Request Contract: kept in the scrollable body (not only the footer) so it is
              always reachable right after the instructions that tell agents to click it -->
         <div class="mt-4 pt-3 border-top" *ngIf="canRequestContract(carrier) || requestSuccess || error">
@@ -205,4 +201,4 @@
     </div>
   </div>
 </div>
-<div class="modal-backdrop fade show" *ngIf="showDetailsModal"></div>
+<div class="modal-backdrop fade show" *ngIf="showDetailsModal" (click)="closeDetails()"></div>

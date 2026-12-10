@@ -13,10 +13,13 @@ import { environment } from '../../../environments/environment';
 export class BroadcastsComponent implements OnInit {
   broadcasts: Broadcast[] = [];
   loading = false;
+  loadError = false;
+  failedImages = new Set<string>();
   page = 1;
   totalPages = 1;
   total = 0;
   selectedBroadcast: Broadcast | null = null;
+  filter: 'all' | 'unread' = 'all';
   showNewAlert = false;
   newAlertCount = 0;
 
@@ -57,6 +60,7 @@ export class BroadcastsComponent implements OnInit {
 
   loadBroadcasts(): void {
     this.loading = true;
+    this.loadError = false;
     this.broadcastService.getBroadcasts(this.page).subscribe({
       next: (res: any) => {
         this.broadcasts = res?.broadcasts || res?.data?.broadcasts || [];
@@ -74,9 +78,33 @@ export class BroadcastsComponent implements OnInit {
       },
       error: () => {
         this.broadcasts = [];
+        this.loadError = true;
         this.loading = false;
       }
     });
+  }
+
+  get unreadCount(): number { return this.broadcasts.filter(b => !b.isRead).length; }
+
+  get shown(): Broadcast[] {
+    return this.filter === 'unread' ? this.broadcasts.filter(b => !b.isRead) : this.broadcasts;
+  }
+
+  /** Newest item becomes the featured card on the first page of the full feed. */
+  get featured(): Broadcast | null {
+    return this.filter === 'all' && this.page === 1 && this.shown.length > 2 ? this.shown[0] : null;
+  }
+
+  get rest(): Broadcast[] {
+    return this.featured ? this.shown.slice(1) : this.shown;
+  }
+
+  initial(b: Broadcast): string {
+    return (b.postedBy || 'A').charAt(0).toUpperCase();
+  }
+
+  imageFailed(path: string): void {
+    this.failedImages.add(path);
   }
 
   dismissAlert(): void {

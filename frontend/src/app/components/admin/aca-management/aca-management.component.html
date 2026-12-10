@@ -1,38 +1,112 @@
 <div class="container-fluid py-4">
-  <!-- Page header -->
-  <div class="d-flex align-items-center mb-4">
-    <div>
-      <h2 class="mb-0 fw-bold"><i class="bi bi-people-fill me-2 text-primary"></i>ACA Client Volume Management</h2>
-      <p class="text-muted mb-0 small">Upload monthly ACA client data, manage batches, and configure the bonus tiers.</p>
-    </div>
-  </div>
+  <app-page-header title="ACA client volume" icon="bi-people-fill"
+    subtitle="Upload monthly ACA client data, manage batches and configure the bonus tiers."
+    [crumbs]="[{label:'Admin'},{label:'ACA client volume'}]">
+    <button class="btn btn-primary" (click)="activeTab = 'upload'"><i class="bi bi-cloud-upload me-2"></i>Upload data</button>
+  </app-page-header>
 
-  <!-- Tabs: Upload & History | Tier Configuration -->
-  <ul class="nav nav-tabs mb-4">
+  <ul class="nav nav-tabs mb-4" role="tablist">
     <li class="nav-item">
-      <a class="nav-link" [class.active]="activeTab === 'upload'" (click)="activeTab = 'upload'" role="button">
-        <i class="bi bi-cloud-upload me-1"></i>Upload &amp; History
+      <a class="nav-link" [class.active]="activeTab === 'history'" (click)="activeTab = 'history'" role="tab" [attr.aria-selected]="activeTab === 'history'">
+        <i class="bi bi-clock-history me-1"></i>Batches
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" [class.active]="activeTab === 'tiers'" (click)="activeTab = 'tiers'" role="button">
-        <i class="bi bi-sliders me-1"></i>Tier Configuration
+      <a class="nav-link" [class.active]="activeTab === 'upload'" (click)="activeTab = 'upload'" role="tab" [attr.aria-selected]="activeTab === 'upload'">
+        <i class="bi bi-cloud-upload me-1"></i>Upload
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'tiers'" (click)="activeTab = 'tiers'" role="tab" [attr.aria-selected]="activeTab === 'tiers'">
+        <i class="bi bi-sliders me-1"></i>Tier configuration
       </a>
     </li>
   </ul>
 
   <!-- ================================================================ -->
-  <!-- TAB 1: Upload & History                                          -->
+  <!-- TAB 1: Batches                                                   -->
+  <!-- ================================================================ -->
+  <div *ngIf="activeTab === 'history'">
+    <div class="kpi-row" *ngIf="latestBatch as lb">
+      <div class="kpi kpi-navy"><div class="kpi-label">Latest batch</div><div class="kpi-value">{{ formatBatch(lb._id) }}</div><div class="kpi-hint">uploaded {{ lb.uploadedAt | appDate:'mediumDate' }}</div></div>
+      <div class="kpi kpi-gold"><div class="kpi-label">Total clients</div><div class="kpi-value">{{ lb.totalClients | number }}</div><div class="kpi-hint">in the latest batch</div></div>
+      <div class="kpi kpi-info"><div class="kpi-label">Agents</div><div class="kpi-value">{{ lb.agentCount | number }}</div><div class="kpi-hint">with client volume</div></div>
+      <div class="kpi kpi-success"><div class="kpi-label">Producing</div><div class="kpi-value">{{ lb.producingAgents | number }}</div><div class="kpi-hint">meet the first tier</div></div>
+    </div>
+
+    <app-empty-state *ngIf="!batchesLoading && batchesError" tone="error" title="Couldn't load upload history" [message]="batchesError">
+      <button class="btn btn-primary btn-sm" (click)="loadBatches()">Retry</button>
+    </app-empty-state>
+
+    <app-data-table *ngIf="!batchesError" [columns]="batchColumns" [data]="batches" [loading]="batchesLoading" rowKey="_id" [pageSize]="10"
+        storageKey="aca-batches" exportName="aca-batches" noun="uploads" searchPlaceholder="Search batches"
+        emptyIcon="bi-cloud-upload" emptyTitle="No uploads yet" emptyMessage="Upload a monthly CSV or Excel file to see batches here.">
+      <div dtFilters>
+        <button type="button" class="btn btn-outline-secondary" (click)="loadBatches()" [disabled]="batchesLoading"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+      </div>
+      <div dtEmpty><button class="btn btn-primary" (click)="activeTab = 'upload'"><i class="bi bi-cloud-upload me-2"></i>Upload data</button></div>
+
+      <ng-template dtCell="_id" let-batch><span class="fw-semibold">{{ formatBatch(batch._id) }}</span></ng-template>
+      <ng-template dtCell="agentCount" let-batch><span class="num">{{ batch.agentCount | number }}</span></ng-template>
+      <ng-template dtCell="totalClients" let-batch><span class="num fw-semibold">{{ batch.totalClients | number }}</span></ng-template>
+      <ng-template dtCell="producingAgents" let-batch><span class="num text-success">{{ batch.producingAgents | number }}</span></ng-template>
+      <ng-template dtCell="uploadedAt" let-batch><span class="text-muted small">{{ batch.uploadedAt | appDate:'mediumDate' }}</span></ng-template>
+      <ng-template dtCell="uploadedByName" let-batch><span class="text-muted small">{{ batch.uploadedByName || '—' }}</span></ng-template>
+
+      <ng-template #dtActions let-batch>
+        <button class="btn btn-sm btn-outline-secondary me-1" (click)="viewBatchRecords(batch._id)" title="View records" aria-label="View records">
+          <i class="bi bi-eye"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete(batch._id)" [disabled]="deletingBatch === batch._id" title="Delete batch" aria-label="Delete batch">
+          <i class="bi bi-trash" *ngIf="deletingBatch !== batch._id"></i>
+          <span *ngIf="deletingBatch === batch._id" class="spinner-border spinner-border-sm" role="status"></span>
+        </button>
+      </ng-template>
+    </app-data-table>
+
+    <!-- Delete confirmation -->
+    <div *ngIf="confirmDeleteBatch" class="alert alert-danger mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <span>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        Delete all records for <strong>{{ formatBatch(confirmDeleteBatch) }}</strong>? This cannot be undone.
+      </span>
+      <span>
+        <button class="btn btn-sm btn-danger me-2" (click)="deleteBatchConfirmed()">Yes, Delete</button>
+        <button class="btn btn-sm btn-outline-secondary" (click)="cancelDelete()">Cancel</button>
+      </span>
+    </div>
+
+    <!-- Batch drill-down detail -->
+    <div *ngIf="selectedBatch" class="mt-4">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h5 class="mb-0">Records — {{ formatBatch(selectedBatch) }}</h5>
+        <button class="btn btn-outline-secondary btn-sm" (click)="closeBatchDetail()"><i class="bi bi-x-lg me-1"></i>Close</button>
+      </div>
+      <app-data-table [columns]="recordColumns" [data]="batchRecords" [loading]="batchRecordsLoading" rowKey="_id" [pageSize]="10"
+          storageKey="aca-batch-records" exportName="aca-records" noun="records" searchPlaceholder="Search agent">
+        <ng-template dtCell="agent" let-rec><span class="fw-semibold">{{ rec.agent?.name || rec.agentName || '—' }}</span></ng-template>
+        <ng-template dtCell="email" let-rec><span class="small text-muted">{{ rec.agent?.email || rec.agentEmail || '—' }}</span></ng-template>
+        <ng-template dtCell="clientCount" let-rec><span class="num fw-semibold">{{ rec.clientCount | number }}</span></ng-template>
+        <ng-template dtCell="verifiedPremium" let-rec><span class="num text-muted">{{ rec.verifiedPremium ? ('$' + (rec.verifiedPremium | number)) : '—' }}</span></ng-template>
+        <ng-template dtCell="isProducing" let-rec>
+          <i class="bi" [ngClass]="rec.isProducing ? 'bi-check-circle-fill text-success' : 'bi-x-circle text-muted'" [attr.aria-label]="rec.isProducing ? 'Producing' : 'Not producing'"></i>
+        </ng-template>
+      </app-data-table>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- TAB 2: Upload                                                    -->
   <!-- ================================================================ -->
   <div *ngIf="activeTab === 'upload'">
     <div class="row g-4">
       <!-- Upload panel -->
-      <div class="col-12 col-lg-5">
-        <div class="card shadow-sm h-100">
-          <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-semibold"><i class="bi bi-upload me-2"></i>Upload CSV / Excel</h5>
+      <div class="col-12 col-xl-8">
+        <div class="panel">
+          <div class="panel-head">
+            <h5>Upload CSV / Excel</h5>
           </div>
-          <div class="card-body">
+          <div class="panel-body">
             <!-- Expected format note -->
             <div class="alert alert-light border small">
               <strong>Required columns:</strong>
@@ -100,10 +174,10 @@
               <div class="small fw-semibold text-muted mb-1">Selected files:</div>
               <div *ngFor="let file of selectedFiles; let i = index" class="d-flex align-items-center justify-content-between bg-light rounded px-2 py-1 mb-1">
                 <span class="small">
-                  <i class="bi" [ngClass]="file.name.endsWith('.csv') ? 'bi-filetype-csv text-success' : 'bi-file-earmark-excel text-primary'"></i>
+                  <i class="bi" [ngClass]="file.name.endsWith('.csv') ? 'bi-filetype-csv text-success' : 'bi-file-earmark-excel text-success'"></i>
                   {{ file.name }} <span class="text-muted">({{ (file.size / 1024).toFixed(1) }} KB)</span>
                 </span>
-                <button class="btn btn-sm btn-close" (click)="removeFile(i)"></button>
+                <button class="btn btn-sm btn-close" aria-label="Remove file" (click)="removeFile(i)"></button>
               </div>
             </div>
 
@@ -139,31 +213,31 @@
             <div *ngIf="uploadResult" class="mt-3">
               <div class="alert alert-success py-2 small mb-2">
                 <i class="bi bi-check-circle me-1"></i>{{ uploadResult.message }}
-                <span *ngIf="uploadResult.replacedBatch" class="badge bg-warning text-dark ms-1">Batch Replaced</span>
+                <span *ngIf="uploadResult.replacedBatch" class="chip chip-warning ms-1">Batch replaced</span>
               </div>
 
               <!-- Summary stats -->
               <div class="row g-2 text-center">
                 <div class="col-3">
-                  <div class="bg-light rounded p-2">
+                  <div class="kpi-mini">
                     <div class="fs-5 fw-bold text-muted">{{ uploadResult.filesProcessed }}</div>
                     <div class="small text-muted">Files</div>
                   </div>
                 </div>
                 <div class="col-3">
-                  <div class="bg-light rounded p-2">
+                  <div class="kpi-mini">
                     <div class="fs-5 fw-bold text-muted">{{ uploadResult.totalClientRows | number }}</div>
                     <div class="small text-muted">Rows</div>
                   </div>
                 </div>
                 <div class="col-3">
-                  <div class="bg-light rounded p-2">
+                  <div class="kpi-mini">
                     <div class="fs-5 fw-bold text-success">{{ uploadResult.matched }}</div>
                     <div class="small text-muted">Matched</div>
                   </div>
                 </div>
                 <div class="col-3">
-                  <div class="bg-light rounded p-2">
+                  <div class="kpi-mini">
                     <div class="fs-5 fw-bold" [class.text-warning]="uploadResult.unmatchedCount > 0" [class.text-muted]="uploadResult.unmatchedCount === 0">
                       {{ uploadResult.unmatchedCount }}
                     </div>
@@ -239,143 +313,24 @@
           </div>
         </div>
       </div>
-
-      <!-- Batch history panel (5.6: improved) -->
-      <div class="col-12 col-lg-7">
-        <div class="card shadow-sm">
-          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-semibold"><i class="bi bi-clock-history me-2"></i>Upload History</h5>
-            <button class="btn btn-sm btn-outline-secondary" (click)="loadBatches()" [disabled]="batchesLoading">
-              <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-            </button>
-          </div>
-          <div class="card-body p-0">
-            <div *ngIf="batchesLoading" class="text-center py-4">
-              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-              <p class="text-muted small mt-2 mb-0">Loading batch history...</p>
-            </div>
-            <div *ngIf="!batchesLoading && batchesError" class="alert alert-warning m-3 py-2 small">
-              <i class="bi bi-exclamation-triangle me-1"></i>{{ batchesError }}
-            </div>
-            <div *ngIf="!batchesLoading && !batchesError && batches.length === 0" class="text-center py-4 text-muted small">
-              <i class="bi bi-inbox display-6"></i>
-              <p class="mt-2 mb-0">No uploads yet.</p>
-            </div>
-            <div *ngIf="!batchesLoading && batches.length > 0" class="table-responsive">
-              <table class="table table-hover mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Period</th>
-                    <th class="text-end">Agents</th>
-                    <th class="text-end">Total Clients</th>
-                    <th class="text-end">Producing</th>
-                    <th>Uploaded</th>
-                    <th>By</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let batch of batches">
-                    <td class="fw-semibold">{{ formatBatch(batch._id) }}</td>
-                    <td class="text-end">{{ batch.agentCount | number }}</td>
-                    <td class="text-end text-primary fw-semibold">{{ batch.totalClients | number }}</td>
-                    <td class="text-end text-success">{{ batch.producingAgents | number }}</td>
-                    <td class="text-muted small">{{ batch.uploadedAt | appDate:'mediumDate' }}</td>
-                    <td class="text-muted small">{{ batch.uploadedByName || '—' }}</td>
-                    <td class="text-end">
-                      <button class="btn btn-sm btn-outline-primary me-1" (click)="viewBatchRecords(batch._id)" title="View records">
-                        <i class="bi bi-eye"></i>
-                      </button>
-                      <button
-                        class="btn btn-sm btn-outline-danger"
-                        (click)="confirmDelete(batch._id)"
-                        [disabled]="deletingBatch === batch._id"
-                        title="Delete batch">
-                        <i class="bi bi-trash" *ngIf="deletingBatch !== batch._id"></i>
-                        <span *ngIf="deletingBatch === batch._id" class="spinner-border spinner-border-sm" role="status"></span>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Delete confirmation -->
-        <div *ngIf="confirmDeleteBatch" class="alert alert-danger mt-3 d-flex align-items-center justify-content-between">
-          <span>
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            Delete all records for <strong>{{ formatBatch(confirmDeleteBatch) }}</strong>? This cannot be undone.
-          </span>
-          <span>
-            <button class="btn btn-sm btn-danger me-2" (click)="deleteBatchConfirmed()">Yes, Delete</button>
-            <button class="btn btn-sm btn-outline-secondary" (click)="cancelDelete()">Cancel</button>
-          </span>
-        </div>
-
-        <!-- Batch drill-down detail -->
-        <div *ngIf="selectedBatch" class="card shadow-sm mt-3">
-          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 fw-semibold">
-              <i class="bi bi-list-ul me-2"></i>Records — {{ formatBatch(selectedBatch) }}
-            </h6>
-            <button class="btn-close small" (click)="closeBatchDetail()"></button>
-          </div>
-          <div class="card-body p-0">
-            <div *ngIf="batchRecordsLoading" class="text-center py-3">
-              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-            </div>
-            <div *ngIf="!batchRecordsLoading" class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-              <table class="table table-sm table-hover mb-0">
-                <thead class="table-light sticky-top">
-                  <tr>
-                    <th>Agent</th>
-                    <th>Email</th>
-                    <th class="text-end">Clients</th>
-                    <th class="text-end">Verified Premium</th>
-                    <th class="text-center">Producing</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let rec of batchRecords">
-                    <td>{{ rec.agent?.name || rec.agentName || '—' }}</td>
-                    <td class="small text-muted">{{ rec.agent?.email || rec.agentEmail || '—' }}</td>
-                    <td class="text-end fw-semibold text-primary">{{ rec.clientCount | number }}</td>
-                    <td class="text-end text-muted">{{ rec.verifiedPremium ? ('$' + (rec.verifiedPremium | number)) : '—' }}</td>
-                    <td class="text-center">
-                      <i class="bi" [ngClass]="rec.isProducing ? 'bi-check-circle-fill text-success' : 'bi-x-circle text-muted'"></i>
-                    </td>
-                  </tr>
-                  <tr *ngIf="batchRecords.length === 0">
-                    <td colspan="5" class="text-center text-muted small py-3">No records found.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
   <!-- ================================================================ -->
-  <!-- TAB 2: Tier Configuration (5.12 + 5.13)                         -->
+  <!-- TAB 3: Tier Configuration (5.12 + 5.13)                         -->
   <!-- ================================================================ -->
   <div *ngIf="activeTab === 'tiers'">
     <div class="row g-4">
       <!-- Global tier config (5.12) -->
       <div class="col-12 col-lg-6">
-        <div class="card shadow-sm">
-          <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-semibold"><i class="bi bi-sliders me-2"></i>Global Tier Thresholds</h5>
+        <div class="panel">
+          <div class="panel-head">
+            <h5>Global tier thresholds</h5>
           </div>
-          <div class="card-body">
+          <div class="panel-body">
             <p class="text-muted small">Configure the client count thresholds and bonus rates for each tier. Changes affect all agents (unless they have a custom override).</p>
 
-            <div *ngIf="tiersLoading" class="text-center py-3">
-              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-            </div>
+            <app-skeleton *ngIf="tiersLoading" variant="table" [rows]="4" [cols]="4"></app-skeleton>
 
             <div *ngIf="!tiersLoading">
               <div class="table-responsive">
@@ -404,7 +359,7 @@
                         <input type="number" class="form-control form-control-sm" [(ngModel)]="t.rate" min="0" step="0.5" />
                       </td>
                       <td>
-                        <button class="btn btn-sm btn-outline-danger" (click)="removeTier(i)" [disabled]="tiers.length <= 1" title="Remove tier">
+                        <button class="btn btn-sm btn-outline-danger" (click)="removeTier(i)" [disabled]="tiers.length <= 1" title="Remove tier" aria-label="Remove tier">
                           <i class="bi bi-x"></i>
                         </button>
                       </td>
@@ -432,23 +387,20 @@
 
       <!-- Agent tier overrides (5.13) -->
       <div class="col-12 col-lg-6">
-        <div class="card shadow-sm">
-          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-semibold"><i class="bi bi-person-gear me-2"></i>Agent-Specific Overrides</h5>
+        <div class="panel">
+          <div class="panel-head">
+            <h5>Agent-specific overrides</h5>
             <button class="btn btn-sm btn-outline-primary" (click)="openOverrideModal()">
               <i class="bi bi-plus me-1"></i>Add Override
             </button>
           </div>
-          <div class="card-body">
+          <div class="panel-body">
             <p class="text-muted small">Assign custom tier thresholds and bonus rates to individual agents.</p>
 
-            <div *ngIf="overridesLoading" class="text-center py-3">
-              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-            </div>
+            <app-skeleton *ngIf="overridesLoading" variant="list" [rows]="3"></app-skeleton>
 
-            <div *ngIf="!overridesLoading && agentOverrides.length === 0" class="text-center py-4 text-muted small">
-              <p class="mb-0">No agent-specific overrides. All agents use global tiers.</p>
-            </div>
+            <app-empty-state *ngIf="!overridesLoading && agentOverrides.length === 0" [compact]="true" icon="bi-person-gear"
+              title="No overrides" message="All agents use the global tiers."></app-empty-state>
 
             <div *ngIf="!overridesLoading && agentOverrides.length > 0" class="table-responsive">
               <table class="table table-sm table-hover mb-0">
@@ -464,10 +416,10 @@
                     <td>
                       <div class="fw-semibold">{{ ov.agent.name || 'Unknown' }}</div>
                       <div class="small text-muted">{{ ov.agent.email || '' }}</div>
-                      <div *ngIf="ov.agent?.referralCode" class="small"><span class="badge bg-light text-dark">{{ ov.agent.referralCode }}</span></div>
+                      <div *ngIf="ov.agent?.referralCode" class="small"><span class="chip">{{ ov.agent.referralCode }}</span></div>
                     </td>
                     <td class="small">
-                      <span *ngFor="let t of ov.tiers; let last = last" class="badge bg-light text-dark me-1">
+                      <span *ngFor="let t of ov.tiers; let last = last" class="chip me-1">
                         {{ t.label }}: {{ t.threshold }}+ &#64; ${{ t.rate }}
                       </span>
                     </td>
@@ -507,7 +459,7 @@
             <div class="flex-grow-1">
               <span class="fw-semibold">{{ overrideAgentSelected.name }}</span>
               <span class="text-muted small ms-2">{{ overrideAgentSelected.email }}</span>
-              <span *ngIf="overrideAgentSelected.referralCode" class="badge bg-secondary ms-2">{{ overrideAgentSelected.referralCode }}</span>
+              <span *ngIf="overrideAgentSelected.referralCode" class="chip ms-2">{{ overrideAgentSelected.referralCode }}</span>
             </div>
             <button class="btn btn-sm btn-outline-danger ms-2" (click)="clearSelectedAgent()" [disabled]="overrideSaving">
               <i class="bi bi-x"></i>

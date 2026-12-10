@@ -1,107 +1,114 @@
-<div class="container-fluid py-4">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h3 class="mb-1"><i class="bi bi-broadcast-pin me-2"></i>Announcements</h3>
-      <p class="text-muted mb-0">Stay up to date with the latest broadcasts from the team.</p>
-    </div>
-    <span class="badge bg-primary fs-6" *ngIf="total">{{ total }} total</span>
-  </div>
+<div class="container-fluid">
+  <app-page-header title="Announcements" subtitle="Stay up to date with the latest broadcasts from the team." icon="bi-broadcast-pin">
+    <span class="chip chip-info" *ngIf="total">{{ total }} total</span>
+  </app-page-header>
 
   <!-- New Announcements Alert -->
-  <div *ngIf="showNewAlert" class="alert alert-info alert-dismissible fade show d-flex align-items-center" role="alert">
+  <div *ngIf="showNewAlert" class="alert alert-info alert-dismissible fade show d-flex align-items-center" role="status">
     <i class="bi bi-bell-fill me-2 fs-5"></i>
     <div>
-      <strong>{{ newAlertCount }} new announcement{{ newAlertCount > 1 ? 's' : '' }}!</strong> 
+      <strong>{{ newAlertCount }} new announcement{{ newAlertCount > 1 ? 's' : '' }}.</strong>
       Check out the latest updates below.
     </div>
-    <button type="button" class="btn-close" (click)="dismissAlert()"></button>
+    <button type="button" class="btn-close" (click)="dismissAlert()" aria-label="Dismiss"></button>
   </div>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary"></div>
-    <p class="text-muted mt-2">Loading broadcasts...</p>
-  </div>
+  <div class="feed">
+    <app-skeleton *ngIf="loading" variant="list" [rows]="5"></app-skeleton>
 
-  <!-- Empty -->
-  <div *ngIf="!loading && broadcasts.length === 0" class="text-center py-5">
-    <i class="bi bi-broadcast text-muted" style="font-size: 3rem;"></i>
-    <p class="text-muted mt-3">No announcements yet.</p>
-  </div>
+    <app-empty-state *ngIf="!loading && loadError" tone="error" title="Couldn't load announcements" message="Check your connection and try again.">
+      <button class="btn btn-primary" (click)="loadBroadcasts()"><i class="bi bi-arrow-clockwise me-2"></i>Retry</button>
+    </app-empty-state>
 
-  <!-- Broadcast List -->
-  <div *ngIf="!loading && broadcasts.length > 0">
-    <div class="row">
-      <div class="col-lg-8 mx-auto">
-        <div *ngFor="let b of broadcasts" class="card mb-3 shadow-sm"
-             [class.border-start-primary]="!b.isRead"
-             style="cursor: pointer;" (click)="viewBroadcast(b)">
-          <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start">
-              <div class="flex-grow-1">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <i class="bi bi-broadcast-pin text-primary"></i>
-                  <h5 class="mb-0" [class.fw-bold]="!b.isRead">{{ b.title }}</h5>
-                  <span *ngIf="!b.isRead" class="badge bg-primary badge-sm">New</span>
-                </div>
-                <p class="text-muted mb-2">{{ b.message | stripHtml:200 }}</p>
-                <!-- Announcement Image Thumbnail -->
-                <div *ngIf="b.image" class="mb-2">
-                  <img [src]="getImageUrl(b.image)" class="rounded" style="max-height: 80px; max-width: 160px; object-fit: cover;" alt="Announcement image">
-                </div>
-                <div class="d-flex gap-3 text-muted small">
-                  <span><i class="bi bi-person me-1"></i>{{ b.postedBy || 'Admin' }}</span>
-                  <span><i class="bi bi-clock me-1"></i>{{ timeAgo(b.createdAt) }}</span>
-                  <span *ngIf="b.link"><i class="bi bi-link-45deg me-1"></i>Has link</span>
-                </div>
-              </div>
-              <i class="bi bi-chevron-right text-muted ms-3 fs-5"></i>
-            </div>
+    <app-empty-state *ngIf="!loading && !loadError && broadcasts.length === 0" icon="bi-broadcast"
+      title="You're all caught up" message="New announcements from the team will appear here as soon as they're posted."></app-empty-state>
+
+    <ng-container *ngIf="!loading && broadcasts.length > 0">
+      <div class="feed-tabs" role="group" aria-label="Filter announcements">
+        <button type="button" class="ftab" [class.active]="filter === 'all'" (click)="filter = 'all'">All</button>
+        <button type="button" class="ftab" [class.active]="filter === 'unread'" (click)="filter = 'unread'">
+          Unread<span class="ftab-count" *ngIf="unreadCount">{{ unreadCount }}</span>
+        </button>
+      </div>
+
+      <app-empty-state *ngIf="shown.length === 0" icon="bi-check2-circle" [compact]="true"
+        title="Nothing unread" message="You have read every announcement on this page."></app-empty-state>
+
+      <article *ngIf="featured as f" class="bc-hero" [class.unread]="!f.isRead" role="button" tabindex="0"
+               (click)="viewBroadcast(f)" (keydown.enter)="viewBroadcast(f)">
+        <div class="hero-media" *ngIf="f.image && !failedImages.has(f.image)">
+          <img [src]="getImageUrl(f.image)" (error)="imageFailed(f.image)" alt="" loading="lazy">
+        </div>
+        <div class="hero-body">
+          <div class="hero-kicker"><i class="bi bi-stars me-1"></i>Latest<span class="chip chip-warning ms-2" *ngIf="!f.isRead">New</span></div>
+          <h2 class="hero-title">{{ f.title }}</h2>
+          <p class="bc-excerpt">{{ f.message | stripHtml:260 }}</p>
+          <div class="bc-meta">
+            <span><i class="bi bi-person me-1"></i>{{ f.postedBy || 'Admin' }}</span>
+            <span><i class="bi bi-clock me-1"></i>{{ timeAgo(f.createdAt) }}</span>
+            <span *ngIf="f.link"><i class="bi bi-link-45deg me-1"></i>Has link</span>
+          </div>
+          <span class="hero-cta">Read announcement <i class="bi bi-arrow-right ms-1"></i></span>
+        </div>
+      </article>
+
+      <article *ngFor="let b of rest" class="bc-card" [class.unread]="!b.isRead"
+               role="button" tabindex="0" (click)="viewBroadcast(b)" (keydown.enter)="viewBroadcast(b)">
+        <span class="bc-avatar" aria-hidden="true">{{ initial(b) }}</span>
+        <div class="bc-body">
+          <div class="bc-title-row">
+            <h2 class="bc-title">{{ b.title }}</h2>
+            <span *ngIf="!b.isRead" class="chip chip-warning">New</span>
+            <span class="bc-time">{{ timeAgo(b.createdAt) }}</span>
+          </div>
+          <p class="bc-excerpt">{{ b.message | stripHtml:200 }}</p>
+          <div class="bc-meta">
+            <span><i class="bi bi-person me-1"></i>{{ b.postedBy || 'Admin' }}</span>
+            <span *ngIf="b.link"><i class="bi bi-link-45deg me-1"></i>Has link</span>
           </div>
         </div>
-
-        <!-- Pagination -->
-        <div *ngIf="totalPages > 1" class="d-flex justify-content-center mt-4">
-          <nav>
-            <ul class="pagination">
-              <li class="page-item" [class.disabled]="page <= 1">
-                <a class="page-link" (click)="prevPage()"><i class="bi bi-chevron-left"></i></a>
-              </li>
-              <li class="page-item disabled">
-                <span class="page-link">Page {{ page }} of {{ totalPages }}</span>
-              </li>
-              <li class="page-item" [class.disabled]="page >= totalPages">
-                <a class="page-link" (click)="nextPage()"><i class="bi bi-chevron-right"></i></a>
-              </li>
-            </ul>
-          </nav>
+        <div class="bc-thumb" *ngIf="b.image && !failedImages.has(b.image)">
+          <img [src]="getImageUrl(b.image)" (error)="imageFailed(b.image)" alt="" loading="lazy">
         </div>
-      </div>
-    </div>
+      </article>
+
+      <nav *ngIf="totalPages > 1" class="d-flex justify-content-center mt-4" aria-label="Pagination">
+        <ul class="pagination">
+          <li class="page-item" [class.disabled]="page <= 1">
+            <a class="page-link" role="button" aria-label="Previous page" (click)="prevPage()"><i class="bi bi-chevron-left"></i></a>
+          </li>
+          <li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ totalPages }}</span></li>
+          <li class="page-item" [class.disabled]="page >= totalPages">
+            <a class="page-link" role="button" aria-label="Next page" (click)="nextPage()"><i class="bi bi-chevron-right"></i></a>
+          </li>
+        </ul>
+      </nav>
+    </ng-container>
   </div>
 
   <!-- View Broadcast Modal -->
   <div class="modal fade" [class.show]="selectedBroadcast" [style.display]="selectedBroadcast ? 'block' : 'none'"
-       tabindex="-1" *ngIf="selectedBroadcast">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+       tabindex="-1" role="dialog" aria-modal="true" *ngIf="selectedBroadcast">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
       <div class="modal-content">
-        <div class="modal-header bg-primary text-white">
-          <h5 class="modal-title"><i class="bi bi-broadcast-pin me-2"></i>{{ selectedBroadcast.title }}</h5>
-          <button type="button" class="btn-close btn-close-white" (click)="closeBroadcast()"></button>
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title">{{ selectedBroadcast.title }}</h5>
+            <div class="d-flex gap-3 text-muted small mt-1">
+              <span><i class="bi bi-person me-1"></i>{{ selectedBroadcast.postedBy || 'Admin' }}</span>
+              <span><i class="bi bi-calendar me-1"></i>{{ selectedBroadcast.createdAt | appDate:'medium' }}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-close" (click)="closeBroadcast()" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <div class="d-flex gap-3 text-muted small mb-3">
-            <span><i class="bi bi-person me-1"></i>{{ selectedBroadcast.postedBy || 'Admin' }}</span>
-            <span><i class="bi bi-calendar me-1"></i>{{ selectedBroadcast.createdAt | appDate:'medium' }}</span>
-          </div>
-          <!-- Announcement Image -->
-          <div *ngIf="selectedBroadcast.image" class="mb-3 text-center">
-            <img [src]="getImageUrl(selectedBroadcast.image)" class="img-fluid rounded" style="max-height: 300px;" alt="Announcement image">
+          <div *ngIf="selectedBroadcast.image && !failedImages.has(selectedBroadcast.image)" class="mb-3 text-center">
+            <img [src]="getImageUrl(selectedBroadcast.image)" (error)="imageFailed(selectedBroadcast.image)" class="img-fluid rounded" style="max-height: 300px;" alt="">
           </div>
           <div class="broadcast-rich" style="line-height: 1.7;" [innerHTML]="selectedBroadcast.message | richText"></div>
           <div *ngIf="selectedBroadcast.link" class="mt-3">
-            <a [href]="selectedBroadcast.link" target="_blank" class="btn btn-outline-primary btn-sm">
-              <i class="bi bi-box-arrow-up-right me-1"></i>Open Link
+            <a [href]="selectedBroadcast.link" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Open link
             </a>
           </div>
         </div>

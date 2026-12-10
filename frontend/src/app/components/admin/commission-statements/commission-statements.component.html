@@ -1,33 +1,29 @@
 
 <div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col">
-      <h2 class="mb-0"><i class="bi bi-receipt me-2"></i>Commission Statements</h2>
-      <p class="text-muted">Upload and manage agent commission statements by pay period.</p>
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-primary" (click)="showUploadForm = !showUploadForm">
-        <i class="bi bi-cloud-upload me-2"></i>Upload Statement
-      </button>
-    </div>
-  </div>
+  <app-page-header title="Commission statements" icon="bi-receipt"
+    subtitle="Upload and manage agent commission statements by pay period."
+    [crumbs]="[{label:'Admin'},{label:'Commission statements'}]">
+    <button class="btn btn-primary" (click)="showUploadForm = !showUploadForm" [attr.aria-expanded]="showUploadForm">
+      <i class="bi bi-cloud-upload me-2"></i>Upload statement
+    </button>
+  </app-page-header>
 
   <!-- Alerts -->
   <div class="alert alert-success alert-dismissible fade show" *ngIf="success" role="alert">
     <i class="bi bi-check-circle me-2"></i>{{ success }}
-    <button type="button" class="btn-close" (click)="success = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="success = ''"></button>
   </div>
   <div class="alert alert-danger alert-dismissible fade show" *ngIf="error" role="alert">
     <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="error = ''"></button>
   </div>
 
   <!-- Upload Form -->
-  <div class="card mb-4" *ngIf="showUploadForm">
-    <div class="card-header bg-primary text-white">
-      <h5 class="mb-0"><i class="bi bi-cloud-upload me-2"></i>Upload Commission Statement</h5>
+  <div class="form-section" *ngIf="showUploadForm">
+    <div class="form-section-head">
+      <div><h5>Upload commission statement</h5><p>Attach one or more files for an agent and pay period.</p></div>
     </div>
-    <div class="card-body">
+    <div class="form-section-body">
       <div class="row g-3">
         <!-- 6.4: Agent search typeahead -->
         <div class="col-md-4">
@@ -38,7 +34,7 @@
                    (focus)="agentSearchQuery.length >= 2 && (showAgentDropdown = true)"
                    (blur)="showAgentDropdown = false" autocomplete="off">
             <button *ngIf="uploadAgentId" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y text-danger"
-                    (click)="clearSelectedAgent()" type="button">
+                    (click)="clearSelectedAgent()" type="button" aria-label="Clear agent">
               <i class="bi bi-x-circle"></i>
             </button>
             <div class="list-group position-absolute w-100 shadow-sm" style="z-index: 1050; max-height: 200px; overflow-y: auto;"
@@ -57,9 +53,9 @@
         <div class="col-md-4">
           <label class="form-label">Carriers <small class="text-muted">(optional)</small></label>
           <div class="d-flex gap-1 flex-wrap mb-1" *ngIf="uploadCarriers.length > 0">
-            <span *ngFor="let c of uploadCarriers; let i = index" class="badge bg-primary d-flex align-items-center gap-1">
+            <span *ngFor="let c of uploadCarriers; let i = index" class="chip chip-info">
               {{ c }}
-              <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.6rem;" (click)="removeCarrier(i)"></button>
+              <button type="button" class="btn-close ms-1" style="font-size: 0.6rem;" aria-label="Remove carrier" (click)="removeCarrier(i)"></button>
             </span>
           </div>
           <div class="input-group">
@@ -96,94 +92,93 @@
           <input type="text" class="form-control" [(ngModel)]="uploadNotes" name="uploadNotes" placeholder="Add a note...">
         </div>
       </div>
-      <div class="mt-3 d-flex gap-2">
+      <div class="mt-4 d-flex gap-2">
         <button class="btn btn-primary" (click)="uploadStatement()" [disabled]="uploading">
           <span *ngIf="uploading" class="spinner-border spinner-border-sm me-2"></span>
           <i *ngIf="!uploading" class="bi bi-upload me-2"></i>
           {{ uploading ? 'Uploading...' : 'Upload Statement' }}
         </button>
-        <button class="btn btn-secondary" (click)="showUploadForm = false">Cancel</button>
+        <button class="btn btn-outline-secondary" (click)="showUploadForm = false">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- Filter by agent -->
-  <div class="row g-2 mb-3 align-items-end">
-    <div class="col-md-4">
-      <label class="form-label">Filter by Agent</label>
-      <select class="form-select" [(ngModel)]="filterAgentId" name="filterAgent">
+  <!-- Overview -->
+  <div class="kpi-row" *ngIf="!loading && statements.length">
+    <div class="kpi kpi-navy">
+      <div class="kpi-label">Statements</div>
+      <div class="kpi-value">{{ statements.length }}</div>
+      <div class="kpi-hint">{{ filterAgentId ? 'for the selected agent' : 'on file' }}</div>
+    </div>
+    <div class="kpi kpi-gold">
+      <div class="kpi-label">Latest pay period</div>
+      <div class="kpi-value">{{ kpiLatestPeriod | appDate:'MMM d' }}</div>
+      <div class="kpi-hint">{{ kpiLatestCount }} statement{{ kpiLatestCount === 1 ? '' : 's' }} uploaded</div>
+    </div>
+    <div class="kpi kpi-info">
+      <div class="kpi-label">Agents covered</div>
+      <div class="kpi-value">{{ kpiAgents }}</div>
+      <div class="kpi-hint">with at least one statement</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">With notes</div>
+      <div class="kpi-value">{{ kpiWithNotes }}</div>
+      <div class="kpi-hint">carry an admin note</div>
+    </div>
+  </div>
+
+  <!-- Statements -->
+  <app-data-table [columns]="columns" [data]="statements" [loading]="loading" [selectable]="true" rowKey="_id"
+      storageKey="commission-statements" exportName="commission-statements" noun="statements"
+      searchPlaceholder="Search agent, carrier or file"
+      emptyIcon="bi-receipt" [emptyTitle]="filterAgentId ? 'No statements for this agent' : 'No commission statements yet'"
+      emptyMessage="Upload a statement to make it available to the agent for the selected pay period.">
+    <div dtFilters class="cs-filters">
+      <select class="form-select" [(ngModel)]="filterAgentId" name="filterAgent" (change)="loadStatements()" aria-label="Filter by agent">
         <option value="">All agents</option>
         <option *ngFor="let agent of agents" [value]="agent._id">{{ agent.name }}</option>
       </select>
+      <button type="button" class="btn btn-outline-secondary" *ngIf="filterAgentId" (click)="filterAgentId = ''; loadStatements()"><i class="bi bi-x-circle me-1"></i>Clear</button>
     </div>
-    <div class="col-auto">
-      <button class="btn btn-outline-primary" (click)="loadStatements()">Apply</button>
-    </div>
-  </div>
+    <div dtEmpty><button class="btn btn-primary" (click)="showUploadForm = true"><i class="bi bi-cloud-upload me-2"></i>Upload statement</button></div>
 
-  <!-- Table -->
-  <div class="card">
-    <div class="card-body">
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-      </div>
+    <ng-template dtCell="agent" let-stmt>
+      <div class="fw-semibold">{{ stmt.agent?.name }}</div>
+      <span class="cell-sub">{{ stmt.agent?.email }}</span>
+    </ng-template>
+    <ng-template dtCell="payPeriod" let-stmt><span class="text-nowrap fw-semibold">{{ stmt.payPeriod | appDate:'mediumDate' }}</span></ng-template>
+    <ng-template dtCell="carriers" let-stmt>
+      <span *ngFor="let c of (stmt.carrierList || stmt.carriers || [stmt.carrier])" class="chip chip-info me-1">{{ c }}</span>
+    </ng-template>
+    <ng-template dtCell="file" let-stmt><span class="truncate text-muted" [title]="stmt.originalFileName || 'statement.pdf'">{{ stmt.originalFileName || 'statement.pdf' }}</span></ng-template>
+    <ng-template dtCell="uploadedAt" let-stmt>
+      <small class="text-nowrap">{{ stmt.uploadedAt | appDate:'mediumDate' }}</small>
+      <span class="cell-sub">by {{ stmt.uploadedBy?.name || '\u2014' }}</span>
+    </ng-template>
+    <ng-template dtCell="notes" let-stmt>
+      <button class="btn btn-outline-secondary btn-sm" (click)="openNotes(stmt)" [attr.aria-label]="'Notes (' + (stmt.notes?.length || 0) + ')'">
+        <i class="bi bi-chat-left-text me-1"></i>{{ stmt.notes?.length || 0 }}
+      </button>
+    </ng-template>
 
-      <div *ngIf="!loading && statements.length === 0" class="text-center py-5">
-        <i class="bi bi-inbox display-1 text-muted"></i>
-        <p class="mt-3 text-muted">No commission statements found.</p>
+    <ng-template #dtActions let-stmt>
+      <div class="d-inline-flex gap-1">
+        <button class="btn btn-outline-primary btn-sm" (click)="downloadStatement(stmt)" title="Download" aria-label="Download">
+          <i class="bi bi-download"></i>
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" (click)="openEdit(stmt)" title="Edit" aria-label="Edit">
+          <i class="bi bi-pencil"></i>
+        </button>
+        <button class="btn btn-outline-danger btn-sm" (click)="deleteStatement(stmt._id)" title="Delete" aria-label="Delete">
+          <i class="bi bi-trash"></i>
+        </button>
       </div>
+    </ng-template>
 
-      <div *ngIf="!loading && statements.length > 0" class="table-responsive">
-        <table class="table table-hover align-middle">
-          <thead class="table-light">
-            <tr>
-              <th>Agent</th>
-              <th>Carriers</th>
-              <th>Pay Period</th>
-              <th>File</th>
-              <th>Uploaded By</th>
-              <th>Uploaded At</th>
-              <th>Notes</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let stmt of statements">
-              <td>
-                <div class="fw-semibold">{{ stmt.agent?.name }}</div>
-                <small class="text-muted">{{ stmt.agent?.email }}</small>
-              </td>
-              <td>
-                <span *ngFor="let c of (stmt.carrierList || stmt.carriers || [stmt.carrier])" class="badge bg-info text-dark me-1">{{ c }}</span>
-              </td>
-              <td><strong>{{ stmt.payPeriod | appDate:'mediumDate' }}</strong></td>
-              <td><small class="text-muted">{{ stmt.originalFileName || 'statement.pdf' }}</small></td>
-              <td><small>{{ stmt.uploadedBy?.name || '\u2014' }}</small></td>
-              <td><small class="text-muted">{{ stmt.uploadedAt | appDate:'mediumDate' }}</small></td>
-              <td>
-                <button class="btn btn-outline-secondary btn-sm" (click)="openNotes(stmt)">
-                  <i class="bi bi-chat-left-text me-1"></i>{{ stmt.notes.length || 0 }}
-                </button>
-              </td>
-              <td>
-                <div class="d-flex gap-1">
-                  <button class="btn btn-outline-primary btn-sm" (click)="downloadStatement(stmt)" title="Download">
-                    <i class="bi bi-download"></i>
-                  </button>
-                  <button class="btn btn-outline-warning btn-sm" (click)="openEdit(stmt)" title="Edit">
-                    <i class="bi bi-pencil"></i>
-                  </button>
-                  <button class="btn btn-outline-danger btn-sm" (click)="deleteStatement(stmt._id)" title="Delete">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+    <ng-template #dtBulk let-rows let-clear="clear">
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="bulkDelete(rows, clear)"><i class="bi bi-trash me-1"></i>Delete selected</button>
+    </ng-template>
+  </app-data-table>
 </div>
 
 <!-- 6.3: Notes Modal -->
@@ -293,9 +288,9 @@
           <div class="col-md-6">
             <label class="form-label">Carriers</label>
             <div class="d-flex gap-1 flex-wrap mb-1" *ngIf="editCarriers.length > 0">
-              <span *ngFor="let c of editCarriers; let i = index" class="badge bg-primary d-flex align-items-center gap-1">
+              <span *ngFor="let c of editCarriers; let i = index" class="chip chip-info">
                 {{ c }}
-                <button type="button" class="btn-close btn-close-white ms-1" style="font-size: 0.6rem;" (click)="removeEditCarrier(i)"></button>
+                <button type="button" class="btn-close ms-1" style="font-size: 0.6rem;" (click)="removeEditCarrier(i)"></button>
               </span>
             </div>
             <div class="input-group">

@@ -16,6 +16,16 @@ export class AdminApaDetailComponent implements OnInit {
   showRejectModal = false;
   rejectionReason = '';
   adminNotes = '';
+  tab: 'applicant' | 'background' | 'agreement' | 'versions' = 'applicant';
+
+  readonly complianceQs = [
+    { key: 'previouslyContractedOther', label: 'Previously contracted or employed with another insurance, broker-dealer, investment adviser or financial services company?' },
+    { key: 'felonyConviction', label: 'Ever convicted of a felony?' },
+    { key: 'misdemeanorFraud', label: 'Convicted of a misdemeanor involving fraud, dishonesty, theft, breach of fiduciary duty, or any crime involving money or securities?' },
+    { key: 'civilAction', label: 'Defendant in a civil action, or subject of an administrative or regulatory action (SEC, FINRA, SIPC, state agency)?' },
+    { key: 'licenseDenied', label: 'Ever had a professional or business license denied, suspended or revoked?' },
+    { key: 'bondIssues', label: 'Has a bonding company ever denied, paid out on or revoked a surety bond for you?' }
+  ];
 
   constructor(
     private route: ActivatedRoute,
@@ -152,14 +162,52 @@ export class AdminApaDetailComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     const classes: any = {
-      'pending_signature': 'bg-warning',
-      'pending_payment': 'bg-info',
-      'pending_resignature': 'bg-warning',
-      'pending_review': 'bg-primary',
-      'active': 'bg-success',
-      'rejected': 'bg-danger'
+      'pending_signature': 'chip-warning',
+      'pending_payment': 'chip-info',
+      'pending_resignature': 'chip-warning',
+      'pending_review': 'chip-info',
+      'active': 'chip-success',
+      'rejected': 'chip-danger'
     };
-    return classes[status] || 'bg-secondary';
+    return classes[status] || '';
+  }
+
+  get flagCount(): number {
+    const a = this.application; if (!a) return 0;
+    const c = a.complianceQuestions || {};
+    const f = a.financialBackground || {};
+    return this.complianceQs.filter(q => c[q.key]?.answer).length
+      + (f.unsatisfiedJudgments ? 1 : 0) + (f.unsatisfiedLiens ? 1 : 0) + (f.bankruptcy?.filed ? 1 : 0);
+  }
+
+  get initials(): string {
+    const p = this.application?.personalInfo || {};
+    return ((p.legalFirstName || '?').charAt(0) + (p.legalLastName || '').charAt(0)).toUpperCase();
+  }
+
+  get isPaid(): boolean {
+    const p = this.application?.payment || {};
+    return !!(p.onboardingFeePaid || p.paymentStatus === 'completed' || p.onboardingFeeWaived);
+  }
+
+  get statusLabel(): string {
+    const l: any = { pending_signature: 'Pending signature', pending_payment: 'Pending payment', completed: 'Awaiting review',
+      pending_resignature: 'Awaiting re-signature', pending_review: 'Re-signed, awaiting review', active: 'Active', rejected: 'Rejected' };
+    return l[this.application?.status] || this.application?.status || '';
+  }
+
+  /** History of the application assembled from its timestamps, newest first. */
+  get timeline(): { label: string; date: any; icon: string; tone: string; note?: string }[] {
+    const a = this.application; if (!a) return [];
+    const items: any[] = [];
+    if (a.submittedAt) items.push({ label: 'Application submitted', date: a.submittedAt, icon: 'bi-send', tone: '' });
+    if (a.docusign?.sentDate) items.push({ label: 'Signature request sent', date: a.docusign.sentDate, icon: 'bi-envelope-paper', tone: '' });
+    if (a.docusign?.signedDate) items.push({ label: 'Agreement signed', date: a.docusign.signedDate, icon: 'bi-pen', tone: 'ok' });
+    const paid = a.payment?.paidAt || a.payment?.paymentDate;
+    if (paid) items.push({ label: 'Setup fee paid', date: paid, icon: 'bi-credit-card', tone: 'ok' });
+    if (a.reviewedAt) items.push({ label: a.status === 'rejected' ? 'Rejected by admin' : 'Reviewed by admin', date: a.reviewedAt, icon: a.status === 'rejected' ? 'bi-x-circle' : 'bi-eye', tone: a.status === 'rejected' ? 'bad' : '', note: a.status === 'rejected' ? a.rejectionReason : '' });
+    if (a.completedAt) items.push({ label: 'Application completed', date: a.completedAt, icon: 'bi-check-circle', tone: 'ok' });
+    return items.sort((x, y) => new Date(y.date).getTime() - new Date(x.date).getTime());
   }
 
   goBack(): void {

@@ -1,13 +1,7 @@
-.card {
-  border: none;
-  border-radius: 10px;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
+.card { border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: none; transition: border-color .15s; }
 
-.material-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1) !important;
-}
+.material-card:hover { border-color: var(--gold-500); }
+.tag-icon { color: var(--gold-600); }
 
 .material-icon {
   width: 60px;
@@ -15,9 +9,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f8f9fa;
+  background-color: var(--gray-50);
   border-radius: 10px;
-  color: #6c757d;
+  color: var(--gray-500);
 }
 
 .card-title {
@@ -49,7 +43,7 @@
 }
 
 .modal.show {
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(23, 43, 66, .5);
 }
 
 .modal-backdrop.show {
@@ -59,7 +53,7 @@
 /* Materials Grid Layout */
 .materials-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 1.5rem;
   padding: 0.5rem;
 }
@@ -90,7 +84,7 @@
 
 .drag-handle {
   font-size: 1.2rem;
-  color: #6c757d;
+  color: var(--gray-500);
 }
 
 /* Drag and Drop Styles */
@@ -116,8 +110,8 @@
 
 .cdk-drag-placeholder {
   opacity: 0.3;
-  background: #f8f9fa;
-  border: 2px dashed #0d6efd;
+  background: var(--gray-50);
+  border: 2px dashed var(--navy-700);
   border-radius: 10px;
 }
 
@@ -154,11 +148,13 @@
 
 .drag-list .cdk-drag-placeholder {
   opacity: 0.3;
-  background: #f8f9fa;
-  border: 2px dashed #0d6efd;
+  background: var(--gray-50);
+  border: 2px dashed var(--navy-700);
   border-radius: 8px;
 }
 
 .drag-list .cdk-drop-list-dragging .drag-item:not(.cdk-drag-placeholder) {
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
+.material-item { min-width: 0; }
+.materials-grid { max-width: 100%; }

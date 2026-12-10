@@ -1,18 +1,21 @@
-
-<div class="one-time-payment-page">
-  <div class="container py-5">
-    <div class="row justify-content-center">
-      <div class="col-lg-6 col-md-8">
-        
-        <!-- Header -->
-        <div class="text-center mb-4">
-          <i class="bi bi-credit-card text-primary" style="font-size: 4rem;"></i>
-          <h1 class="h2 mt-3 mb-2">Complete Your Registration</h1>
-          <p class="text-muted">RHP Online fee of ${{ formatAmount(amount) }}</p>
+<div class="pub-flow">
+  <div class="pub-band">
+    <div class="pub-band-inner">
+      <div class="pub-band-top">
+        <div class="pub-mark">
+          <span class="pub-mark-icon"><i class="bi bi-shield-fill-check"></i></span><span class="pub-mark-name">Agent Portal</span>
         </div>
-
-        <!-- Payment Card -->
-        <div class="card shadow-lg border-0">
+        <span class="pub-secure"><i class="bi bi-lock-fill"></i>Secure payment</span>
+      </div>
+      <span class="pub-eyebrow">Registration</span>
+      <h1 class="pub-hero">Complete your registration</h1>
+      <p class="pub-hero-sub">RHP Online fee of ${{ formatAmount(amount) }}</p>
+    </div>
+  </div>
+  <main class="pub-flow-main"><div class="pub-wide"><div class="co-grid"><div class="co-main">
+<ol class="co-steps" aria-label="Progress"><li class="co-step done"><span class="co-step-dot"><i class="bi bi-check-lg"></i></span>Application</li><li class="co-step done"><span class="co-step-dot"><i class="bi bi-check-lg"></i></span>Signature</li><li class="co-step current" aria-current="step"><span class="co-step-dot">3</span>Payment</li><li class="co-step "><span class="co-step-dot">4</span>Account ready</li></ol>
+<!-- Payment Card -->
+        <div class="card pub-card">
           <div class="card-body p-4 p-md-5">
             
             <!-- Success Message -->
@@ -42,15 +45,6 @@
                 <div id="payment-element"></div>
               </div>
 
-              <div class="mb-4 p-3 bg-light rounded">
-                <h6 class="mb-2"><i class="bi bi-info-circle me-2"></i>What's Included:</h6>
-                <ul class="mb-0">
-                  <li>Complete agent onboarding process</li>
-                  <li>Access to training materials</li>
-                  <li>Medicare certification support</li>
-                  <li>Dedicated support team</li>
-                </ul>
-              </div>
 
               <div class="d-grid gap-2">
                 <button 
@@ -86,6 +80,25 @@
         </div>
 
       </div>
-    </div>
-  </div>
+
+      <aside class="co-aside">
+        <section class="co-summary" aria-label="Order summary">
+          <h2>Order summary</h2>
+          <div class="co-line"><span><strong>RHP Online registration</strong><small>One-time fee</small></span><span>${{ formatAmount(amount) }}</span></div>
+          <div class="co-total"><span>Due today</span><span class="co-total-amt">${{ formatAmount(amount) }}</span></div>
+          <div class="co-note">Followed by a $20/month subscription for continued access.</div>
+          <ul class="co-included">
+            <li><i class="bi bi-check-circle-fill"></i>Complete agent onboarding process</li>
+            <li><i class="bi bi-check-circle-fill"></i>Access to training materials</li>
+            <li><i class="bi bi-check-circle-fill"></i>Medicare certification support</li>
+            <li><i class="bi bi-check-circle-fill"></i>Dedicated support team</li>
+          </ul>
+        </section>
+        <ul class="co-trust" aria-label="Payment security">
+        <li><i class="bi bi-shield-lock-fill"></i><span><strong>Encrypted checkout.</strong> Card details go straight to Stripe and never touch our servers.</span></li>
+        <li><i class="bi bi-arrow-counterclockwise"></i><span><strong>Cancel anytime</strong> from your account billing page.</span></li>
+        <li><i class="bi bi-headset"></i><span><strong>Need help?</strong> Our support team is a message away.</span></li>
+      </ul>
+      </aside>
+    </div></div></main>
 </div>

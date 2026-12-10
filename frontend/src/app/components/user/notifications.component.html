@@ -1,14 +1,15 @@
 
-<div class="container-fluid mt-4 mb-5">
+<div class="container-fluid mb-5">
+  <app-page-header title="Notifications" subtitle="Activity, alerts and delivery preferences for your account." icon="bi-bell"></app-page-header>
   <div class="row">
     <div class="col-12">
 
       <!-- Tab Navigation -->
-      <ul class="nav nav-tabs mb-0">
+      <ul class="nav nav-tabs seg-tabs" role="tablist">
         <li class="nav-item">
           <a class="nav-link" [class.active]="activeTab === 'notifications'" (click)="switchTab('notifications')" role="button">
             <i class="bi bi-bell-fill me-1"></i>Notifications
-            <span *ngIf="unreadCount > 0" class="badge bg-danger ms-1">{{ unreadCount }}</span>
+            <span *ngIf="unreadCount > 0" class="chip chip-danger ms-1 unread-pill">{{ unreadCount }}</span>
           </a>
         </li>
         <li class="nav-item">
@@ -23,150 +24,123 @@
         </li>
       </ul>
 
-      <!-- ═══ TAB 1: NOTIFICATIONS LIST ═══ -->
-      <div class="card shadow-sm border-top-0 rounded-0 rounded-bottom" *ngIf="activeTab === 'notifications'">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-          <h5 class="mb-0">All Notifications</h5>
-          <div class="btn-group">
-            <button class="btn btn-sm btn-outline-secondary" (click)="toggleUnreadFilter()" [class.active]="showUnreadOnly">
-              <i class="bi bi-filter me-1"></i>{{ showUnreadOnly ? 'Show All' : 'Unread Only' }}
+      <!-- ═══ TAB 1: INBOX ═══ -->
+      <div *ngIf="activeTab === 'notifications'" class="inbox">
+        <div class="inbox-toolbar">
+          <div class="filter-chips" role="group" aria-label="Filter by category">
+            <button type="button" *ngFor="let c of categoryFilters" class="fchip" [class.active]="categoryFilter === c.key"
+              [hidden]="c.key !== 'all' && countFor(c.key) === 0" (click)="categoryFilter = c.key; selectedIds.clear()">
+              {{ c.label }}<span class="fcount">{{ countFor(c.key) }}</span>
             </button>
-            <button class="btn btn-sm btn-outline-secondary" (click)="markAllAsRead()" *ngIf="unreadCount > 0">
-              <i class="bi bi-check-all me-1"></i>Mark All Read
+          </div>
+          <div class="inbox-actions">
+            <button class="btn btn-outline-secondary btn-sm" (click)="toggleUnreadFilter()" [class.active]="showUnreadOnly" [attr.aria-pressed]="showUnreadOnly">
+              <i class="bi bi-envelope-open me-1"></i>{{ showUnreadOnly ? 'Showing unread' : 'Unread only' }}
             </button>
-            <button class="btn btn-sm btn-outline-secondary" (click)="deleteAllRead()">
-              <i class="bi bi-trash me-1"></i>Clear Read
+            <button class="btn btn-outline-secondary btn-sm" (click)="markAllAsRead()" *ngIf="unreadCount > 0">
+              <i class="bi bi-check-all me-1"></i>Mark all read
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" (click)="deleteAllRead()">
+              <i class="bi bi-trash me-1"></i>Clear read
             </button>
           </div>
         </div>
-        
-        <div class="card-body p-0">
-          <div *ngIf="loading" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-          </div>
 
-          <div *ngIf="!loading && notifications.length === 0" class="text-center py-5">
-            <i class="bi bi-bell-slash fs-1 text-muted"></i>
-            <p class="mt-3 text-muted">No notifications{{ showUnreadOnly ? ' unread' : '' }}</p>
-          </div>
-
-          <div class="notification-list" *ngIf="!loading && notifications.length > 0">
-            <div *ngFor="let notification of notifications" 
-                 class="notification-item" 
-                 [class.unread]="!notification.isRead"
-                 (click)="markAsRead(notification)">
-              <div class="notification-icon" [class]="'text-' + getNotificationColor(notification.type)">
-                <i [class]="'bi ' + getNotificationIcon(notification.type)"></i>
-              </div>
-              <div class="notification-content flex-grow-1">
-                <h6 class="mb-1">{{ notification.title }}</h6>
-                <p class="mb-1" style="white-space: pre-line;">{{ notification.message | stripHtml }}</p>
-                <small class="text-muted">
-                  <i class="bi bi-clock me-1"></i>{{ getTimeAgo(notification.createdAt) }}
-                </small>
-              </div>
-              <div class="notification-actions">
-                <button class="btn btn-sm btn-outline-danger" 
-                        (click)="deleteNotification(notification, $event)"
-                        title="Delete">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </div>
-            </div>
-          </div>
+        <div class="bulk-bar" *ngIf="selectedIds.size > 0" role="status">
+          <span><strong>{{ selectedIds.size }}</strong> selected</span>
+          <button class="btn btn-sm btn-primary" (click)="markSelectedRead()"><i class="bi bi-check2-all me-1"></i>Mark read</button>
+          <button class="btn btn-sm btn-link" (click)="selectedIds.clear()">Clear selection</button>
         </div>
 
-        <div class="card-footer" *ngIf="totalPages > 1">
-          <div class="d-flex justify-content-between align-items-center">
-            <button class="btn btn-sm btn-outline-primary" 
-                    (click)="prevPage()" 
-                    [disabled]="page === 1">
-              <i class="bi bi-chevron-left"></i> Previous
-            </button>
-            <span>Page {{ page }} of {{ totalPages }}</span>
-            <button class="btn btn-sm btn-outline-primary" 
-                    (click)="nextPage()" 
-                    [disabled]="page === totalPages">
-              Next <i class="bi bi-chevron-right"></i>
-            </button>
+        <div class="card inbox-card">
+          <app-skeleton *ngIf="loading" variant="list" [rows]="5"></app-skeleton>
+
+          <app-empty-state *ngIf="!loading && visibleNotifications.length === 0" icon="bi-bell-slash"
+            [title]="showUnreadOnly ? 'Inbox zero' : 'No notifications here'"
+            [message]="showUnreadOnly ? 'You are all caught up. Switch to all notifications to see past activity.' : 'Alerts about your onboarding, commissions and team will show up here.'">
+            <button *ngIf="showUnreadOnly" class="btn btn-outline-secondary" (click)="toggleUnreadFilter()">Show all notifications</button>
+          </app-empty-state>
+
+          <ng-container *ngIf="!loading && visibleNotifications.length > 0">
+            <div class="select-row">
+              <label class="check-wrap">
+                <input type="checkbox" class="form-check-input" [checked]="allVisibleSelected" (change)="toggleSelectAll()" aria-label="Select all notifications">
+                <span>Select all</span>
+              </label>
+              <span class="text-muted small" *ngIf="unreadCount > 0">{{ unreadCount }} unread</span>
+            </div>
+            <div *ngFor="let g of groupedNotifications" class="day-group">
+              <div class="day-label">{{ g.label }}</div>
+              <div *ngFor="let notification of g.items" class="notification-item" [class.unread]="!notification.isRead"
+                [class.selected]="selectedIds.has(notification._id)" (click)="markAsRead(notification)">
+                <input type="checkbox" class="form-check-input row-check" [checked]="selectedIds.has(notification._id)"
+                  (click)="toggleSelected(notification, $event)" [attr.aria-label]="'Select ' + notification.title">
+                <div class="notification-icon" [class]="'text-' + getNotificationColor(notification.type)">
+                  <i [class]="'bi ' + getNotificationIcon(notification.type)"></i>
+                </div>
+                <div class="notification-content flex-grow-1">
+                  <div class="n-top">
+                    <h6>{{ notification.title }}</h6>
+                    <span class="n-time">{{ getTimeAgo(notification.createdAt) }}</span>
+                  </div>
+                  <p style="white-space: pre-line;">{{ notification.message | stripHtml }}</p>
+                </div>
+                <span class="unread-dot" *ngIf="!notification.isRead" aria-label="Unread"></span>
+                <div class="notification-actions">
+                  <button class="btn btn-sm btn-outline-danger" (click)="deleteNotification(notification, $event)" title="Delete" aria-label="Delete notification">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <div class="inbox-pager" *ngIf="totalPages > 1">
+            <button class="btn btn-sm btn-outline-secondary" (click)="prevPage()" [disabled]="page === 1"><i class="bi bi-chevron-left"></i> Newer</button>
+            <span class="small text-muted">Page {{ page }} of {{ totalPages }}</span>
+            <button class="btn btn-sm btn-outline-secondary" (click)="nextPage()" [disabled]="page === totalPages">Older <i class="bi bi-chevron-right"></i></button>
           </div>
         </div>
       </div>
 
       <!-- ═══ TAB 2: PREFERENCES ═══ -->
-      <div class="card shadow-sm border-top-0 rounded-0 rounded-bottom" *ngIf="activeTab === 'preferences'">
-        <div class="card-header bg-white">
-          <h5 class="mb-0"><i class="bi bi-sliders me-2"></i>Notification Preferences</h5>
-          <small class="text-muted">Control which notifications you receive and how</small>
-        </div>
-        <div class="card-body">
-          <div *ngIf="prefsLoading" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status"></div>
-          </div>
-
-          <div *ngIf="!prefsLoading">
-            <!-- Global mute -->
-            <div class="form-check form-switch mb-4 p-3 bg-light rounded">
-              <input class="form-check-input" type="checkbox" id="muteAllEmails"
-                     [(ngModel)]="muteAllEmails">
-              <label class="form-check-label fw-semibold" for="muteAllEmails">
-                <i class="bi bi-envelope-slash me-1"></i>Mute all email notifications
+      <div *ngIf="activeTab === 'preferences'" class="prefs">
+        <app-skeleton *ngIf="prefsLoading" variant="list" [rows]="5"></app-skeleton>
+        <ng-container *ngIf="!prefsLoading">
+          <div class="mute-all">
+            <div class="form-check form-switch m-0 p-0 d-flex align-items-center gap-3">
+              <input class="form-check-input m-0" type="checkbox" id="muteAllEmails" [(ngModel)]="muteAllEmails">
+              <label class="form-check-label" for="muteAllEmails">
+                <span class="fw-semibold d-block">Mute all email notifications</span>
+                <span class="text-muted small">In-app notifications will still appear. Only email delivery is disabled.</span>
               </label>
-              <div class="text-muted small">In-app notifications will still appear. Only email delivery is disabled.</div>
-            </div>
-
-            <!-- Category toggles -->
-            <div *ngFor="let category of getCategoryList()" class="mb-4">
-              <div class="d-flex align-items-center mb-2">
-                <h6 class="mb-0 fw-bold text-primary">{{ category }}</h6>
-                <div class="ms-auto btn-group btn-group-sm">
-                  <button class="btn btn-outline-secondary btn-sm" (click)="toggleCategoryInApp(category)">Toggle In-App</button>
-                  <button class="btn btn-outline-secondary btn-sm" (click)="toggleCategoryEmail(category)">Toggle Email</button>
-                </div>
-              </div>
-              <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Notification Type</th>
-                      <th class="text-center" style="width:100px">In-App</th>
-                      <th class="text-center" style="width:100px">Email</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr *ngFor="let type of getCategoryTypes(category)">
-                      <td>{{ formatTypeName(type) }}</td>
-                      <td class="text-center">
-                        <div class="form-check form-switch d-inline-block">
-                          <input class="form-check-input" type="checkbox"
-                                 [(ngModel)]="preferencesMap[type].inApp">
-                        </div>
-                      </td>
-                      <td class="text-center">
-                        <div class="form-check form-switch d-inline-block">
-                          <input class="form-check-input" type="checkbox"
-                                 [(ngModel)]="preferencesMap[type].email"
-                                 [disabled]="muteAllEmails">
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Save -->
-            <div class="d-flex align-items-center gap-3">
-              <button class="btn btn-primary" (click)="savePreferences()" [disabled]="prefsSaving">
-                <span *ngIf="prefsSaving" class="spinner-border spinner-border-sm me-1"></span>
-                <i class="bi bi-check-lg me-1" *ngIf="!prefsSaving"></i>Save Preferences
-              </button>
-              <span *ngIf="prefsMessage" class="text-success fw-semibold">{{ prefsMessage }}</span>
             </div>
           </div>
-        </div>
+
+          <section class="card pref-card" *ngFor="let category of getCategoryList()">
+            <div class="pref-head">
+              <h2 class="cat-title">{{ category }}</h2>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-secondary" (click)="toggleCategoryInApp(category)">Toggle in-app</button>
+                <button class="btn btn-outline-secondary" (click)="toggleCategoryEmail(category)" [disabled]="muteAllEmails">Toggle email</button>
+              </div>
+            </div>
+            <div class="pref-cols" aria-hidden="true"><span>In-app</span><span>Email</span></div>
+            <div class="pref-row" *ngFor="let type of getCategoryTypes(category)">
+              <span class="pref-name">{{ formatTypeName(type) }}</span>
+              <div class="form-check form-switch"><input class="form-check-input" type="checkbox" [(ngModel)]="preferencesMap[type].inApp" [attr.aria-label]="formatTypeName(type) + ' in-app'"></div>
+              <div class="form-check form-switch"><input class="form-check-input" type="checkbox" [(ngModel)]="preferencesMap[type].email" [disabled]="muteAllEmails" [attr.aria-label]="formatTypeName(type) + ' email'"></div>
+            </div>
+          </section>
+
+          <div class="save-row">
+            <button class="btn btn-primary" (click)="savePreferences()" [disabled]="prefsSaving">
+              <span *ngIf="prefsSaving" class="spinner-border spinner-border-sm me-1"></span>
+              <i class="bi bi-check-lg me-1" *ngIf="!prefsSaving"></i>Save preferences
+            </button>
+            <span *ngIf="prefsMessage" class="text-success fw-semibold" role="status">{{ prefsMessage }}</span>
+          </div>
+        </ng-container>
       </div>
 
       <!-- ═══ TAB 3: BROADCAST (Admin Only) ═══ -->
@@ -187,7 +161,7 @@
               placeholder="Notification message"></quill-editor>
           </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold"><i class="bi bi-image me-1 text-success"></i>Image / Thumbnail (optional)</label>
+            <label class="form-label fw-semibold"><i class="bi bi-image me-1"></i>Image / Thumbnail (optional)</label>
             <div *ngIf="broadcastImagePreview" class="mb-2">
               <img [src]="broadcastImagePreview" class="img-thumbnail" style="max-height: 120px;" alt="Broadcast image preview">
               <button type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="clearBroadcastImage()">
@@ -221,7 +195,7 @@
             <small class="text-muted">Leave unchecked to send to all active users</small>
           </div>
           <div class="d-flex align-items-center gap-3">
-            <button class="btn btn-warning" (click)="sendBroadcast()"
+            <button class="btn btn-gold" (click)="sendBroadcast()"
                     [disabled]="!canSendBroadcast">
               <span *ngIf="broadcastSending" class="spinner-border spinner-border-sm me-1"></span>
               <i class="bi bi-send me-1" *ngIf="!broadcastSending"></i>Send Broadcast

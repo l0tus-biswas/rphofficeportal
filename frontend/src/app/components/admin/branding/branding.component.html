@@ -1,108 +1,101 @@
+<div class="container-fluid py-4">
+  <app-page-header title="Branding" icon="bi-palette"
+    subtitle="Set the application name and logo used across the portal and in emails."
+    [crumbs]="[{label:'Admin'},{label:'Branding'}]"></app-page-header>
 
-<div class="container-fluid mt-4">
-  <div class="row">
-    <div class="col-md-8 offset-md-2">
-      <div class="card">
-        <div class="card-header bg-primary text-white">
-          <h4 class="mb-0"><i class="fas fa-paint-brush me-2"></i>Branding Management</h4>
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle me-2"></i>{{ successMessage }}
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-circle me-2"></i>{{ errorMessage }}
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="errorMessage = ''"></button>
+  </div>
+
+  <form (ngSubmit)="saveBranding()">
+    <div class="cfg-layout">
+      <nav class="cfg-nav" aria-label="Sections">
+        <button type="button" class="cfg-nav-item" [class.active]="section === 'identity'" (click)="section = 'identity'">
+          <i class="bi bi-fonts"></i><span><span class="d-block fw-semibold">Identity</span><span class="d-block cfg-hint">Application name</span></span>
+        </button>
+        <button type="button" class="cfg-nav-item" [class.active]="section === 'logo'" (click)="section = 'logo'">
+          <i class="bi bi-image"></i><span><span class="d-block fw-semibold">Logo</span><span class="d-block cfg-hint">Upload and preview</span></span>
+        </button>
+      </nav>
+
+      <div class="cfg-main">
+        <div class="row g-4">
+          <div class="col-12 col-xxl-7">
+            <div [hidden]="section !== 'identity'">
+        <section class="form-section">
+          <div class="form-section-head">
+            <div><h5>Identity</h5><p>Shown in the navigation bar, emails and page titles.</p></div>
+          </div>
+          <div class="form-section-body">
+            <label for="appName" class="form-label fw-semibold">Application name</label>
+            <input type="text" class="form-control" id="appName" [(ngModel)]="appName" name="appName"
+                   placeholder="Enter application name" maxlength="50">
+            <div class="form-hint">Up to 50 characters.</div>
+          </div>
+        </section>
+
+            </div>
+            <div [hidden]="section !== 'logo'">
+        <section class="form-section">
+          <div class="form-section-head">
+            <div><h5>Logo</h5><p>JPEG, PNG, GIF or SVG, max 2MB. Square or landscape works best.</p></div>
+          </div>
+          <div class="form-section-body">
+            <div class="logo-stage mb-3" *ngIf="appLogo && !previewUrl">
+              <div class="logo-label">Current logo</div>
+              <img [src]="appLogo" alt="Current logo">
+            </div>
+            <div class="logo-stage mb-3" *ngIf="previewUrl">
+              <div class="logo-label">New logo preview</div>
+              <img [src]="previewUrl" alt="Logo preview">
+              <button type="button" class="btn btn-sm btn-outline-danger clear-btn" aria-label="Remove new logo" (click)="clearLogo()">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+            <label for="logoFile" class="form-label fw-semibold">Upload new logo</label>
+            <input type="file" class="form-control" id="logoFile" (change)="onFileSelected($event)" accept="image/*">
+          </div>
+        </section>
+
+            </div>
+          </div>
+
+          <div class="col-12 col-xxl-5">
+            <section class="form-section">
+              <div class="form-section-head"><div><h5>Live preview</h5><p>How the header will look after saving.</p></div></div>
+              <div class="form-section-body">
+                <div class="brand-preview">
+                  <img *ngIf="previewUrl || appLogo" [src]="previewUrl || appLogo" alt="" class="brand-preview-logo">
+                  <span class="brand-preview-name">{{ appName.trim() || 'Application name' }}</span>
+                </div>
+                <ul class="list-unstyled mb-0 mt-3 about-list">
+                  <li><i class="bi bi-check-lg"></i>Name and logo update across all pages and email templates</li>
+                  <li><i class="bi bi-check-lg"></i>Users see the update after a refresh</li>
+                </ul>
+              </div>
+            </section>
+          </div>
         </div>
-        <div class="card-body">
-          
-          <!-- Success Message -->
-          <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="fas fa-check-circle me-2"></i>{{ successMessage }}
-            <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+
+        <div class="savebar" *ngIf="dirty" role="region" aria-label="Unsaved changes">
+          <span class="msg"><i class="bi bi-dot text-warning"></i>You have unsaved changes.</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" (click)="clearLogo(); loadBranding()" [disabled]="loading">
+              <i class="bi bi-arrow-counterclockwise me-2"></i>Discard
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="loading || (!appName.trim() && !selectedFile)">
+              <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+              <i *ngIf="!loading" class="bi bi-check2 me-2"></i>
+              {{ loading ? 'Saving...' : 'Save changes' }}
+            </button>
           </div>
-
-          <!-- Error Message -->
-          <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage }}
-            <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
-          </div>
-
-          <form (ngSubmit)="saveBranding()">
-            
-            <!-- App Name -->
-            <div class="mb-4">
-              <label for="appName" class="form-label"><strong>Application Name</strong></label>
-              <input 
-                type="text" 
-                class="form-control" 
-                id="appName" 
-                [(ngModel)]="appName" 
-                name="appName"
-                placeholder="Enter application name"
-                maxlength="50">
-              <small class="form-text text-muted">This name will appear in the navbar, emails, and throughout the application.</small>
-            </div>
-
-            <!-- Current Logo Preview -->
-            <div class="mb-4" *ngIf="appLogo && !previewUrl">
-              <label class="form-label"><strong>Current Logo</strong></label>
-              <div class="border rounded p-3 bg-light text-center">
-                <img [src]="appLogo" alt="Current Logo" class="img-thumbnail" style="max-height: 150px;">
-              </div>
-            </div>
-
-            <!-- Logo Upload -->
-            <div class="mb-4">
-              <label for="logoFile" class="form-label"><strong>Upload New Logo</strong></label>
-              <input 
-                type="file" 
-                class="form-control" 
-                id="logoFile" 
-                (change)="onFileSelected($event)"
-                accept="image/*">
-              <small class="form-text text-muted">Accepted formats: JPEG, PNG, GIF, SVG (Max size: 2MB)</small>
-            </div>
-
-            <!-- Logo Preview -->
-            <div class="mb-4" *ngIf="previewUrl">
-              <label class="form-label"><strong>New Logo Preview</strong></label>
-              <div class="border rounded p-3 bg-light text-center position-relative">
-                <img [src]="previewUrl" alt="Logo Preview" class="img-thumbnail" style="max-height: 150px;">
-                <button 
-                  type="button" 
-                  class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2"
-                  (click)="clearLogo()">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="d-flex justify-content-end gap-2">
-              <button 
-                type="button" 
-                class="btn btn-secondary" 
-                (click)="loadBranding()"
-                [disabled]="loading">
-                <i class="fas fa-undo me-2"></i>Reset
-              </button>
-              <button 
-                type="submit" 
-                class="btn btn-primary" 
-                [disabled]="loading || (!appName.trim() && !selectedFile)">
-                <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                <i *ngIf="!loading" class="fas fa-save me-2"></i>
-                {{ loading ? 'Saving...' : 'Save Changes' }}
-              </button>
-            </div>
-          </form>
-
-          <!-- Info Section -->
-          <div class="mt-4 pt-4 border-top">
-            <h5 class="mb-3"><i class="fas fa-info-circle me-2"></i>About Branding</h5>
-            <ul class="list-unstyled">
-              <li class="mb-2"><i class="fas fa-check text-success me-2"></i>The application name and logo will automatically update across all pages</li>
-              <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Changes will be reflected in email templates</li>
-              <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Users will see the updated branding immediately after refresh</li>
-              <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Logo should be square or landscape orientation for best results</li>
-            </ul>
-          </div>
-
         </div>
       </div>
     </div>
-  </div>
+  </form>
 </div>

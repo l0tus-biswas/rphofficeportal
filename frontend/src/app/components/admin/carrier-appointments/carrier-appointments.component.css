@@ -1,1 +1,18 @@
-/* carrier-appointments styles */
+.ca-filters { display: flex; gap: .4rem; flex-wrap: wrap; }
+.ca-split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.ca-agents { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); overflow: hidden; }
+.ca-agents-head { padding: 1rem 1.15rem; border-bottom: 1px solid var(--border-color); }
+.ca-search { position: relative; }
+.ca-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+.ca-search .form-control { padding-left: 2.75rem !important; }
+.ca-agent-list { list-style: none; margin: 0; padding: .4rem; max-height: 60vh; overflow-y: auto; }
+.ca-agent { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 12px; padding: .55rem .7rem; min-height: 48px; color: inherit; }
+.ca-agent:hover { background: var(--gray-50); }
+.ca-agent:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
+.ca-agent.active { background: var(--gold-50); box-shadow: inset 3px 0 0 var(--gold-500); }
+.ca-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--gold-50); color: var(--gold-600); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; text-transform: uppercase; }
+.ca-agent.active .ca-avatar { background: #fff; }
+.ca-detail { min-width: 0; }
+.ca-detail-head { margin-bottom: 1rem; }
+.min-w-0 { min-width: 0; }
+@media (max-width: 991.98px) { .ca-split { grid-template-columns: 1fr; } .ca-agent-list { max-height: 240px; } }

@@ -1,87 +1,26 @@
-
 <div class="production-page">
   <div class="container-fluid py-4">
-    
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <h2><i class="bi bi-graph-up me-2"></i>Production Tracking</h2>
-      <div class="d-flex gap-2 flex-wrap">
-        <button *ngIf="submissions.length > 0" class="btn btn-outline-success" (click)="exportCsv()" title="Download filtered data as CSV">
-          <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export CSV
-        </button>
-        <button class="btn btn-primary" (click)="openNewSubmissionForm()">
-          <i class="bi bi-plus-circle"></i> New Submission
-        </button>
-        <button class="btn btn-outline-info" (click)="toggleTeamReport()">
-          <i class="bi bi-diagram-3 me-1"></i>{{ showTeamReport ? 'Hide' : 'Team Report' }}
-        </button>
-        <a routerLink="/production/ranking" class="btn btn-outline-warning">
-          <i class="bi bi-trophy me-1"></i>Ranking
-        </a>
-        <a routerLink="/production/income-paid" class="btn btn-outline-primary">
-          <i class="bi bi-cash-stack me-1"></i>Income Paid
-        </a>
-        <button *ngIf="isAdmin" class="btn btn-outline-secondary" (click)="openCustomFieldsConfig()">
-          <i class="bi bi-gear me-1"></i>Custom Fields
-        </button>
-      </div>
-    </div>
 
-    <!-- Team Report Panel (Agent) -->
-    <div *ngIf="showTeamReport" class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-diagram-3 me-2"></i>Team Report</span>
-        <div class="d-flex align-items-center gap-2">
-          <label class="mb-0 small">Window:</label>
-          <select class="form-select form-select-sm w-auto" [(ngModel)]="teamReportWindow" (change)="loadTeamReport()">
-            <option [value]="7">7 days</option>
-            <option [value]="30">30 days</option>
-            <option [value]="60">60 days</option>
-            <option [value]="90">90 days</option>
-          </select>
-        </div>
+    <app-page-header title="Production" icon="bi-graph-up"
+      subtitle="Your numbers first, then every submission from quote to in-force.">
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More production actions">
+          <i class="bi bi-three-dots me-1"></i>More
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><button class="dropdown-item" type="button" (click)="exportCsv()" [disabled]="submissions.length === 0"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Export all (CSV)</button></li>
+          <li><button class="dropdown-item" type="button" (click)="toggleTeamReport()"><i class="bi bi-diagram-3 me-2"></i>{{ showTeamReport ? 'Hide team report' : 'Team report' }}</button></li>
+          <li *ngIf="isAdmin"><hr class="dropdown-divider"></li>
+          <li *ngIf="isAdmin"><button class="dropdown-item" type="button" (click)="openCustomFieldsConfig()"><i class="bi bi-gear me-2"></i>Custom fields</button></li>
+        </ul>
       </div>
-      <div class="card-body">
-        <div *ngIf="teamReportLoading" class="text-center py-3">
-          <div class="spinner-border text-info" role="status"></div>
-        </div>
-        <div *ngIf="!teamReportLoading && teamReport" class="row g-3">
-          <div class="col-md-4">
-            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded">
-              <i class="bi bi-currency-dollar fs-2 text-success"></i>
-              <div>
-                <div class="fw-bold fs-5">{{ formatCurrency(teamReport.totalPremiumInForce || 0) }}</div>
-                <div class="text-muted small">Team Premium In Force</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded">
-              <i class="bi bi-people-fill fs-2 text-primary"></i>
-              <div>
-                <div class="fw-bold fs-5">{{ teamReport.activeAgents || 0 }}</div>
-                <div class="text-muted small">Active Agents ({{ teamReport.windowDays }}d)</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded">
-              <i class="bi bi-person-plus-fill fs-2 text-warning"></i>
-              <div>
-                <div class="fw-bold fs-5">{{ teamReport.newRecruits || 0 }}</div>
-                <div class="text-muted small">New Recruits ({{ teamReport.windowDays }}d)</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div *ngIf="!teamReportLoading && !teamReport" class="text-center text-muted py-2">
-          No team data available.
-        </div>
-      </div>
-    </div>
+      <button class="btn btn-primary" type="button" (click)="openNewSubmissionForm()">
+        <i class="bi bi-plus-lg me-1"></i> New submission
+      </button>
+    </app-page-header>
 
     <!-- Alerts -->
-    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+    <div *ngIf="error && !showForm" class="alert alert-danger alert-dismissible fade show">
       <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
       <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
     </div>
@@ -90,259 +29,164 @@
       <button type="button" class="btn-close" (click)="success = ''" aria-label="Close"></button>
     </div>
 
-    <!-- Stats Summary (updates with the active filters) -->
-    <div *ngIf="stats" class="row g-3 mb-4">
-      <div class="col-6 col-md">
-        <div class="card bg-primary text-white h-100">
-          <div class="card-body">
-            <h3>{{ stats.summary.totalSubmissions }}</h3>
-            <p class="mb-0">Total Submissions</p>
-          </div>
-        </div>
+    <!-- My numbers -->
+    <section *ngIf="stats" class="numbers" aria-label="My numbers">
+      <div class="hero-num">
+        <span class="kpi-label">In-force premium</span>
+        <span class="hero-value">{{ formatCurrency(stats.summary.inForcePremium || 0) }}</span>
+        <span class="kpi-hint">{{ stats.summary.inForceCount || 0 }} polic{{ (stats.summary.inForceCount || 0) === 1 ? 'y' : 'ies' }} in force<ng-container *ngIf="inForceRate !== null"> &middot; {{ inForceRate }}% of submissions</ng-container></span>
+        <div *ngIf="inForceRate !== null" class="meter" role="img" [attr.aria-label]="inForceRate + ' percent in force'"><span [style.width.%]="inForceRate"></span></div>
       </div>
-      <div class="col-6 col-md">
-        <div class="card bg-success text-white h-100">
-          <div class="card-body">
-            <h3>{{ formatCurrency(stats.summary.totalPremium) }}</h3>
-            <p class="mb-0">Total Premium</p>
+      <button type="button" class="kpi" (click)="applyView('all')"><span class="kpi-label">Submissions</span><span class="kpi-value">{{ stats.summary.totalSubmissions }}</span><span class="kpi-hint">in this range</span></button>
+      <button type="button" class="kpi" (click)="applyView('all')"><span class="kpi-label">Total premium</span><span class="kpi-value">{{ formatCurrency(stats.summary.totalPremium) }}</span><span class="kpi-hint">all statuses</span></button>
+      <button type="button" class="kpi" (click)="applyView('In Force')"><span class="kpi-label">In force</span><span class="kpi-value">{{ stats.summary.inForceCount || 0 }}</span><span class="kpi-hint">tap to filter</span></button>
+      <div class="kpi"><span class="kpi-label">Members</span><span class="kpi-value">{{ stats.summary.totalMembers || 0 }}</span><span class="kpi-hint">ACA / Health</span></div>
+    </section>
+    <div *ngIf="!stats" class="mb-4"><app-skeleton variant="cards" [rows]="5"></app-skeleton></div>
+
+    <!-- Team Report Panel -->
+    <div *ngIf="showTeamReport" class="card mb-4">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h4 class="h6 mb-0"><i class="bi bi-diagram-3 me-2"></i>Team report</h4>
+          <div class="d-flex align-items-center gap-2">
+            <label class="mb-0 small text-muted" for="teamWindow">Window</label>
+            <select id="teamWindow" class="form-select form-select-sm w-auto" [(ngModel)]="teamReportWindow" (change)="loadTeamReport()">
+              <option [value]="7">7 days</option>
+              <option [value]="30">30 days</option>
+              <option [value]="60">60 days</option>
+              <option [value]="90">90 days</option>
+            </select>
           </div>
         </div>
-      </div>
-      <div class="col-6 col-md">
-        <div class="card text-white h-100" style="background-color:#6f42c1;">
-          <div class="card-body">
-            <h3>{{ stats.summary.totalMembers || 0 }}</h3>
-            <p class="mb-0">Members (ACA/Health)</p>
-          </div>
+        <app-skeleton *ngIf="teamReportLoading" variant="cards" [rows]="3"></app-skeleton>
+        <div *ngIf="!teamReportLoading && teamReport" class="kpi-row">
+          <div class="kpi"><span class="kpi-label">Team premium in force</span><span class="kpi-value">{{ formatCurrency(teamReport.totalPremiumInForce || 0) }}</span></div>
+          <div class="kpi"><span class="kpi-label">Active agents</span><span class="kpi-value">{{ teamReport.activeAgents || 0 }}</span><span class="kpi-hint">last {{ teamReport.windowDays }} days</span></div>
+          <div class="kpi"><span class="kpi-label">New recruits</span><span class="kpi-value">{{ teamReport.newRecruits || 0 }}</span><span class="kpi-hint">last {{ teamReport.windowDays }} days</span></div>
         </div>
-      </div>
-      <div class="col-6 col-md">
-        <div class="card bg-warning text-dark h-100">
-          <div class="card-body">
-            <h3>{{ stats.summary.inForceCount || 0 }}</h3>
-            <p class="mb-0">In Force</p>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-md">
-        <div class="card bg-info text-white h-100">
-          <div class="card-body">
-            <h3>{{ formatCurrency(stats.summary.inForcePremium || 0) }}</h3>
-            <p class="mb-0">In-Force Premium</p>
-          </div>
-        </div>
+        <app-empty-state *ngIf="!teamReportLoading && !teamReport" [compact]="true" icon="bi-diagram-3"
+          title="No team data" message="Team activity will show up here once your downline starts submitting."></app-empty-state>
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="card shadow-sm mb-4">
-      <div class="card-header bg-light">
-        <i class="bi bi-funnel me-2"></i>Filters
+    <!-- Quick links -->
+    <div class="quick-links">
+      <a routerLink="/production/ranking" class="ql"><i class="bi bi-trophy"></i><span><strong>Ranking</strong><small>See where you stand</small></span><i class="bi bi-chevron-right ql-go"></i></a>
+      <a routerLink="/production/income-paid" class="ql"><i class="bi bi-cash-stack"></i><span><strong>Income paid</strong><small>Commissions received</small></span><i class="bi bi-chevron-right ql-go"></i></a>
+    </div>
+
+    <!-- Saved views + range -->
+    <div class="views-bar">
+      <div class="views" role="tablist" aria-label="Saved views">
+        <button type="button" *ngFor="let v of views" role="tab" class="view-chip" [class.active]="activeView === v.key" [attr.aria-selected]="activeView === v.key" (click)="applyView(v.key)">
+          <i class="bi" [ngClass]="v.icon"></i>{{ v.label }}
+        </button>
       </div>
-      <div class="card-body">
-        <!-- 8.5: Date preset buttons -->
-        <div class="mb-3">
-          <label class="form-label fw-semibold">Quick Date Range</label>
-          <div class="btn-group" role="group">
-            <button type="button" class="btn btn-sm" [class]="activeDatePreset === '30d' ? 'btn-primary' : 'btn-outline-primary'" (click)="setDatePreset('30d')">30 Days</button>
-            <button type="button" class="btn btn-sm" [class]="activeDatePreset === '60d' ? 'btn-primary' : 'btn-outline-primary'" (click)="setDatePreset('60d')">60 Days</button>
-            <button type="button" class="btn btn-sm" [class]="activeDatePreset === '90d' ? 'btn-primary' : 'btn-outline-primary'" (click)="setDatePreset('90d')">90 Days</button>
-            <button type="button" class="btn btn-sm" [class]="activeDatePreset === '6mo' ? 'btn-primary' : 'btn-outline-primary'" (click)="setDatePreset('6mo')">6 Months</button>
-            <button type="button" class="btn btn-sm" [class]="activeDatePreset === '12mo' ? 'btn-primary' : 'btn-outline-primary'" (click)="setDatePreset('12mo')">12 Months</button>
-            <button type="button" class="btn btn-sm" [class]="activeDatePreset === 'all' ? 'btn-primary' : 'btn-outline-primary'" (click)="setDatePreset('all')">All Time</button>
-          </div>
+      <div class="seg" role="group" aria-label="Date range">
+        <button type="button" *ngFor="let p of datePresets" class="seg-btn" [class.active]="activeDatePreset === p.key" (click)="setDatePreset(p.key)">{{ p.label }}</button>
+      </div>
+    </div>
+
+    <!-- Submissions -->
+    <div class="card table-card">
+      <app-data-table [columns]="columns" [data]="submissions" [loading]="loading" rowKey="_id" storageKey="production-submissions"
+        exportName="production" noun="submissions" [pageSize]="10" [clickableRows]="true" (rowClick)="editSubmission($event)"
+        searchPlaceholder="Search client, product, carrier…" emptyIcon="bi-graph-up-arrow"
+        [emptyTitle]="activeFilterChips.length ? 'No submissions match these filters' : 'No production logged yet'"
+        [emptyMessage]="activeFilterChips.length ? 'Try widening the date range or clearing a filter.' : 'Record your first submission to start tracking premium and in-force business.'">
+        <div dtFilters class="dt-extra">
+          <select class="form-select" [(ngModel)]="filters.productSold" aria-label="Product" (change)="applyFilters()">
+            <option value="">All products</option>
+            <option *ngFor="let product of productTypes" [value]="product">{{ product }}</option>
+          </select>
+          <button class="btn btn-outline-secondary btn-sm" type="button" (click)="showAdvanced = !showAdvanced" [attr.aria-expanded]="showAdvanced">
+            <i class="bi bi-sliders me-1"></i>More filters
+          </button>
+          <button *ngIf="activeFilterChips.length" class="btn btn-link btn-sm text-decoration-none" type="button" (click)="clearFilters()">Clear all</button>
         </div>
+
+        <ng-template dtCell="client" let-row><span class="fw-semibold">{{ row.clientName }}</span></ng-template>
+        <ng-template dtCell="product" let-row>
+          {{ row.productSold }}
+          <small *ngIf="row.productSold === 'Other'" class="d-block text-muted">({{ row.productOtherDescription }})</small>
+        </ng-template>
+        <ng-template dtCell="category" let-row><span class="chip">{{ row.productCategory || '—' }}</span></ng-template>
+        <ng-template dtCell="priority" let-row>
+          <span *ngIf="row.priority" class="chip" [ngClass]="getPriorityChipClass(row.priority)">{{ row.priority }}</span>
+          <span *ngIf="!row.priority" class="text-muted">—</span>
+        </ng-template>
+        <ng-template dtCell="status" let-row>
+          <span class="chip" [ngClass]="getStatusChipClass(row.status)">{{ row.status }}</span>
+          <span *ngIf="row.isTrainingPeriod" class="chip chip-warning ms-1" title="Training period"><i class="bi bi-mortarboard-fill"></i> Training</span>
+        </ng-template>
+        <ng-template dtCell="notes" let-row>
+          <span *ngIf="row.notes" class="text-truncate d-inline-block notes-cell" [title]="row.notes">{{ row.notes }}</span>
+          <span *ngIf="!row.notes" class="text-muted">—</span>
+        </ng-template>
+        <ng-template #dtActions let-row>
+          <button class="btn btn-sm btn-outline-primary me-1" type="button" (click)="editSubmission(row); $event.stopPropagation()" title="Edit" aria-label="Edit submission"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-outline-danger" type="button" (click)="deleteSubmission(row._id!); $event.stopPropagation()" title="Delete" aria-label="Delete submission"><i class="bi bi-trash"></i></button>
+        </ng-template>
+      </app-data-table>
+
+      <div *ngIf="showAdvanced" class="adv-filters">
         <div class="row g-3">
-          <div class="col-md-3" *ngIf="isAdmin">
-            <label class="form-label">Agent</label>
+          <div class="col-6 col-md-3" *ngIf="isAdmin">
+            <label class="form-label small text-muted">Agent</label>
             <select class="form-select" [(ngModel)]="filters.agentId">
-              <option value="">All Agents</option>
+              <option value="">All agents</option>
               <option *ngFor="let agent of agents" [value]="agent._id">{{ agent.name }}</option>
             </select>
           </div>
-          <div class="col-md-3">
-            <label class="form-label">Product</label>
-            <select class="form-select" [(ngModel)]="filters.productSold">
-              <option value="">All Products</option>
-              <option *ngFor="let product of productTypes" [value]="product">{{ product }}</option>
-            </select>
-          </div>
-          <div class="col-md-3">
-            <label class="form-label">Carrier</label>
+          <div class="col-6 col-md-3">
+            <label class="form-label small text-muted">Carrier</label>
             <select class="form-select" [(ngModel)]="filters.carrier">
-              <option value="">All Carriers</option>
+              <option value="">All carriers</option>
               <option *ngFor="let carrier of carriers" [value]="carrier._id">{{ carrier.name }}</option>
             </select>
           </div>
-          <div class="col-md-3">
-            <label class="form-label">Status</label>
-            <select class="form-select" [(ngModel)]="filters.status">
-              <option value="">All Statuses</option>
-              <option *ngFor="let s of statusValues" [value]="s">{{ s }}</option>
-            </select>
-          </div>
-          <div class="col-md-3">
-            <label class="form-label">Priority</label>
+          <div class="col-6 col-md-3">
+            <label class="form-label small text-muted">Priority</label>
             <select class="form-select" [(ngModel)]="filters.priority">
-              <option value="">All Priorities</option>
+              <option value="">All priorities</option>
               <option value="Low">Low</option>
               <option value="Medium">Medium</option>
               <option value="High">High</option>
               <option value="Urgent">Urgent</option>
             </select>
           </div>
-          <div class="col-md-3">
-            <label class="form-label">Start Date</label>
+          <div class="col-6 col-md-3">
+            <label class="form-label small text-muted">Start date</label>
             <input type="date" class="form-control" [(ngModel)]="filters.startDate">
           </div>
-          <div class="col-md-3">
-            <label class="form-label">End Date</label>
+          <div class="col-6 col-md-3">
+            <label class="form-label small text-muted">End date</label>
             <input type="date" class="form-control" [(ngModel)]="filters.endDate">
           </div>
-          <div class="col-md-6 d-flex align-items-end">
-            <button class="btn btn-primary me-2" (click)="applyFilters()">
-              <i class="bi bi-search"></i> Apply Filters
-            </button>
-            <button class="btn btn-outline-secondary" (click)="clearFilters()">
-              <i class="bi bi-x-circle"></i> Clear
-            </button>
+          <div class="col-12 col-md d-flex align-items-end gap-2">
+            <button class="btn btn-primary" type="button" (click)="applyFilters()"><i class="bi bi-check2 me-1"></i>Apply</button>
+            <button class="btn btn-outline-secondary" type="button" (click)="clearFilters()">Reset</button>
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Submissions Table -->
-    <div class="card shadow-sm">
-      <div class="card-header bg-light d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-table me-2"></i>Production Submissions ({{ totalSubmissions }})</span>
-        <span *ngIf="customFieldDefs.length > 0" class="text-muted small">
-          <i class="bi bi-arrows-expand me-1"></i>Scroll right to see custom fields
-        </span>
-      </div>
-      <div class="card-body p-0">
-        <div *ngIf="loading" class="p-5 text-center">
-          <div class="spinner-border" role="status"></div>
-          <p class="mt-2">Loading submissions...</p>
-        </div>
-
-        <div *ngIf="!loading && submissions.length === 0" class="p-5 text-center text-muted">
-          No production submissions found
-        </div>
-
-        <div *ngIf="!loading && submissions.length > 0" class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
-          <table class="table table-hover mb-0" style="min-width: 900px;">
-            <thead class="table-light">
-              <tr>
-                <th style="white-space: nowrap;">Date</th>
-                <th *ngIf="isAdmin" style="white-space: nowrap;">Agent</th>
-                <th style="white-space: nowrap;">Client</th>
-                <th style="white-space: nowrap;">Product</th>
-                <th style="white-space: nowrap;">Category</th>
-                <th style="white-space: nowrap;">Carrier</th>
-                <th class="text-end" style="white-space: nowrap;">Premium</th>
-                <th class="text-end" style="white-space: nowrap;">Members</th>
-                <th style="white-space: nowrap;">Priority</th>
-                <th style="white-space: nowrap;">Status</th>
-                <th style="white-space: nowrap;">In-Force Date</th>
-                <th *ngFor="let cf of customFieldDefs" style="white-space: nowrap;">{{ cf.label }}</th>
-                <th style="white-space: nowrap;">Notes</th>
-                <th style="white-space: nowrap; position: sticky; right: 0; background: #f8f9fa; z-index: 1;">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let submission of submissions">
-                <td>{{ formatDate(submission.submissionDate) }}</td>
-                <td *ngIf="isAdmin">{{ submission.agent?.name || '—' }}</td>
-                <td>{{ submission.clientName }}</td>
-                <td>
-                  {{ submission.productSold }}
-                  <small *ngIf="submission.productSold === 'Other'" class="d-block text-muted">
-                    ({{ submission.productOtherDescription }})
-                  </small>
-                </td>
-                <td>
-                  <span class="badge" [class]="getCategoryBadgeClass(submission.productCategory)">
-                    {{ submission.productCategory || '—' }}
-                  </span>
-                </td>
-                <td>{{ submission.carrier?.name || '—' }}</td>
-                <td class="text-end">{{ formatCurrency(submission.premiumAmount) }}</td>
-                <td class="text-end">{{ submission.numberOfMembers != null ? submission.numberOfMembers : '—' }}</td>
-                <td>
-                  <span *ngIf="submission.priority" class="badge" [class]="getPriorityBadgeClass(submission.priority)">
-                    {{ submission.priority }}
-                  </span>
-                  <span *ngIf="!submission.priority" class="text-muted">—</span>
-                </td>
-                <td>
-                  <span class="badge" [class]="getStatusBadgeClass(submission.status)">
-                    {{ submission.status }}
-                  </span>
-                  <span *ngIf="submission.isTrainingPeriod" class="badge bg-purple text-white ms-1" title="Training period">
-                    <i class="bi bi-mortarboard-fill"></i> Training
-                  </span>
-                </td>
-                <td>{{ submission.inForceDate ? formatDate(submission.inForceDate) : '—' }}</td>
-                <!-- Custom field cells -->
-                <td *ngFor="let cf of customFieldDefs" style="white-space: nowrap;">
-                  {{ getCustomFieldValue(submission, cf.key) }}
-                </td>
-                <td>
-                  <span *ngIf="submission.notes" class="text-truncate d-inline-block" style="max-width: 200px;" [title]="submission.notes">
-                    {{ submission.notes }}
-                  </span>
-                  <span *ngIf="!submission.notes" class="text-muted">—</span>
-                </td>
-                <td style="white-space: nowrap; position: sticky; right: 0; background: #fff; z-index: 1;">
-                  <button class="btn btn-sm btn-outline-primary me-1" 
-                          (click)="editSubmission(submission)"
-                          title="Edit">
-                    <i class="bi bi-pencil"></i>
-                  </button>
-                  <button class="btn btn-sm btn-outline-danger" 
-                          (click)="deleteSubmission(submission._id!)"
-                          title="Delete">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div *ngIf="totalPages > 1" class="card-footer">
-          <nav>
-            <ul class="pagination justify-content-center mb-0">
-              <li class="page-item" [class.disabled]="currentPage === 1">
-                <a class="page-link" href="javascript:void(0)" (click)="changePage(currentPage - 1)">Previous</a>
-              </li>
-              <ng-container *ngFor="let page of paginationPages">
-                <li *ngIf="page === '...'" class="page-item disabled">
-                  <span class="page-link">…</span>
-                </li>
-                <li *ngIf="page !== '...'" class="page-item" [class.active]="currentPage === page">
-                  <a class="page-link" href="javascript:void(0)" (click)="changePage(+page)">{{ page }}</a>
-                </li>
-              </ng-container>
-              <li class="page-item" [class.disabled]="currentPage === totalPages">
-                <a class="page-link" href="javascript:void(0)" (click)="changePage(currentPage + 1)">Next</a>
-              </li>
-            </ul>
-          </nav>
-        </div>
+      <div *ngIf="activeFilterChips.length" class="chip-row">
+        <button *ngFor="let c of activeFilterChips" type="button" class="chip chip-info filter-chip" (click)="removeFilter(c.key)" [attr.aria-label]="'Remove filter ' + c.label">
+          {{ c.label }} <i class="bi bi-x-lg"></i>
+        </button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Submission Form Modal -->
-<div class="modal fade" [class.show]="showForm" [style.display]="showForm ? 'block' : 'none'" tabindex="-1">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+<div class="drawer-backdrop" *ngIf="showForm" (click)="cancelForm()"></div>
+<aside class="drawer" [class.open]="showForm" role="dialog" aria-modal="true" aria-label="Submission form" [attr.aria-hidden]="!showForm">
+  <div class="drawer-inner">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">{{ editMode ? 'Edit' : 'New' }} Production Submission</h5>
-        <button type="button" class="btn-close" (click)="cancelForm()"></button>
+        <h2 class="modal-title h5 mb-0">{{ editMode ? 'Edit submission' : 'New submission' }}</h2>
+        <button type="button" class="btn-close" (click)="cancelForm()" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
@@ -372,8 +216,7 @@
           </div>
           <div class="col-md-6">
             <label class="form-label">Category</label>
-            <input type="text" class="form-control" [value]="currentSubmission.productCategory || '—'" readonly
-                   style="background-color: #f8f9fa; cursor: default;">
+            <input type="text" class="form-control readonly-field" [value]="currentSubmission.productCategory || '—'" readonly>
           </div>
           <div class="col-md-6">
             <label class="form-label">Status *</label>
@@ -459,8 +302,7 @@
       </div>
     </div>
   </div>
-</div>
-<div class="modal-backdrop fade" [class.show]="showForm" *ngIf="showForm"></div>
+</aside>
 
 <!-- 8.2: Custom Fields Config Modal (Admin) -->
 <div class="modal fade" [class.show]="showCustomFieldsConfig" [style.display]="showCustomFieldsConfig ? 'block' : 'none'" tabindex="-1">

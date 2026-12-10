@@ -1,207 +1,112 @@
+<div class="container-fluid px-md-4 py-4 um">
+  <app-page-header title="User Management" icon="bi-people-fill"
+    subtitle="Search, edit and manage every admin, agent and recruit account."
+    [crumbs]="[{label:'Admin'}, {label:'Users'}]">
+    <button class="btn btn-outline-secondary" (click)="loadUsers()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </app-page-header>
 
-<div class="container-fluid">
-  <div class="row">
-    <main class="col-12 px-md-4">
-      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2"><i class="bi bi-people-fill me-2"></i>User Management</h1>
-      </div>
-
-      <!-- Alerts -->
-      <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
-        <i class="bi bi-check-circle-fill me-2"></i>{{ success }}
-        <button type="button" class="btn-close" (click)="success = ''" aria-label="Close"></button>
-      </div>
-
-      <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-        <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
-      </div>
-
-      <!-- Filters -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="text" class="form-control" placeholder="Search by name, email, or code" 
-                  [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" [(ngModel)]="roleFilter" (change)="onFilterChange()">
-                <option value="all">All Roles</option>
-                <option value="admin">Admin</option>
-                <option value="agent">Agent</option>
-                <option value="recruit">Recruit</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" [(ngModel)]="statusFilter" (change)="onFilterChange()">
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-            <div class="col-md-2">
-              <button class="btn btn-outline-primary w-100" (click)="searchTerm = ''; roleFilter = 'all'; statusFilter = 'all'; loadUsers()">
-                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Users Table -->
-      <div class="card shadow-sm">
-        <div class="card-body">
-          <div *ngIf="loading" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-          </div>
-
-          <div *ngIf="!loading && filteredUsers.length === 0" class="text-center py-5 text-muted">
-            <i class="bi bi-inbox display-1 d-block mb-3"></i>
-            <p>No users found</p>
-          </div>
-
-          <div *ngIf="!loading && filteredUsers.length > 0" class="table-responsive">
-            <table class="table table-hover align-middle">
-              <thead class="table-light">
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Upline</th>
-                  <th>Referral Code</th>
-                  <th>Status</th>
-                  <th>Joined</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let user of paginatedUsers">
-                  <td>
-                    <div class="d-flex align-items-center">
-                      <div class="user-avatar me-2">
-                        <i class="bi bi-person-circle fs-4 text-secondary"></i>
-                      </div>
-                      <div>
-                        <div class="fw-bold">{{ user.name }}</div>
-                        <small class="text-muted">{{ user.phone }}</small>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{{ user.email }}</td>
-                  <td>
-                    <span class="badge text-capitalize" [ngClass]="getRoleBadgeClass(user.role)">
-                      {{ user.role }}
-                    </span>
-                    <br *ngIf="user.role === 'agent' && user.level">
-                    <small *ngIf="user.role === 'agent' && user.level" class="badge bg-success mt-1">
-                      <i class="bi bi-trophy"></i> {{ getLevelDisplay(user.level) }}
-                    </small>
-                  </td>
-                  <td>
-                    <ng-container *ngIf="user.role === 'agent'">
-                      <span *ngIf="user.referredBy?.name" class="d-flex align-items-center gap-1">
-                        <i class="bi bi-person-up text-muted"></i>
-                        <small>{{ user.referredBy.name }}</small>
-                      </span>
-                      <span *ngIf="!user.referredBy?.name" class="text-muted small">—</span>
-                    </ng-container>
-                    <span *ngIf="user.role !== 'agent'" class="text-muted small">—</span>
-                  </td>
-                  <td>
-                    <code *ngIf="user.referralCode" class="bg-light p-1 rounded">{{ user.referralCode }}</code>
-                    <span *ngIf="!user.referralCode" class="text-muted">-</span>
-                  </td>
-                  <td>
-                    <span class="badge" [ngClass]="user.isActive ? 'bg-success' : 'bg-danger'">
-                      {{ user.isActive ? 'Active' : 'Inactive' }}
-                    </span>
-                    <br *ngIf="user.billingExempt">
-                    <span *ngIf="user.billingExempt" class="badge bg-info mt-1" title="Free Access - No billing">
-                      <i class="bi bi-gift"></i> Free Access
-                    </span>
-                  </td>
-                  <td>
-                    <small>{{ user.createdAt | appDate: 'shortDate' }}</small>
-                  </td>
-                  <td>
-                    <div class="btn-group btn-group-sm">
-                      <button class="btn btn-outline-primary" (click)="openEditModal(user)" title="Edit">
-                        <i class="bi bi-pencil-square"></i>
-                      </button>
-                      <button class="btn btn-outline-dark"
-                        *ngIf="user.isActive && !user.deletedAt"
-                        (click)="loginAsUser(user)"
-                        [disabled]="impersonating"
-                        title="Log in as this user (impersonate)">
-                        <i class="bi bi-box-arrow-in-right"></i>
-                      </button>
-                      <button *ngIf="user.role === 'agent'" 
-                        class="btn btn-outline-info" 
-                        (click)="promoteAgent(user)" 
-                        title="Promote/Demote">
-                        <i class="bi bi-trophy"></i>
-                      </button>
-                      <button class="btn" 
-                        [ngClass]="user.isActive ? 'btn-outline-warning' : 'btn-outline-success'"
-                        (click)="toggleUserStatus(user)" 
-                        [title]="user.isActive ? 'Deactivate' : 'Activate'">
-                        <i class="bi" [ngClass]="user.isActive ? 'bi-pause-circle' : 'bi-play-circle'"></i>
-                      </button>
-                      <button class="btn" 
-                        [ngClass]="user.billingExempt ? 'btn-info' : 'btn-outline-info'"
-                        (click)="toggleBillingExempt(user)" 
-                        [title]="user.billingExempt ? 'Remove Free Access' : 'Grant Free Access'">
-                        <i class="bi bi-gift"></i>
-                      </button>
-                      <button *ngIf="user.role === 'agent'"
-                        class="btn btn-outline-secondary"
-                        (click)="openTransferModal(user)"
-                        title="Transfer to different upline">
-                        <i class="bi bi-arrows-move"></i>
-                      </button>
-                      <button class="btn btn-outline-danger" (click)="deleteUser(user)" title="Delete">
-                        <i class="bi bi-trash"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Pagination -->
-          <div *ngIf="!loading && filteredUsers.length > itemsPerPage" class="d-flex justify-content-between align-items-center mt-3">
-            <div class="text-muted">
-              Showing {{ (currentPage - 1) * itemsPerPage + 1 }} to {{ Math.min(currentPage * itemsPerPage, filteredUsers.length) }} of {{ filteredUsers.length }} users
-            </div>
-            <nav>
-              <ul class="pagination mb-0">
-                <li class="page-item" [class.disabled]="currentPage === 1">
-                  <button class="page-link" (click)="prevPage()" [disabled]="currentPage === 1">
-                    <i class="bi bi-chevron-left"></i>
-                  </button>
-                </li>
-                <li class="page-item active">
-                  <span class="page-link">{{ currentPage }} / {{ totalPages }}</span>
-                </li>
-                <li class="page-item" [class.disabled]="currentPage === totalPages">
-                  <button class="page-link" (click)="nextPage()" [disabled]="currentPage === totalPages">
-                    <i class="bi bi-chevron-right"></i>
-                  </button>
-                </li>
-              </ul>
-            </nav>
-          </div>
-        </div>
-      </div>
-    </main>
+  <!-- Alerts -->
+  <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
+    <i class="bi bi-check-circle-fill me-2"></i>{{ success }}
+    <button type="button" class="btn-close" (click)="success = ''" aria-label="Close"></button>
   </div>
+
+  <div *ngIf="error && users.length" class="alert alert-danger alert-dismissible fade show">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
+    <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
+  </div>
+
+  <app-data-table [columns]="columns" [data]="filteredUsers" [loading]="loading" storageKey="admin-users" exportName="users"
+      noun="users" searchPlaceholder="Search name, email, phone or code" [selectable]="true" [pageSize]="10"
+      emptyIcon="bi-people" emptyTitle="No users match" emptyMessage="Try a different search term or clear the filters to see everyone.">
+
+    <div dtFilters class="um-filters">
+      <select class="form-select" [(ngModel)]="roleFilter" (change)="onFilterChange()" aria-label="Filter by role">
+        <option value="all">All roles</option>
+        <option value="admin">Admin</option>
+        <option value="agent">Agent</option>
+        <option value="recruit">Recruit</option>
+      </select>
+      <select class="form-select" [(ngModel)]="statusFilter" (change)="onFilterChange()" aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+      <button *ngIf="roleFilter !== 'all' || statusFilter !== 'all'" type="button" class="btn btn-link um-clear"
+        (click)="roleFilter = 'all'; statusFilter = 'all'; onFilterChange()"><i class="bi bi-x-circle me-1"></i>Clear</button>
+    </div>
+
+    <ng-template dtCell="name" let-user>
+      <div class="um-name">
+        <span class="um-avatar" aria-hidden="true">{{ (user.name || '?').charAt(0) }}</span>
+        <div class="min-w-0">
+          <div class="fw-semibold text-truncate" [title]="user.name">{{ user.name }}</div>
+          <div class="um-sub text-truncate" [title]="user.email">{{ user.email }}</div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template dtCell="role" let-user>
+      <span class="chip text-capitalize" [ngClass]="user.role === 'admin' ? 'chip-danger' : user.role === 'agent' ? 'chip-info' : ''">{{ user.role }}</span>
+      <span *ngIf="user.role === 'agent' && user.level" class="chip chip-warning ms-1"><i class="bi bi-trophy"></i>{{ getLevelDisplay(user.level) }}</span>
+    </ng-template>
+
+    <ng-template dtCell="upline" let-user>
+      <span *ngIf="user.role === 'agent' && user.referredBy?.name; else none" class="um-upline text-truncate" [title]="user.referredBy.name">
+        <i class="bi bi-person-up"></i>{{ user.referredBy.name }}
+      </span>
+      <ng-template #none><span class="text-muted">—</span></ng-template>
+    </ng-template>
+
+    <ng-template dtCell="referralCode" let-user>
+      <code *ngIf="user.referralCode; else none" class="um-code">{{ user.referralCode }}</code>
+      <ng-template #none><span class="text-muted">—</span></ng-template>
+    </ng-template>
+
+    <ng-template dtCell="status" let-user>
+      <span class="chip" [ngClass]="user.isActive ? 'chip-success' : 'chip-danger'">{{ user.isActive ? 'Active' : 'Inactive' }}</span>
+      <span *ngIf="user.billingExempt" class="chip chip-info ms-1" title="Free Access - No billing"><i class="bi bi-gift"></i>Free</span>
+    </ng-template>
+
+    <ng-template #dtActions let-user>
+      <div class="um-actions">
+        <button class="btn btn-outline-primary btn-sm" (click)="openEditModal(user)" title="Edit" aria-label="Edit user">
+          <i class="bi bi-pencil-square me-1"></i>Edit
+        </button>
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary btn-sm um-more" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="More actions" title="More actions"><i class="bi bi-three-dots"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end um-menu">
+            <li *ngIf="user.isActive && !user.deletedAt">
+              <button class="dropdown-item" (click)="loginAsUser(user)" [disabled]="impersonating"><i class="bi bi-box-arrow-in-right"></i>Log in as this user</button>
+            </li>
+            <li *ngIf="user.role === 'agent'">
+              <button class="dropdown-item" (click)="promoteAgent(user)"><i class="bi bi-trophy"></i>Promote / demote</button>
+            </li>
+            <li *ngIf="user.role === 'agent'">
+              <button class="dropdown-item" (click)="openTransferModal(user)"><i class="bi bi-arrows-move"></i>Transfer upline</button>
+            </li>
+            <li>
+              <button class="dropdown-item" (click)="toggleUserStatus(user)">
+                <i class="bi" [ngClass]="user.isActive ? 'bi-pause-circle' : 'bi-play-circle'"></i>{{ user.isActive ? 'Deactivate' : 'Activate' }}
+              </button>
+            </li>
+            <li>
+              <button class="dropdown-item" (click)="toggleBillingExempt(user)"><i class="bi bi-gift"></i>{{ user.billingExempt ? 'Remove free access' : 'Grant free access' }}</button>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item text-danger" (click)="deleteUser(user)"><i class="bi bi-trash"></i>Delete user</button></li>
+          </ul>
+        </div>
+      </div>
+    </ng-template>
+  </app-data-table>
+
+  <app-empty-state *ngIf="!loading && error && !users.length" tone="error" title="Could not load users" [message]="error">
+    <button class="btn btn-primary" (click)="loadUsers()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+  </app-empty-state>
 </div>
 
 <!-- Edit User Modal -->
@@ -209,9 +114,9 @@
   tabindex="-1" *ngIf="showEditModal">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
+      <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-person-gear me-2"></i>Edit User</h5>
-        <button type="button" class="btn-close btn-close-white" (click)="closeEditModal()"></button>
+        <button type="button" class="btn-close" (click)="closeEditModal()"></button>
       </div>
       <div class="modal-body">
         <div class="mb-3">

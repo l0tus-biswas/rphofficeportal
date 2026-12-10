@@ -1,1 +1,25 @@
-/* Billing page styles */
+.card { box-shadow: none; }
+.notice-warning { border-color: var(--gold-500); background: var(--gold-50); }
+.section-title { font-size: 1.6rem; margin: 2.25rem 0 1rem; }
+.plan-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); overflow: hidden; background: linear-gradient(135deg, var(--gold-50), #fff 65%); }
+.plan-main { padding: 1.75rem 2rem; border-right: 1px solid var(--border-color); }
+.plan-kicker { font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-600); }
+.plan-price { display: flex; align-items: baseline; gap: .4rem; margin-top: .35rem; }
+.plan-amount { font-family: var(--font-display); font-size: 3.2rem; line-height: 1; color: var(--navy-900); }
+.plan-interval { color: var(--gray-500); }
+.plan-name { color: var(--gray-700); margin: .35rem 0 .9rem; }
+.plan-chips { display: flex; gap: .5rem; flex-wrap: wrap; }
+.plan-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1.25rem; }
+.plan-facts { margin: 0; padding: 1.75rem 2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-content: center; }
+.fact dt { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-500); margin-bottom: .3rem; }
+.fact dd { margin: 0; display: grid; gap: .1rem; }
+.fact-val { font-size: 1.1rem; font-weight: 500; color: var(--navy-900); display: inline-flex; align-items: center; gap: .4rem; }
+.fact-val.ok i { color: var(--success); }
+.fact-val.bad i { color: var(--danger); }
+.fact small { color: var(--gray-500); }
+@media (max-width: 991.98px) {
+  .plan-card { grid-template-columns: minmax(0, 1fr); }
+  .plan-main { border-right: 0; border-bottom: 1px solid var(--border-color); padding: 1.5rem; }
+  .plan-facts { padding: 1.5rem; }
+}
+@media (max-width: 575.98px) { .plan-facts { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .plan-amount { font-size: 2.6rem; } }

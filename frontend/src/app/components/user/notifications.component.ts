@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { NotificationService, Notification } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
 import { broadcastQuillModules, broadcastQuillFormats, broadcastQuillValueGetter } from '../../shared/broadcast-editor';
+import { forkJoin } from 'rxjs';
 import { isEmptyRichText } from '../../pipes/rich-text.pipe';
 
 interface PreferenceEntry {
@@ -24,6 +25,18 @@ export class NotificationsComponent implements OnInit {
   totalPages: number = 1;
   unreadCount: number = 0;
   showUnreadOnly: boolean = false;
+
+  // Inbox view state
+  categoryFilter: string = 'all';
+  selectedIds = new Set<string>();
+  readonly categoryFilters = [
+    { key: 'all', label: 'All' },
+    { key: 'onboarding', label: 'Onboarding' },
+    { key: 'payments', label: 'Payments' },
+    { key: 'apa', label: 'Contracts' },
+    { key: 'team', label: 'Team' },
+    { key: 'other', label: 'Other' }
+  ];
 
   // Tab control
   activeTab: 'notifications' | 'preferences' | 'broadcast' = 'notifications';
@@ -78,7 +91,76 @@ export class NotificationsComponent implements OnInit {
     });
   }
 
+  categoryOf(type: string): string {
+    if (/^onboarding|^license|^training|^carrier|^document/.test(type)) return 'onboarding';
+    if (/^payment|subscription/.test(type)) return 'payments';
+    if (/^apa_/.test(type)) return 'apa';
+    if (/^user_|recruit|^new_agent|^promotion/.test(type)) return 'team';
+    return 'other';
+  }
+
+  get visibleNotifications(): Notification[] {
+    return this.categoryFilter === 'all'
+      ? this.notifications
+      : this.notifications.filter(n => this.categoryOf(n.type) === this.categoryFilter);
+  }
+
+  /** Visible notifications grouped under Today / Yesterday / date headings. */
+  get groupedNotifications(): { label: string; items: Notification[] }[] {
+    const tz = getAppTimezone();
+    const key = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: tz });
+    const today = key(new Date());
+    const yesterday = key(new Date(Date.now() - 86400000));
+    const groups: { label: string; items: Notification[] }[] = [];
+    for (const n of this.visibleNotifications) {
+      const d = new Date(n.createdAt);
+      const k = key(d);
+      const label = k === today ? 'Today' : k === yesterday ? 'Yesterday'
+        : d.toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'short', day: 'numeric' });
+      let g = groups.find(x => x.label === label);
+      if (!g) { g = { label, items: [] }; groups.push(g); }
+      g.items.push(n);
+    }
+    return groups;
+  }
+
+  countFor(key: string): number {
+    return key === 'all' ? this.notifications.length : this.notifications.filter(n => this.categoryOf(n.type) === key).length;
+  }
+
+  toggleSelected(n: Notification, event: Event): void {
+    event.stopPropagation();
+    if (this.selectedIds.has(n._id)) this.selectedIds.delete(n._id); else this.selectedIds.add(n._id);
+  }
+
+  get allVisibleSelected(): boolean {
+    const v = this.visibleNotifications;
+    return v.length > 0 && v.every(n => this.selectedIds.has(n._id));
+  }
+
+  toggleSelectAll(): void {
+    if (this.allVisibleSelected) this.selectedIds.clear();
+    else this.visibleNotifications.forEach(n => this.selectedIds.add(n._id));
+  }
+
+  markSelectedRead(): void {
+    const targets = this.notifications.filter(n => this.selectedIds.has(n._id) && !n.isRead);
+    if (!targets.length) { this.selectedIds.clear(); return; }
+    forkJoin(targets.map(n => this.notificationService.markAsRead(n._id))).subscribe({
+      next: () => {
+        targets.forEach(n => n.isRead = true);
+        this.unreadCount = Math.max(0, this.unreadCount - targets.length);
+        this.selectedIds.clear();
+        this.notificationService.refreshUnreadCount();
+      },
+      error: (error) => {
+        console.error('Error marking selected as read:', error);
+      }
+    });
+  }
+
   toggleUnreadFilter(): void {
+    this.selectedIds.clear();
     this.showUnreadOnly = !this.showUnreadOnly;
     this.page = 1;
     this.loadNotifications();
