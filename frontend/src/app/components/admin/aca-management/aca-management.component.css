@@ -1,1 +1,2 @@
-/* ACA Management admin page */
+.kpi-mini { background: var(--gray-50); border: 1px solid var(--border-color); border-radius: 12px; padding: .5rem; }
+.panel-body .alert-light { background: var(--gray-50); }

@@ -1,322 +1,65 @@
-<div class="sidebar d-flex flex-column" *ngIf="authService.isLoggedIn()">
+<div class="sidebar-backdrop" *ngIf="mobileOpen" (click)="layout.closeMobile()"></div>
 
-  <!-- Brand logo -->
-  <div class="sidebar-brand p-3 d-flex align-items-center">
-    <div class="brand-icon me-2" *ngIf="!branding.appLogo || logoFailed">
-      <i class="bi bi-building-fill"></i>
+<aside class="sidebar d-flex flex-column" *ngIf="authService.isLoggedIn()"
+       [class.collapsed]="collapsed" [class.mobile-open]="mobileOpen" aria-label="Primary navigation">
+
+  <!-- Brand -->
+  <div class="sidebar-brand d-flex align-items-center">
+    <div class="brand-icon" *ngIf="!branding.appLogo || logoFailed">
+      <i class="bi bi-shield-fill-check"></i>
     </div>
-    <img *ngIf="branding.appLogo && !logoFailed" [src]="branding.appLogo" alt="Logo" class="brand-logo me-2"
+    <img *ngIf="branding.appLogo && !logoFailed" [src]="branding.appLogo" alt="Logo" class="brand-logo"
          (error)="logoFailed = true">
-    <span class="brand-name fw-bold">{{ branding.appName }}</span>
+    <span class="brand-name nav-label">{{ branding.appName }}</span>
+    <button type="button" class="sidebar-toggle d-none d-lg-inline-flex" (click)="layout.toggle()"
+            [attr.aria-expanded]="!collapsed" [title]="collapsed ? 'Expand menu' : 'Collapse menu'"
+            [attr.aria-label]="collapsed ? 'Expand menu' : 'Collapse menu'">
+      <i class="bi" [ngClass]="collapsed ? 'bi-chevron-bar-right' : 'bi-chevron-bar-left'"></i>
+    </button>
+    <button type="button" class="sidebar-close d-lg-none" (click)="layout.closeMobile()" aria-label="Close menu">
+      <i class="bi bi-x-lg"></i>
+    </button>
   </div>
 
-  <hr class="my-0 border-secondary">
+  <!-- Navigation -->
+  <nav class="sidebar-nav flex-grow-1 overflow-auto" aria-label="Main">
+    <ng-container *ngTemplateOutlet="groupList; context: { groups: userGroups }"></ng-container>
 
-  <!-- Scrollable nav links -->
-  <div class="sidebar-nav flex-grow-1 overflow-auto p-2">
-  <ul class="nav flex-column">
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/dashboard" routerLinkActive="active">
-        <i class="bi bi-speedometer2 me-2"></i>Dashboard
-      </a>
-    </li>
-    
-    <li class="nav-item" *ngIf="authService.isAgent()">
-      <a class="nav-link" routerLink="/my-team" routerLinkActive="active">
-        <i class="bi bi-people-fill me-2"></i>My Team
-      </a>
-    </li>
-    
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/onboarding" routerLinkActive="active">
-        <i class="bi bi-file-earmark-check me-2"></i>My Onboarding
-      </a>
-    </li>
-    
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/training" routerLinkActive="active">
-        <i class="bi bi-book me-2"></i>Training Materials
-      </a>
-    </li>
+    <ng-container *ngIf="authService.isAdmin()">
+      <div class="nav-heading"><span class="nav-label">Administration</span></div>
+      <hr class="nav-divider nav-rail-only">
+      <ng-container *ngTemplateOutlet="groupList; context: { groups: adminGroups }"></ng-container>
+    </ng-container>
+  </nav>
 
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/licensing" routerLinkActive="active">
-        <i class="bi bi-award me-2"></i>Licensing
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/examfx-progress" routerLinkActive="active">
-        <i class="bi bi-mortarboard me-2"></i>ExamFX Progress
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/production" routerLinkActive="active">
-        <i class="bi bi-graph-up me-2"></i>Production
-      </a>
-    </li>
-    
-    <li class="nav-item" *ngIf="authService.isAgent() && !authService.isAdmin()">
-      <a class="nav-link" routerLink="/carriers" routerLinkActive="active">
-        <i class="bi bi-building-fill me-2"></i>Carriers
-      </a>
-    </li>
-
-    <li class="nav-item" *ngIf="authService.isAgent() && !authService.isAdmin()">
-      <a class="nav-link" routerLink="/commissions" routerLinkActive="active">
-        <i class="bi bi-cash-coin me-2"></i>My Commissions
-      </a>
-    </li>
-
-    <li class="nav-item" *ngIf="authService.isAgent() && !authService.isAdmin()">
-      <a class="nav-link" routerLink="/onboarding-hub" routerLinkActive="active">
-        <i class="bi bi-folder2-open me-2"></i>Onboarding Docs
-      </a>
-    </li>
-
-    <li class="nav-item" *ngIf="authService.isAgent()">
-      <a class="nav-link" routerLink="/quotes-applications" routerLinkActive="active">
-        <i class="bi bi-lightning-charge me-2"></i>Quotes &amp; Applications
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/document-hub" routerLinkActive="active">
-        <i class="bi bi-archive me-2"></i>RHP Vault
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/business-cards" routerLinkActive="active">
-        <i class="bi bi-card-heading me-2"></i>Business Cards
-      </a>
-    </li>
-    
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/profile" routerLinkActive="active">
-        <i class="bi bi-person me-2"></i>My Profile
-      </a>
-    </li>
-
-    <li class="nav-item" *ngIf="!authService.isAdmin()">
-      <a class="nav-link" routerLink="/transactions" routerLinkActive="active">
-        <i class="bi bi-credit-card me-2"></i>Billing
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/translation" routerLinkActive="active">
-        <i class="bi bi-translate me-2"></i>Translation
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/broadcasts" routerLinkActive="active">
-        <i class="bi bi-broadcast-pin me-2"></i>Announcements
-        <span *ngIf="unreadBroadcasts > 0" class="badge bg-danger ms-auto">{{ unreadBroadcasts > 99 ? '99+' : unreadBroadcasts }}</span>
-      </a>
-    </li>
-
-    <li class="nav-item">
-      <a class="nav-link" routerLink="/support" routerLinkActive="active">
-        <i class="bi bi-life-preserver me-2"></i>Support
-      </a>
-    </li>
-
-    <div *ngIf="authService.isAdmin()">
-      <hr>
-      <h6 class="px-3 text-muted">ADMIN</h6>
-      
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/dashboard" routerLinkActive="active">
-          <i class="bi bi-speedometer2 me-2"></i>Dashboard
-        </a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/users" routerLinkActive="active">
-          <i class="bi bi-people-fill me-2"></i>User Management
-        </a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/hierarchy" routerLinkActive="active">
-          <i class="bi bi-diagram-3-fill me-2"></i>Full Hierarchy
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/licensing" routerLinkActive="active">
-          <i class="bi bi-award me-2"></i>Licensing
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/examfx" routerLinkActive="active">
-          <i class="bi bi-mortarboard-fill me-2"></i>ExamFX Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/apa-applications" routerLinkActive="active">
-          <i class="bi bi-file-earmark-check me-2"></i>APA Applications
-        </a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/training" routerLinkActive="active">
-          <i class="bi bi-mortarboard-fill me-2"></i>Training Management
-        </a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/products" routerLinkActive="active">
-          <i class="bi bi-box-seam-fill me-2"></i>Product Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/coupons" routerLinkActive="active">
-          <i class="bi bi-ticket-perforated-fill me-2"></i>Coupon Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/carriers" routerLinkActive="active">
-          <i class="bi bi-building-fill me-2"></i>Carrier Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/carrier-appointments" routerLinkActive="active">
-          <i class="bi bi-award-fill me-2"></i>Carrier Appointments
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/commission-statements" routerLinkActive="active">
-          <i class="bi bi-receipt me-2"></i>Commission Statements
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/income-paid-approvals" routerLinkActive="active">
-          <i class="bi bi-check2-square me-2"></i>Income Paid Approvals
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/payments" routerLinkActive="active">
-          <i class="bi bi-cash-stack me-2"></i>Billing & Payments
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/onboarding-doc-types" routerLinkActive="active">
-          <i class="bi bi-folder-check me-2"></i>Onboarding Doc Types
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/onboarding" routerLinkActive="active">
-          <i class="bi bi-journal-check me-2"></i>Onboarding Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/document-hub" routerLinkActive="active">
-          <i class="bi bi-archive me-2"></i>RHP Vault
-        </a>
-      </li>
-      
-      <li class="nav-item">
-        <hr class="my-2">
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/aca-management" routerLinkActive="active">
-          <i class="bi bi-people-fill me-2"></i>ACA Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/vistaprint-config" routerLinkActive="active">
-          <i class="bi bi-card-heading me-2"></i>Printful Config
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/printful-orders" routerLinkActive="active">
-          <i class="bi bi-bag-check me-2"></i>Store Orders
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/promotion-levels" routerLinkActive="active">
-          <i class="bi bi-bar-chart-steps me-2"></i>Promotion Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/broadcasts" routerLinkActive="active">
-          <i class="bi bi-broadcast-pin me-2"></i>Broadcast Management
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/branding" routerLinkActive="active">
-          <i class="bi bi-palette me-2"></i>Branding
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/welcome-message" routerLinkActive="active">
-          <i class="bi bi-chat-heart me-2"></i>Welcome Message
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/config" routerLinkActive="active">
-          <i class="bi bi-gear-fill me-2"></i>System Configuration
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a class="nav-link" routerLink="/admin/monitoring" routerLinkActive="active">
-          <i class="bi bi-activity me-2"></i>System Monitoring
-        </a>
-      </li>
-
-      <li class="nav-item" *ngIf="ipipelineAdminAllowed">
-        <a class="nav-link" routerLink="/ipipeline-admin" routerLinkActive="active">
-          <i class="bi bi-shield-lock me-2"></i>iPipeline Administration
-        </a>
-      </li>
-    </div><!-- /admin section -->
-  </ul>
-  </div><!-- /sidebar-nav -->
-
-  <hr class="my-0">
-
-  <!-- User footer -->
-  <div class="sidebar-footer p-3">
-    <div class="d-flex align-items-center">
-      <i class="bi bi-person-circle fs-4 me-2"></i>
-      <div class="flex-grow-1 overflow-hidden">
-        <div class="fw-semibold text-truncate small">{{ currentUser?.name }}</div>
-        <div class="text-truncate" style="font-size:0.7rem;opacity:0.7">{{ currentUser?.email }}</div>
-      </div>
-      <div class="d-flex gap-2 align-items-center ms-2">
-        <a routerLink="/notifications" class="sidebar-icon-btn position-relative" title="Notifications">
-          <i class="bi bi-bell-fill"></i>
-          <span *ngIf="unreadCount > 0" class="notification-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
-        </a>
-        <button class="sidebar-icon-btn" (click)="logout()" title="Logout">
-          <i class="bi bi-box-arrow-right"></i>
+  <ng-template #groupList let-groups="groups">
+    <ng-container *ngFor="let g of groups; trackBy: trackById">
+      <section class="nav-group" *ngIf="visibleItems(g).length" [class.is-open]="isOpen(g) || collapsed">
+        <button type="button" class="nav-group-toggle" (click)="toggleGroup(g)"
+                [attr.aria-expanded]="isOpen(g)" [attr.aria-controls]="'nav-' + g.id">
+          <span class="nav-label">{{ g.label }}</span>
+          <i class="bi bi-chevron-down nav-label"></i>
         </button>
-      </div>
-    </div>
+        <hr class="nav-divider nav-rail-only">
+        <ul class="nav-items" [id]="'nav-' + g.id">
+          <li *ngFor="let item of visibleItems(g); trackBy: trackByRoute">
+            <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
+               [title]="item.label" (click)="layout.closeMobile()">
+              <i class="bi" [ngClass]="item.icon"></i>
+              <span class="nav-label">{{ item.label }}</span>
+              <span *ngIf="item.badge === 'broadcasts' && unreadBroadcasts > 0" class="nav-pill nav-label">{{ unreadBroadcasts > 99 ? '99+' : unreadBroadcasts }}</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </ng-container>
+  </ng-template>
+
+  <!-- Sign out -->
+  <div class="sidebar-footer">
+    <button type="button" class="signout-btn" (click)="logout()" title="Sign out" aria-label="Sign out">
+      <i class="bi bi-box-arrow-left"></i><span class="nav-label">Sign out</span>
+    </button>
   </div>
 
-</div><!-- /sidebar -->
+</aside><!-- /sidebar -->

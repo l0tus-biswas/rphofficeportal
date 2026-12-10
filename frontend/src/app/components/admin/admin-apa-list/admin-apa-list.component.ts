@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApaService } from '../../../services/apa.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 
 @Component({
   selector: 'app-admin-apa-list',
@@ -70,22 +71,13 @@ export class AdminApaListComponent implements OnInit {
   loadApplications(): void {
     this.loading = true;
     this.error = '';
-    
-    const params = {
-      status: this.statusFilter !== 'all' ? this.statusFilter : undefined,
-      search: this.searchQuery || undefined,
-      page: this.currentPage,
-      limit: 20
-    };
-    
-    this.apaService.getApplications(params).subscribe({
+    this.apaService.getApplications({ page: 1, limit: 500 } as any).subscribe({
       next: (response) => {
         this.loading = false;
-        this.applications = response.applications;
-        this.total = response.pagination.total;
-        this.currentPage = response.pagination.page;
-        this.totalPages = response.pagination.pages;
+        this.applications = response.applications || [];
+        this.total = response.pagination?.total ?? this.applications.length;
         this.statusCounts = response.statusCounts || {};
+        this.applyFilters();
       },
       error: (error) => {
         this.loading = false;
@@ -94,16 +86,44 @@ export class AdminApaListComponent implements OnInit {
     });
   }
 
-  applyFilters(): void {
-    this.currentPage = 1;
-    this.loadApplications();
+  /** Pipeline stages shown as KPI tiles; each maps to one or more statuses. */
+  stages: { key: string; label: string; hint: string; statuses: string[]; tone: string }[] = [
+    { key: 'review', label: 'Needs review', hint: 'Signed and paid, waiting on you', statuses: ['completed', 'pending_review'], tone: 'attention' },
+    { key: 'pending_signature', label: 'Pending signature', hint: 'Waiting on the applicant', statuses: ['pending_signature'], tone: '' },
+    { key: 'pending_payment', label: 'Pending payment', hint: 'Signed, not yet paid', statuses: ['pending_payment'], tone: '' },
+    { key: 'pending_resignature', label: 'Re-signature', hint: 'Sent back for changes', statuses: ['pending_resignature'], tone: '' },
+    { key: 'active', label: 'Active', hint: 'Approved agents', statuses: ['active'], tone: '' },
+    { key: 'rejected', label: 'Rejected', hint: 'Declined applications', statuses: ['rejected'], tone: '' }
+  ];
+  filteredApplications: any[] = [];
+  settingsOpen = false;
+
+  columns: DtColumn[] = [
+    { key: 'applicant', label: 'Applicant', locked: true, value: (a: any) => `${a.personalInfo?.legalFirstName || ''} ${a.personalInfo?.legalLastName || ''} ${a.personalInfo?.email || ''}`.trim() },
+    { key: 'recruiter', label: 'Recruiter', value: (a: any) => a.recruitingInfo?.recruiterFullName || '' },
+    { key: 'status', label: 'Status', value: (a: any) => this.getStatusLabel(a.status) },
+    { key: 'submittedAt', label: 'Submitted', type: 'date' }
+  ];
+
+  stageCount(stage: { statuses: string[] }): number {
+    return stage.statuses.reduce((n, s) => n + (this.statusCounts[s] || 0), 0);
   }
 
-  changePage(page: number): void {
-    if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
-      this.loadApplications();
-    }
+  toggleStage(key: string): void {
+    this.statusFilter = this.statusFilter === key ? 'all' : key;
+    this.applyFilters();
+  }
+
+  applyFilters(): void {
+    const stage = this.stages.find(s => s.key === this.statusFilter);
+    this.filteredApplications = stage
+      ? this.applications.filter(a => stage.statuses.includes(a.status))
+      : this.applications;
+  }
+
+  initials(app: any): string {
+    const p = app.personalInfo || {};
+    return ((p.legalFirstName || '?').charAt(0) + (p.legalLastName || '').charAt(0)).toUpperCase();
   }
 
   viewApplication(id: string): void {
@@ -112,15 +132,15 @@ export class AdminApaListComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     const classes: any = {
-      'pending_signature': 'bg-warning',
-      'pending_payment': 'bg-info',
-      'completed': 'bg-primary',
-      'pending_resignature': 'bg-warning',
-      'pending_review': 'bg-primary',
-      'active': 'bg-success',
-      'rejected': 'bg-danger'
+      'pending_signature': 'chip-warning',
+      'pending_payment': 'chip-info',
+      'completed': 'chip-info',
+      'pending_resignature': 'chip-warning',
+      'pending_review': 'chip-info',
+      'active': 'chip-success',
+      'rejected': 'chip-danger'
     };
-    return classes[status] || 'bg-secondary';
+    return classes[status] || '';
   }
 
   getStatusLabel(status: string): string {

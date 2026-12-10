@@ -20,6 +20,7 @@ export class LoginComponent implements OnInit {
   maintenanceMessage = 'RHP Office is temporarily under maintenance. Please check back shortly.';
   returnUrl = '/dashboard';
   branding: BrandingConfig = { appName: 'RHP Office', appLogo: null };
+  logoFailed = false;
 
   constructor(
     private formBuilder: FormBuilder,

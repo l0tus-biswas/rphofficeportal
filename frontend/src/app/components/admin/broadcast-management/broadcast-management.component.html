@@ -1,113 +1,75 @@
 <div class="container-fluid py-4">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h3 class="mb-1"><i class="bi bi-broadcast-pin me-2"></i>Broadcast Management</h3>
-      <p class="text-muted mb-0">Create, edit, and manage announcements sent to users.</p>
-    </div>
+  <app-page-header title="Broadcasts" icon="bi-broadcast-pin"
+    subtitle="Create, edit and manage announcements sent to users."
+    [crumbs]="[{label:'Admin'},{label:'Broadcasts'}]">
     <button class="btn btn-primary" (click)="openCreateModal()">
-      <i class="bi bi-plus-lg me-1"></i>New Broadcast
+      <i class="bi bi-plus-lg me-1"></i>New broadcast
     </button>
-  </div>
+  </app-page-header>
 
   <!-- Alerts -->
   <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
     {{ success }}
-    <button type="button" class="btn-close" (click)="success = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="success = ''"></button>
   </div>
   <div *ngIf="error && !showModal" class="alert alert-danger alert-dismissible fade show">
     {{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="error = ''"></button>
   </div>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary"></div>
+  <div class="kpi-row" *ngIf="!loading && broadcasts.length">
+    <div class="kpi kpi-navy"><div class="kpi-label">Broadcasts</div><div class="kpi-value">{{ total || broadcasts.length }}</div><div class="kpi-hint">announcements sent</div></div>
+    <div class="kpi kpi-success"><div class="kpi-label">Active</div><div class="kpi-value">{{ activeCount }}</div><div class="kpi-hint">visible to users now</div></div>
+    <div class="kpi kpi-info"><div class="kpi-label">Users reached</div><div class="kpi-value">{{ reached }}</div><div class="kpi-hint">in-app notifications</div></div>
+    <div class="kpi kpi-gold"><div class="kpi-label">Emails sent</div><div class="kpi-value">{{ emailTotal }}</div><div class="kpi-hint">on this page</div></div>
   </div>
 
-  <!-- Empty -->
-  <div *ngIf="!loading && broadcasts.length === 0" class="text-center py-5">
-    <i class="bi bi-broadcast text-muted" style="font-size: 3rem;"></i>
-    <p class="text-muted mt-3">No broadcasts yet. Click "New Broadcast" to create one.</p>
-  </div>
+  <app-data-table [columns]="columns" [data]="broadcasts" [loading]="loading" [selectable]="true" rowKey="_id" [pageSize]="100" [pageSizes]="[100]"
+      storageKey="admin-broadcasts" exportName="broadcasts" noun="broadcasts" searchPlaceholder="Search broadcasts"
+      emptyIcon="bi-broadcast" emptyTitle="No broadcasts yet" emptyMessage="Announcements you send appear here with delivery stats.">
+    <div dtEmpty><button class="btn btn-primary" (click)="openCreateModal()"><i class="bi bi-plus-lg me-1"></i>New broadcast</button></div>
 
-  <!-- Broadcast Table -->
-  <div *ngIf="!loading && broadcasts.length > 0" class="card shadow-sm">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Title</th>
-            <th>Target</th>
-            <th>Sent To</th>
-            <th>Emails</th>
-            <th>Status</th>
-            <th>Date</th>
-            <th class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let b of broadcasts">
-            <td>
-              <div class="fw-semibold">{{ b.title }}</div>
-              <small class="text-muted">{{ b.message | stripHtml:80 }}</small>
-            </td>
-            <td><span class="badge bg-secondary">{{ getRoleLabel(b.targetRoles) }}</span></td>
-            <td>
-              <span class="badge bg-info">{{ b.sentCount }}</span> users
-            </td>
-            <td>
-              <span class="badge bg-success">{{ b.emailsSent }}</span> sent
-            </td>
-            <td>
-              <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" role="switch"
-                       [checked]="b.isActive" (change)="toggleActive(b)"
-                       [id]="'toggle-' + b._id"
-                       style="cursor: pointer; width: 2.5em; height: 1.25em;">
-                <label class="form-check-label ms-1" [for]="'toggle-' + b._id"
-                       style="cursor: pointer; font-size: 0.8rem;"
-                       [ngClass]="b.isActive ? 'text-success' : 'text-warning'">
-                  {{ b.isActive ? 'Active' : 'Inactive' }}
-                </label>
-              </div>
-            </td>
-            <td>
-              <small>{{ b.createdAt | appDate:'short' }}</small>
-            </td>
-            <td class="text-end">
-              <div class="btn-group btn-group-sm">
-                <button class="btn btn-outline-secondary" (click)="openEditModal(b)" title="Edit">
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button class="btn btn-outline-info" (click)="resend(b)" title="Resend to new users">
-                  <i class="bi bi-arrow-repeat"></i>
-                </button>
-                <button class="btn btn-outline-danger" (click)="deleteBroadcast(b)" title="Delete">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <ng-template dtCell="title" let-b>
+      <div class="fw-semibold">{{ b.title }}</div>
+      <span class="cell-sub truncate" [title]="b.message | stripHtml:80">{{ b.message | stripHtml:80 }}</span>
+    </ng-template>
+    <ng-template dtCell="target" let-b><span class="chip">{{ getRoleLabel(b.targetRoles) }}</span></ng-template>
+    <ng-template dtCell="sentCount" let-b><span class="num">{{ b.sentCount }} <span class="text-muted">users</span></span></ng-template>
+    <ng-template dtCell="emailsSent" let-b><span class="num">{{ b.emailsSent }} <span class="text-muted">sent</span></span></ng-template>
+    <ng-template dtCell="status" let-b>
+      <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+        <input class="form-check-input m-0" type="checkbox" role="switch"
+               [checked]="b.isActive" (change)="toggleActive(b)"
+               [id]="'toggle-' + b._id" style="cursor: pointer;">
+        <label class="form-check-label small" [for]="'toggle-' + b._id" style="cursor: pointer;">{{ b.isActive ? 'Active' : 'Inactive' }}</label>
+      </div>
+    </ng-template>
+    <ng-template dtCell="createdAt" let-b><small class="text-nowrap">{{ b.createdAt | appDate:'short' }}</small></ng-template>
 
-    <!-- Pagination -->
-    <div *ngIf="totalPages > 1" class="card-footer d-flex justify-content-center">
-      <nav>
-        <ul class="pagination pagination-sm mb-0">
-          <li class="page-item" [class.disabled]="page <= 1">
-            <a class="page-link" (click)="prevPage()">Prev</a>
-          </li>
-          <li class="page-item disabled">
-            <span class="page-link">{{ page }} / {{ totalPages }}</span>
-          </li>
-          <li class="page-item" [class.disabled]="page >= totalPages">
-            <a class="page-link" (click)="nextPage()">Next</a>
-          </li>
-        </ul>
-      </nav>
-    </div>
+    <ng-template #dtActions let-b>
+      <div class="d-inline-flex gap-1">
+        <button class="btn btn-sm btn-outline-secondary" (click)="openEditModal(b)" title="Edit" aria-label="Edit broadcast"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" (click)="resend(b)" title="Resend to new users" aria-label="Resend to new users"><i class="bi bi-arrow-repeat"></i></button>
+        <button class="btn btn-sm btn-outline-danger" (click)="deleteBroadcast(b)" title="Delete" aria-label="Delete broadcast"><i class="bi bi-trash"></i></button>
+      </div>
+    </ng-template>
+
+    <ng-template #dtBulk let-rows let-clear="clear">
+      <button type="button" class="btn btn-outline-success btn-sm" (click)="bulkSetActive(rows, true, clear)"><i class="bi bi-toggle-on me-1"></i>Activate</button>
+      <button type="button" class="btn btn-outline-warning btn-sm" (click)="bulkSetActive(rows, false, clear)"><i class="bi bi-toggle-off me-1"></i>Deactivate</button>
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="bulkDelete(rows, clear)"><i class="bi bi-trash me-1"></i>Delete</button>
+    </ng-template>
+  </app-data-table>
+
+  <!-- Pagination -->
+  <div *ngIf="totalPages > 1" class="d-flex justify-content-center py-3">
+    <nav aria-label="Broadcast pages">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="page <= 1"><a class="page-link" (click)="prevPage()">Prev</a></li>
+        <li class="page-item disabled"><span class="page-link">{{ page }} / {{ totalPages }}</span></li>
+        <li class="page-item" [class.disabled]="page >= totalPages"><a class="page-link" (click)="nextPage()">Next</a></li>
+      </ul>
+    </nav>
   </div>
 
   <!-- Create / Edit Modal -->
@@ -115,12 +77,12 @@
        tabindex="-1" *ngIf="showModal">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content">
-        <div class="modal-header" [ngClass]="editMode ? 'bg-warning' : 'bg-primary text-white'">
+        <div class="modal-header">
           <h5 class="modal-title">
             <i class="bi me-2" [ngClass]="editMode ? 'bi-pencil' : 'bi-broadcast-pin'"></i>
             {{ editMode ? 'Edit Broadcast' : 'New Broadcast' }}
           </h5>
-          <button type="button" class="btn-close" [ngClass]="editMode ? '' : 'btn-close-white'" (click)="closeModal()"></button>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
         </div>
         <div class="modal-body">
           <div *ngIf="error" class="alert alert-danger py-2">{{ error }}</div>
@@ -163,7 +125,7 @@
 
           <div class="mb-3">
             <label class="form-label">
-              <i class="bi bi-image me-1 text-success"></i>Image / Thumbnail (optional)
+              <i class="bi bi-image me-1"></i>Image / Thumbnail (optional)
             </label>
             <div *ngIf="imagePreview" class="mb-2">
               <img [src]="imagePreview" class="img-thumbnail" style="max-height: 120px;" alt="Broadcast image preview">
@@ -186,8 +148,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
-          <button class="btn" [ngClass]="editMode ? 'btn-warning' : 'btn-primary'"
+          <button class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+          <button class="btn btn-primary"
                   [disabled]="saving || !formTitle.trim() || isFormMessageEmpty"
                   (click)="saveBroadcast()">
             <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>

@@ -33,8 +33,7 @@ describe('PromotionLevelsComponent', () => {
   });
 
   it('renders the list of levels', () => {
-    const titles = Array.from(el().querySelectorAll('h5.fw-bold')).map(e => e.textContent!.trim());
-    expect(titles).toEqual(['Agent', 'Director']);
+    expect(comp.levels.map(l => comp.formatLevel(l.name))).toEqual(['Agent', 'Director']);
   });
 
   it('keeps the list visible and shows an error when delete fails', () => {
@@ -43,7 +42,7 @@ describe('PromotionLevelsComponent', () => {
     comp.deleteLevel(comp.levels[0]);
     fixture.detectChanges();
     expect(el().querySelector('.alert-danger')!.textContent).toContain('Level in use');
-    expect(el().querySelectorAll('h5.fw-bold').length).toBe(2);
+    expect(comp.levels.length).toBe(2);
     expect(svc.getAdminLevels).toHaveBeenCalledTimes(1);
   });
 

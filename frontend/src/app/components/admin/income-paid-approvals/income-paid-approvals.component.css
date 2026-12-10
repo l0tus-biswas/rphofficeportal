@@ -1,0 +1,2 @@
+.ip-filters { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ip-filters .form-control { width: auto; }

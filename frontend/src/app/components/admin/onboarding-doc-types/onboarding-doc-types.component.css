@@ -1,2 +1,12 @@
-/* onboarding-doc-types admin styles */
-.cursor-pointer { cursor: pointer; }
+.odt-fh { background: #fff; border-bottom: 1px solid var(--border-color); padding: 1rem 1.25rem; }
+.odt-fh h5 { font-family: var(--font-display); font-weight: 400 !important; font-size: 1.3rem; color: var(--navy-900); }
+.odt-count { color: var(--gray-500); font-size: .85rem; }
+.odt-count strong { color: var(--navy-900); }
+.odt-yes { color: var(--success); font-size: 1.05rem; }
+.odt-no { color: var(--gray-400); }
+.odt-desc { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gray-500); font-size: .85rem; }
+.odt-inactive { opacity: .55; }
+.odt-name { display: flex; align-items: center; gap: .75rem; }
+.odt-num { flex: none; min-width: 1.75rem; height: 1.75rem; border-radius: 8px; background: var(--gray-100); color: var(--gray-600); font-size: .78rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.odt-hint { color: var(--gray-500); font-size: .85rem; margin-bottom: .75rem; }
+.odt-hint .bi { margin-right: .35rem; }

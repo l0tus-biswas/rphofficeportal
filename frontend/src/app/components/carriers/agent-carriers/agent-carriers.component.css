@@ -115,3 +115,39 @@
   margin-top: 0.5rem !important;
   margin-bottom: 0.5rem !important;
 }
+
+.carrier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+.carrier-card { transition: border-color .15s ease, box-shadow .15s ease; }
+.carrier-card:hover { border-color: var(--gray-300); box-shadow: var(--card-shadow); }
+@media (max-width: 767.98px) { .carrier-grid { grid-template-columns: 1fr; } }
+
+.carrier-card .carrier-name-heading { font-size: 1.1rem; font-weight: 600; color: var(--navy-900); }
+
+/* Summary + filters */
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.kpi { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.kpi:hover, .kpi.sel { border-color: var(--gold-500); box-shadow: var(--card-shadow); }
+.kpi.sel { background: var(--gold-50); }
+.kpi:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.kpi-accent { border-top: 3px solid var(--gold-500); }
+.kpi-label { font-size: .75rem; font-weight: 600; color: var(--gray-500); letter-spacing: .02em; }
+.kpi-value { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--navy-900); }
+.kpi-hint { font-size: .72rem; color: var(--gray-600); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1.25rem; }
+.search-box { flex: 1 1 260px; max-width: 420px; display: flex; flex-wrap: nowrap; }
+.search-box .form-control { flex: 1 1 auto; min-width: 0; width: 1%; }
+.carrier-card[data-status="Appointed"] { border-top: 3px solid var(--success); }
+.carrier-card[data-status="Pending"], .carrier-card[data-status="Requested"] { border-top: 3px solid var(--warning); }
+
+/* Details open as a right-hand drawer */
+.drawer-modal .modal-dialog { margin: 0 0 0 auto; max-width: min(580px, 100vw); height: 100%; }
+.drawer-modal .modal-content { height: 100%; border-radius: 0; border: 0; }
+.drawer-modal .modal-body { overflow-y: auto; }
+.drawer-modal.fade .modal-dialog { transform: none; }
+
+@media (max-width: 575.98px) {
+  .summary { gap: .5rem; }
+  .kpi { padding: .7rem .75rem; }
+  .kpi-value { font-size: 1.45rem; }
+  .kpi-hint { display: none; }
+}

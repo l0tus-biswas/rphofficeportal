@@ -8,7 +8,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-subscription-payment',
   templateUrl: './subscription-payment.component.html',
-  styleUrls: ['./subscription-payment.component.css']
+  styleUrls: ['../../apply/public-shell.css', './subscription-payment.component.css']
 })
 export class SubscriptionPaymentComponent implements OnInit, OnDestroy {
   stripe: Stripe | null = null;

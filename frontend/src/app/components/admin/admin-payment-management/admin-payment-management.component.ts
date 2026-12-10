@@ -1,11 +1,12 @@
 import { getAppTimezone } from '../../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
 import { PaymentService } from '../../../services/payment.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 
 @Component({
   selector: 'app-admin-payment-management',
   templateUrl: './admin-payment-management.component.html',
-  styleUrls: ['./admin-payment-management.component.css']
+  styleUrls: ['./admin-payment-management.component.css', '../admin-shared.css']
 })
 export class AdminPaymentManagementComponent implements OnInit {
   activeTab = 'payments';
@@ -38,6 +39,51 @@ export class AdminPaymentManagementComponent implements OnInit {
   subsLoading = false;
   error = '';
   successMsg = '';
+
+
+  paymentColumns: DtColumn[] = [
+    { key: 'createdAt', label: 'Date', type: 'date', width: '120px' },
+    { key: 'user', label: 'User', locked: true, value: (p: any) => (p.user?.name || 'Deleted User') + ' ' + (p.user?.email || ''), width: '220px' },
+    { key: 'type', label: 'Type', value: (p: any) => (p.type === 'setup_fee' || p.type === 'one-time') ? 'Setup fee' : (p.type || '') },
+    { key: 'description', label: 'Description', value: (p: any) => p.description || '' },
+    { key: 'status', label: 'Status' },
+    { key: 'amount', label: 'Amount', align: 'end', value: (p: any) => (p.amount || 0) / 100, type: 'currency' }
+  ];
+  subColumns: DtColumn[] = [
+    { key: 'user', label: 'User', locked: true, value: (s: any) => (s.user?.name || 'Deleted User') + ' ' + (s.user?.email || ''), width: '220px' },
+    { key: 'status', label: 'Status' },
+    { key: 'amount', label: 'Amount', align: 'end', value: (s: any) => (s.amount || 0) / 100, type: 'currency' },
+    { key: 'period', label: 'Period', value: (s: any) => s.currentPeriodEnd || '' },
+    { key: 'access', label: 'Access', value: (s: any) => s.user?.paymentAccessEnabled ? 'Enabled' : 'Disabled' }
+  ];
+
+  private statAmount(statuses: string[]): number {
+    return this.paymentStats.filter(s => statuses.includes(s._id)).reduce((a, s) => a + (s.totalAmount || 0), 0);
+  }
+  private statCount(stats: any[], statuses: string[]): number {
+    return stats.filter(s => statuses.includes(s._id)).reduce((a, s) => a + (s.count || 0), 0);
+  }
+  get collectedAmount(): number { return this.statAmount(['succeeded', 'completed']); }
+  get collectedCount(): number { return this.statCount(this.paymentStats, ['succeeded', 'completed']); }
+  get pendingAmount(): number { return this.statAmount(['pending']); }
+  get pendingCount(): number { return this.statCount(this.paymentStats, ['pending']); }
+  get failedAmount(): number { return this.statAmount(['failed']); }
+  get failedCount(): number { return this.statCount(this.paymentStats, ['failed']); }
+  get activeSubCount(): number { return this.statCount(this.subscriptionStats, ['active']); }
+  get pastDueCount(): number { return this.statCount(this.subscriptionStats, ['past_due', 'unpaid']); }
+  /** Estimated MRR = active subscriptions x current monthly price. */
+  get mrr(): number { return this.activeSubCount * (this.paymentSettings?.monthlyPrice || 0); }
+
+  filterByStatus(status: string): void {
+    this.activeTab = 'payments';
+    this.paymentFilters.status = this.paymentFilters.status === status ? '' : status;
+    this.applyPaymentFilters();
+  }
+
+  get hasPaymentFilters(): boolean {
+    const f = this.paymentFilters;
+    return !!(f.type || f.status || f.search);
+  }
 
   constructor(private paymentService: PaymentService) { }
 
@@ -254,18 +300,27 @@ export class AdminPaymentManagementComponent implements OnInit {
 
   getStatusBadge(status: string): string {
     const map: any = {
-      'succeeded': 'badge bg-success',
-      'completed': 'badge bg-success',
-      'pending': 'badge bg-warning text-dark',
-      'failed': 'badge bg-danger',
-      'refunded': 'badge bg-info',
-      'active': 'badge bg-success',
-      'past_due': 'badge bg-warning text-dark',
-      'canceled': 'badge bg-secondary',
-      'unpaid': 'badge bg-danger',
-      'incomplete': 'badge bg-warning text-dark'
+      'succeeded': 'chip chip-success',
+      'completed': 'chip chip-success',
+      'pending': 'chip chip-warning',
+      'failed': 'chip chip-danger',
+      'refunded': 'chip chip-info',
+      'active': 'chip chip-success',
+      'past_due': 'chip chip-warning',
+      'canceled': 'chip',
+      'unpaid': 'chip chip-danger',
+      'incomplete': 'chip chip-warning'
     };
-    return map[status] || 'badge bg-secondary';
+    return map[status] || 'chip';
+  }
+
+  statTone(status: string): string {
+    const map: any = {
+      succeeded: 'kpi-success', completed: 'kpi-success', active: 'kpi-success',
+      pending: 'kpi-gold', past_due: 'kpi-gold', incomplete: 'kpi-gold',
+      failed: 'kpi-danger', unpaid: 'kpi-danger', refunded: 'kpi-info'
+    };
+    return map[status] || '';
   }
 
   dismissAlert(): void {

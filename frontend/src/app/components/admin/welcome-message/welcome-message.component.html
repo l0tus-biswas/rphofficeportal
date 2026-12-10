@@ -1,50 +1,54 @@
-<div class="container-fluid mt-4">
-  <div class="row mb-4">
-    <div class="col-md-12">
-      <div class="d-flex justify-content-between align-items-center">
-        <h2><i class="bi bi-chat-heart"></i> Welcome Message</h2>
-        <span class="badge fs-6" [ngClass]="welcomeMsg.enabled ? 'bg-success' : 'bg-secondary'">
-          {{ welcomeMsg.enabled ? 'Active' : 'Inactive' }}
-        </span>
-      </div>
-      <p class="text-muted">Configure the welcome popup that new recruits see when they log in.</p>
-    </div>
-  </div>
+<div class="container-fluid py-4">
+  <app-page-header title="Welcome message" icon="bi-chat-heart"
+    subtitle="Configure the welcome popup new recruits see when they log in."
+    [crumbs]="[{label:'Admin'},{label:'Welcome message'}]">
+    <span class="chip" [ngClass]="welcomeMsg.enabled ? 'chip-success' : ''">{{ welcomeMsg.enabled ? 'Active' : 'Inactive' }}</span>
+  </app-page-header>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-success" role="status"></div>
-    <p class="mt-2 text-muted">Loading configuration...</p>
-  </div>
+  <app-skeleton *ngIf="loading" variant="text" [rows]="8"></app-skeleton>
 
   <div *ngIf="!loading">
     <!-- Alerts -->
     <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
       <i class="bi bi-check-circle-fill me-1"></i> {{ success }}
-      <button type="button" class="btn-close" (click)="success = ''"></button>
+      <button type="button" class="btn-close" aria-label="Dismiss" (click)="success = ''"></button>
     </div>
     <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
       <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
-      <button type="button" class="btn-close" (click)="error = ''"></button>
+      <button type="button" class="btn-close" aria-label="Dismiss" (click)="error = ''"></button>
     </div>
 
-    <div class="row">
-      <!-- Left Column: Settings -->
-      <div class="col-lg-8">
-        <div class="card border-success mb-4">
-          <div class="card-header bg-success-subtle">
-            <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Settings</h5>
+    <div class="cfg-layout">
+      <nav class="cfg-nav" aria-label="Sections">
+        <button type="button" class="cfg-nav-item" [class.active]="section === 'delivery'" (click)="section = 'delivery'">
+          <i class="bi bi-send"></i><span><span class="d-block fw-semibold">Delivery</span><span class="d-block cfg-hint">On/off and timing</span></span>
+        </button>
+        <button type="button" class="cfg-nav-item" [class.active]="section === 'content'" (click)="section = 'content'">
+          <i class="bi bi-card-text"></i><span><span class="d-block fw-semibold">Content</span><span class="d-block cfg-hint">Title, message, video</span></span>
+        </button>
+        <button type="button" class="cfg-nav-item" [class.active]="section === 'media'" (click)="section = 'media'">
+          <i class="bi bi-images"></i><span><span class="d-block fw-semibold">Media</span><span class="d-block cfg-hint">Image and PDF</span></span>
+        </button>
+        <button type="button" class="cfg-nav-item" [class.active]="section === 'reset'" (click)="section = 'reset'">
+          <i class="bi bi-arrow-counterclockwise"></i><span><span class="d-block fw-semibold">Reset &amp; rules</span><span class="d-block cfg-hint">Re-show to everyone</span></span>
+        </button>
+      </nav>
+
+      <div class="cfg-main">
+        <div class="row g-4">
+          <div class="col-12 col-xxl-7">
+            <div [hidden]="section !== 'delivery'">
+        <section class="form-section">
+          <div class="form-section-head">
+            <div><h5>Delivery</h5><p>Turn the popup on and choose when it shows.</p></div>
           </div>
-          <div class="card-body">
-            <!-- Enabled Toggle -->
+          <div class="form-section-body">
             <div class="d-flex align-items-center gap-3 mb-4">
-              <span class="fw-semibold fs-5">Enabled</span>
               <div class="form-check form-switch m-0">
-                <input class="form-check-input" type="checkbox" id="welcomeEnabled"
-                       [(ngModel)]="welcomeMsg.enabled" style="width: 3em; height: 1.5em;">
+                <input class="form-check-input" type="checkbox" id="welcomeEnabled" [(ngModel)]="welcomeMsg.enabled">
+                <label class="form-check-label fw-semibold" for="welcomeEnabled">Enabled</label>
               </div>
             </div>
-
             <!-- Display Mode -->
             <div class="mb-4">
               <label class="form-label fw-semibold">When should the popup appear?</label>
@@ -53,7 +57,7 @@
                 <option value="until_dismissed">Every login until dismissed</option>
                 <option value="date_range">During a specific date range</option>
               </select>
-              <div class="form-text">
+              <div class="form-hint">
                 <span *ngIf="welcomeMsg.displayMode === 'first_login'">
                   <i class="bi bi-info-circle me-1"></i>
                   Shows only to users who registered <strong>after</strong> this message was last saved. Once dismissed, it never reappears.
@@ -80,9 +84,15 @@
                 <input type="date" class="form-control" [(ngModel)]="welcomeMsg.endDate">
               </div>
             </div>
-
-            <hr>
-
+          </div>
+        </section>
+            </div>
+            <div [hidden]="section !== 'content'">
+        <section class="form-section">
+          <div class="form-section-head">
+            <div><h5>Content</h5><p>What the user reads and watches in the popup.</p></div>
+          </div>
+          <div class="form-section-body">
             <!-- Title -->
             <div class="mb-3">
               <label class="form-label fw-semibold">Title</label>
@@ -95,7 +105,7 @@
               <label class="form-label fw-semibold">Message</label>
               <textarea class="form-control" rows="4" [(ngModel)]="welcomeMsg.message"
                         placeholder="Write a welcome message for new agents..."></textarea>
-              <small class="form-text">Supports multiple lines. This is the main text the user sees.</small>
+              <small class="form-hint d-block">Supports multiple lines. This is the main text the user sees.</small>
             </div>
 
             <!-- Video URL -->
@@ -103,21 +113,21 @@
               <label class="form-label fw-semibold">Welcome Video URL <small class="text-muted">(optional)</small></label>
               <input type="url" class="form-control" [(ngModel)]="welcomeMsg.videoUrl"
                      placeholder="https://youtube.com/watch?v=...">
-              <small class="form-text">Paste any YouTube, Vimeo, or Loom link (normal or embed), or a direct video file link (.mp4). The video plays directly inside the welcome popup.</small>
+              <small class="form-hint d-block">Paste any YouTube, Vimeo, or Loom link (normal or embed), or a direct video file link (.mp4). The video plays directly inside the welcome popup.</small>
             </div>
           </div>
-        </div>
-
-        <!-- Media Uploads Card -->
-        <div class="card border-primary mb-4">
-          <div class="card-header bg-primary-subtle">
-            <h5 class="mb-0"><i class="bi bi-image me-2"></i>Media Attachments</h5>
+        </section>
+            </div>
+            <div [hidden]="section !== 'media'">
+        <section class="form-section">
+          <div class="form-section-head">
+            <div><h5>Media attachments</h5><p>Optional image or PDF shown with the message.</p></div>
           </div>
-          <div class="card-body">
+          <div class="form-section-body">
             <!-- Image Upload -->
             <div class="mb-4">
               <label class="form-label fw-semibold">Image / Flyer <small class="text-muted">(jpg, png, gif, webp — max 10MB)</small></label>
-              <div *ngIf="welcomeMsg.imageUrl" class="mb-2 p-3 bg-light rounded text-center">
+              <div *ngIf="welcomeMsg.imageUrl" class="mb-2 p-3 media-box rounded text-center">
                 <img [src]="welcomeMsg.imageUrl" alt="Welcome image" class="img-thumbnail" style="max-height: 200px;">
                 <div class="mt-2">
                   <button class="btn btn-sm btn-outline-danger" (click)="removeMedia('imageUrl')">
@@ -132,8 +142,8 @@
             <!-- PDF Upload -->
             <div class="mb-3">
               <label class="form-label fw-semibold">PDF Document <small class="text-muted">(max 10MB)</small></label>
-              <div *ngIf="welcomeMsg.pdfUrl" class="mb-2 p-3 bg-light rounded">
-                <a [href]="welcomeMsg.pdfUrl" target="_blank" class="btn btn-outline-primary">
+              <div *ngIf="welcomeMsg.pdfUrl" class="mb-2 p-3 media-box rounded">
+                <a [href]="welcomeMsg.pdfUrl" target="_blank" class="btn btn-outline-secondary">
                   <i class="bi bi-file-earmark-pdf me-1"></i>View Current PDF
                 </a>
                 <button class="btn btn-sm btn-outline-danger ms-2" (click)="removeMedia('pdfUrl')">
@@ -143,54 +153,63 @@
               <input type="file" class="form-control" accept="application/pdf"
                      (change)="uploadMedia($event, 'pdf')" [disabled]="uploading">
             </div>
-
-            <div *ngIf="uploading" class="text-primary">
+            <div *ngIf="uploading" class="form-hint">
               <span class="spinner-border spinner-border-sm me-1"></span> Uploading file...
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Right Column: Actions & Info -->
-      <div class="col-lg-4">
-        <!-- Save Card -->
-        <div class="card border-success mb-4">
-          <div class="card-body text-center">
-            <button class="btn btn-success btn-lg w-100 mb-3" (click)="saveConfig()" [disabled]="saving">
-              <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
-              <i *ngIf="!saving" class="bi bi-save me-1"></i>
-              Save Configuration
-            </button>
-            <small class="text-muted d-block">Saves all settings including title, message, mode, and media URLs.</small>
-          </div>
-        </div>
-
-        <!-- Reset Users Card -->
-        <div class="card border-warning mb-4">
-          <div class="card-header bg-warning-subtle">
-            <h6 class="mb-0"><i class="bi bi-arrow-counterclockwise me-2"></i>Reset Dismissals</h6>
-          </div>
-          <div class="card-body">
+        </section>
+            </div>
+            <div [hidden]="section !== 'reset'">
+        <section class="form-section">
+          <div class="form-section-head"><div><h5>Reset dismissals</h5></div></div>
+          <div class="form-section-body">
             <p class="small text-muted mb-3">Clear all users' dismissal status so they see the welcome message again on their next login.</p>
-            <button class="btn btn-outline-warning w-100" (click)="resetUsers()" [disabled]="resetting">
+            <button class="btn btn-outline-secondary w-100" (click)="resetUsers()" [disabled]="resetting">
               <span *ngIf="resetting" class="spinner-border spinner-border-sm me-1"></span>
               <i *ngIf="!resetting" class="bi bi-arrow-counterclockwise me-1"></i>
-              Reset All Users
+              Reset all users
             </button>
+          </div>
+        </section>
+        <section class="form-section">
+          <div class="form-section-head"><div><h5>How "new users" work</h5></div></div>
+          <div class="form-section-body small">
+            <ul class="mb-0 ps-3">
+              <li class="mb-2"><strong>First login only:</strong> Only users who registered <em>after</em> this message was last saved will see the popup. Existing users are not affected.</li>
+              <li class="mb-2"><strong>Until dismissed:</strong> ALL users who haven't clicked "Got it" will see the popup every login. Use "Reset all users" after changing content.</li>
+              <li><strong>Date range:</strong> Everyone sees it during the specified window (unless they dismiss it).</li>
+            </ul>
+          </div>
+        </section>
+            </div>
+          </div>
+
+          <div class="col-12 col-xxl-5" *ngIf="section !== 'reset'">
+            <section class="form-section">
+              <div class="form-section-head"><div><h5>Popup preview</h5><p>Roughly what a recruit will see.</p></div></div>
+              <div class="form-section-body">
+                <div class="wm-preview">
+                  <div class="wm-preview-title">{{ welcomeMsg.title || 'Welcome to RHP Office!' }}</div>
+                  <div class="wm-preview-body">{{ welcomeMsg.message || 'Your message appears here.' }}</div>
+                  <div class="wm-preview-media" *ngIf="welcomeMsg.videoUrl"><i class="bi bi-play-circle-fill me-1"></i>Video attached</div>
+                  <img *ngIf="welcomeMsg.imageUrl" [src]="welcomeMsg.imageUrl" alt="" class="wm-preview-img">
+                  <div class="wm-preview-media" *ngIf="welcomeMsg.pdfUrl"><i class="bi bi-file-earmark-pdf me-1"></i>PDF attached</div>
+                  <span class="btn btn-primary btn-sm wm-preview-btn" aria-hidden="true">Got it</span>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
 
-        <!-- How It Works Card -->
-        <div class="card mb-4">
-          <div class="card-header">
-            <h6 class="mb-0"><i class="bi bi-question-circle me-2"></i>How "New Users" Work</h6>
-          </div>
-          <div class="card-body small">
-            <ul class="mb-0">
-              <li class="mb-2"><strong>First login only:</strong> Only users who registered <em>after</em> this message was last saved will see the popup. Existing users are not affected.</li>
-              <li class="mb-2"><strong>Until dismissed:</strong> ALL users who haven't clicked "Got it" will see the popup every login. Use "Reset All Users" after changing content.</li>
-              <li><strong>Date range:</strong> Everyone sees it during the specified window (unless they dismiss it).</li>
-            </ul>
+        <div class="savebar" *ngIf="dirty" role="region" aria-label="Unsaved changes">
+          <span class="msg"><i class="bi bi-dot text-warning"></i>You have unsaved changes.</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" (click)="discard()" [disabled]="saving">Discard</button>
+            <button class="btn btn-primary" (click)="saveConfig()" [disabled]="saving">
+              <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+              <i *ngIf="!saving" class="bi bi-check2 me-1"></i>
+              Save configuration
+            </button>
           </div>
         </div>
       </div>

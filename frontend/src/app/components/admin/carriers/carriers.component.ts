@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { CarrierService, Carrier, CarrierDocument, isDocumentPreviewable, getDocumentMimeType, getDocumentIcon, normalizeRichText } from '../../../services/carrier.service';
 
 const MAX_DOCUMENT_SIZE_BYTES = 3 * 1024 * 1024;
@@ -7,7 +8,7 @@ const MAX_DOCUMENT_SIZE_BYTES = 3 * 1024 * 1024;
 @Component({
   selector: 'app-carriers',
   templateUrl: './carriers.component.html',
-  styleUrls: ['./carriers.component.css']
+  styleUrls: ['./carriers.component.css', '../admin-shared.css']
 })
 export class CarriersComponent implements OnInit {
   carriers: Carrier[] = [];
@@ -59,6 +60,17 @@ export class CarriersComponent implements OnInit {
     'Supplemental Insurance',
     'Annuities'
   ];
+
+  columns: DtColumn[] = [
+    { key: 'name', label: 'Carrier', locked: true },
+    { key: 'category', label: 'Category', value: (c: any) => (c.category || []).join(', ') },
+    { key: 'status', label: 'Status', value: (c: any) => c.isActive ? 'Active' : 'Inactive' },
+    { key: 'contracting', label: 'Contracting', value: (c: any) => c.contractingLink ? 'Link set' : 'No link' },
+    { key: 'documents', label: 'Docs', value: (c: any) => (c.documents || []).length },
+    { key: 'notes', label: 'Notes', value: (c: any) => this.toPlainText(c.notes) }
+  ];
+  get activeCarriers(): number { return this.carriers.filter(c => c.isActive).length; }
+  get missingLinks(): number { return this.carriers.filter(c => c.isActive && !c.contractingLink).length; }
 
   constructor(private carrierService: CarrierService) {}
 

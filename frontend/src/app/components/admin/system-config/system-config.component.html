@@ -1,32 +1,60 @@
 
-<div class="container-fluid mt-4">
-  <div class="row mb-4">
+<div class="container-fluid py-4">
+  <app-page-header title="System configuration" icon="bi-gear-fill"
+    subtitle="Platform access, outbound email, QuickBooks and environment-level settings."
+    [crumbs]="[{label:'Admin'},{label:'System configuration'}]">
+    <button class="btn btn-outline-secondary" (click)="syncFromEnv()" [disabled]="syncing">
+      <i class="bi bi-arrow-repeat" [class.spin]="syncing"></i>
+      {{ syncing ? 'Syncing...' : 'Sync from .env' }}
+    </button>
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <i class="bi bi-plus-lg me-1"></i> Add configuration
+    </button>
+  </app-page-header>
+
+  <div class="cfg-layout">
+    <nav class="cfg-nav" aria-label="Sections">
+      <button type="button" class="cfg-nav-item" [class.active]="section === 'access'" (click)="section = 'access'">
+        <i class="bi bi-shield-lock"></i>
+        <span class="flex-grow-1"><span class="d-block fw-semibold">Site access</span><span class="d-block cfg-hint">Maintenance switch</span></span>
+        <span class="chip" [ngClass]="siteAccessEnabled ? 'chip-success' : 'chip-danger'">{{ siteAccessEnabled ? 'ON' : 'OFF' }}</span>
+      </button>
+      <button type="button" class="cfg-nav-item" [class.active]="section === 'email'" (click)="section = 'email'">
+        <i class="bi bi-envelope"></i>
+        <span class="flex-grow-1"><span class="d-block fw-semibold">Email</span><span class="d-block cfg-hint">Sender identity</span></span>
+      </button>
+      <button type="button" class="cfg-nav-item" [class.active]="section === 'quickbooks'" (click)="section = 'quickbooks'">
+        <i class="bi bi-journal-check"></i>
+        <span class="flex-grow-1"><span class="d-block fw-semibold">QuickBooks</span><span class="d-block cfg-hint">Contractor sync</span></span>
+        <span class="chip" [ngClass]="qboStatus?.connected ? 'chip-success' : (qboStatus?.disconnected ? 'chip-danger' : '')">{{ qboStatus?.connected ? 'On' : (qboStatus?.disconnected ? 'Off' : '—') }}</span>
+      </button>
+    </nav>
+
+    <div class="cfg-main">
+  <!-- Alerts -->
+  <div class="row" *ngIf="error || success">
     <div class="col-md-12">
-      <div class="d-flex justify-content-between align-items-center">
-        <h2><i class="bi bi-gear-fill"></i> System Configuration</h2>
-        <div>
-          <button class="btn btn-outline-primary me-2" (click)="syncFromEnv()" [disabled]="syncing">
-            <i class="bi bi-arrow-repeat" [class.spin]="syncing"></i> 
-            {{ syncing ? 'Syncing...' : 'Sync from .env' }}
-          </button>
-          <button class="btn btn-primary" (click)="openAddModal()">
-            <i class="bi bi-plus-circle"></i> Add Configuration
-          </button>
-        </div>
+      <div class="alert alert-danger alert-dismissible fade show" role="alert" *ngIf="error">
+        <i class="bi bi-exclamation-circle-fill"></i> {{ error }}
+        <button type="button" class="btn-close" (click)="error = ''"></button>
+      </div>
+      <div class="alert alert-success alert-dismissible fade show" role="alert" *ngIf="success">
+        <i class="bi bi-check-circle-fill"></i> {{ success }}
+        <button type="button" class="btn-close" (click)="success = ''"></button>
       </div>
     </div>
   </div>
 
-  <div class="row mb-4">
+  <div class="row mb-4" [hidden]="section !== 'access'">
     <div class="col-md-12">
-      <div class="card border-warning">
-        <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
-          <h5 class="mb-0"><i class="bi bi-shield-exclamation me-2"></i>Emergency Site Access</h5>
-          <span class="badge" [ngClass]="siteAccessEnabled ? 'bg-success' : 'bg-danger'">
+      <div class="form-section">
+        <div class="form-section-head align-items-center">
+          <div><h5>Emergency site access</h5><p>Maintenance switch for the whole portal.</p></div>
+          <span class="chip" [ngClass]="siteAccessEnabled ? 'chip-success' : 'chip-danger'">
             {{ siteAccessEnabled ? 'ON' : 'OFF' }}
           </span>
         </div>
-        <div class="card-body">
+        <div class="form-section-body">
           <p class="text-muted mb-3">
             Toggle emergency maintenance mode. When OFF, non-admin users cannot log in or use the portal.
           </p>
@@ -60,32 +88,26 @@
               placeholder="RHP Office is temporarily under maintenance. Please check back shortly."></textarea>
           </div>
 
-          <button class="btn btn-outline-warning" (click)="saveSiteAccess()" [disabled]="siteAccessLoading || siteAccessSaving">
-            <i class="bi bi-save me-1"></i>Save Message
-          </button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Email Configuration -->
-  <div class="row mb-4">
+  <div class="row mb-4" [hidden]="section !== 'email'">
     <div class="col-md-12">
-      <div class="card border-primary">
-        <div class="card-header bg-primary-subtle d-flex justify-content-between align-items-center">
-          <h5 class="mb-0"><i class="bi bi-envelope-at me-2"></i>Email Configuration</h5>
-          <span class="badge bg-info">SYSTEM EMAIL</span>
+      <div class="form-section">
+        <div class="form-section-head align-items-center">
+          <div><h5>Email configuration</h5><p>Sender identity for system emails.</p></div>
+          <span class="chip chip-info">System email</span>
         </div>
-        <div class="card-body">
+        <div class="form-section-body">
           <p class="text-muted mb-3">
             Controls the sender identity for all outbound system emails (welcome, password reset,
             notifications, etc.). Changes apply immediately to newly sent emails.
           </p>
 
-          <div *ngIf="emailLoading" class="text-center py-3">
-            <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-            Loading email configuration...
-          </div>
+          <app-skeleton *ngIf="emailLoading" variant="text" [rows]="3"></app-skeleton>
 
           <div *ngIf="!emailLoading">
             <div class="row g-3 mb-3">
@@ -118,12 +140,6 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
-              <button class="btn btn-primary" (click)="saveEmailConfig()" [disabled]="emailSaving">
-                <span *ngIf="emailSaving" class="spinner-border spinner-border-sm me-1"></span>
-                <i *ngIf="!emailSaving" class="bi bi-save me-1"></i>
-                {{ emailSaving ? 'Saving...' : 'Save Email Settings' }}
-              </button>
-
               <div class="ms-md-auto d-flex gap-2 align-items-end">
                 <div>
                   <label class="form-label small mb-1">Send a test email to</label>
@@ -147,20 +163,17 @@
   </div>
 
   <!-- QuickBooks Integration -->
-  <div class="row mb-4">
+  <div class="row mb-4" [hidden]="section !== 'quickbooks'">
     <div class="col-md-12">
-      <div class="card border-info">
-        <div class="card-header bg-info-subtle d-flex justify-content-between align-items-center">
-          <h5 class="mb-0"><i class="bi bi-cloud-arrow-up me-2"></i>QuickBooks Online Integration</h5>
-          <span class="badge" [ngClass]="qboStatus?.connected ? 'bg-success' : (qboStatus?.disconnected ? 'bg-danger' : 'bg-secondary')">
+      <div class="form-section">
+        <div class="form-section-head align-items-center">
+          <div><h5>QuickBooks Online</h5><p>Sync licensed agents as 1099 contractors.</p></div>
+          <span class="chip" [ngClass]="qboStatus?.connected ? 'chip-success' : (qboStatus?.disconnected ? 'chip-danger' : '')">
             {{ qboStatus?.connected ? 'Connected' : (qboStatus?.disconnected ? 'Disconnected' : 'Not Connected') }}
           </span>
         </div>
-        <div class="card-body">
-          <div *ngIf="qboLoading" class="text-center py-3">
-            <div class="spinner-border spinner-border-sm text-info me-2" role="status"></div>
-            Checking connection...
-          </div>
+        <div class="form-section-body">
+          <app-skeleton *ngIf="qboLoading" variant="text" [rows]="3"></app-skeleton>
 
           <div *ngIf="!qboLoading">
             <!-- Not connected -->
@@ -179,7 +192,7 @@
                 then collects each contractor's W-9 and direct deposit info directly from them.
                 You'll be redirected to Intuit to authorize.
               </p>
-              <button class="btn btn-info text-white" (click)="connectQBO()" [disabled]="qboConnecting">
+              <button class="btn btn-primary" (click)="connectQBO()" [disabled]="qboConnecting">
                 <span *ngIf="qboConnecting" class="spinner-border spinner-border-sm me-2"></span>
                 <i *ngIf="!qboConnecting" class="bi bi-box-arrow-in-right me-1"></i>
                 Connect QuickBooks
@@ -190,22 +203,22 @@
             <div *ngIf="qboStatus?.connected">
               <div class="row mb-3">
                 <div class="col-md-4">
-                  <div class="bg-light rounded p-3">
+                  <div class="kv-box">
                     <div class="small text-muted">Company</div>
                     <div class="fw-semibold">{{ qboStatus.companyName || 'N/A' }}</div>
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <div class="bg-light rounded p-3">
+                  <div class="kv-box">
                     <div class="small text-muted">Realm ID</div>
                     <div class="fw-semibold font-monospace small">{{ qboStatus.realmId }}</div>
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <div class="bg-light rounded p-3">
+                  <div class="kv-box">
                     <div class="small text-muted">Token Status</div>
                     <div class="fw-semibold">
-                      <span class="badge" [ngClass]="qboStatus.tokenValid ? 'bg-success' : 'bg-warning text-dark'">
+                      <span class="chip" [ngClass]="qboStatus.tokenValid ? 'chip-success' : 'chip-warning'">
                         {{ qboStatus.tokenValid ? 'Valid' : 'Expired (will auto-refresh)' }}
                       </span>
                     </div>
@@ -232,11 +245,11 @@
               <!-- Sync status table -->
               <div *ngIf="qboSyncData">
                 <div class="d-flex gap-3 mb-2 flex-wrap">
-                  <span class="badge bg-success">{{ qboSyncData.syncedCount }} Synced</span>
-                  <span class="badge bg-warning text-dark">{{ qboSyncData.unsyncedCount }} Licensed &amp; Not Synced</span>
-                  <span class="badge bg-danger" *ngIf="qboSyncData.failedCount > 0">{{ qboSyncData.failedCount }} Failed</span>
-                  <span class="badge bg-light text-muted border">{{ qboSyncData.notLicensedCount }} Not Licensed Yet</span>
-                  <span class="badge bg-secondary">{{ qboSyncData.total }} Total</span>
+                  <span class="chip chip-success">{{ qboSyncData.syncedCount }} Synced</span>
+                  <span class="chip chip-warning">{{ qboSyncData.unsyncedCount }} Licensed &amp; Not Synced</span>
+                  <span class="chip chip-danger" *ngIf="qboSyncData.failedCount > 0">{{ qboSyncData.failedCount }} Failed</span>
+                  <span class="chip">{{ qboSyncData.notLicensedCount }} Not Licensed Yet</span>
+                  <span class="chip">{{ qboSyncData.total }} Total</span>
                 </div>
                 <p class="small text-muted mb-2">
                   <i class="bi bi-info-circle me-1"></i>
@@ -247,72 +260,38 @@
                   deposit details directly from them from that point on.
                 </p>
 
-                <div *ngIf="qboSyncData.unsynced?.length > 0" class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                  <table class="table table-sm table-bordered mb-0">
-                    <thead class="table-light">
-                      <tr>
-                        <th>Agent</th>
-                        <th>Email</th>
-                        <th>Last Error</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr *ngFor="let agent of qboSyncData.unsynced">
-                        <td>{{ agent.name }}</td>
-                        <td class="small">{{ agent.email }}</td>
-                        <td class="small">
-                          <span *ngIf="agent.qboSyncError" class="text-danger" [title]="agent.qboSyncErrorAt | appDate:'short'">
-                            <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ agent.qboSyncError }}
-                          </span>
-                        </td>
-                        <td>
-                          <button class="btn btn-outline-primary btn-sm py-0 px-2"
-                                  (click)="syncSingleContractor(agent._id, agent.name)"
-                                  [disabled]="syncingAgentId === agent._id">
-                            <span *ngIf="syncingAgentId === agent._id" class="spinner-border spinner-border-sm me-1"></span>
-                            {{ agent.qboSyncError ? 'Retry' : 'Sync' }}
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                <app-data-table *ngIf="qboSyncData.unsynced?.length > 0" [columns]="unsyncedColumns" [data]="qboSyncData.unsynced" rowKey="_id" [pageSize]="10"
+                    storageKey="qbo-unsynced" exportName="qbo-unsynced" noun="agents" searchPlaceholder="Search unsynced agents">
+                  <ng-template dtCell="name" let-agent><span class="fw-semibold">{{ agent.name }}</span></ng-template>
+                  <ng-template dtCell="qboSyncError" let-agent>
+                    <span *ngIf="agent.qboSyncError" class="text-danger small" [title]="agent.qboSyncErrorAt | appDate:'short'">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ agent.qboSyncError }}
+                    </span>
+                  </ng-template>
+                  <ng-template #dtActions let-agent>
+                    <button class="btn btn-outline-primary btn-sm" (click)="syncSingleContractor(agent._id, agent.name)" [disabled]="syncingAgentId === agent._id">
+                      <span *ngIf="syncingAgentId === agent._id" class="spinner-border spinner-border-sm me-1"></span>
+                      {{ agent.qboSyncError ? 'Retry' : 'Sync' }}
+                    </button>
+                  </ng-template>
+                </app-data-table>
 
                 <div *ngIf="qboSyncData.synced?.length > 0" class="mt-2">
                   <button class="btn btn-link btn-sm p-0" (click)="showSyncedList = !showSyncedList">
                     {{ showSyncedList ? 'Hide' : 'Show' }} synced agents ({{ qboSyncData.syncedCount }})
                   </button>
-                  <div *ngIf="showSyncedList" class="table-responsive mt-1" style="max-height: 200px; overflow-y: auto;">
-                    <table class="table table-sm table-bordered mb-0">
-                      <thead class="table-light">
-                        <tr>
-                          <th>Agent</th>
-                          <th>Email</th>
-                          <th>QBO ID</th>
-                          <th>Synced At</th>
-                          <th>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr *ngFor="let agent of qboSyncData.synced">
-                          <td>{{ agent.name }}</td>
-                          <td class="small">{{ agent.email }}</td>
-                          <td class="font-monospace small">{{ agent.qboVendorId }}</td>
-                          <td class="small">{{ agent.qboSyncedAt | appDate:'short' }}</td>
-                          <td>
-                            <button class="btn btn-outline-secondary btn-sm py-0 px-2"
-                                    (click)="resyncContractor(agent._id, agent.name)"
-                                    [disabled]="syncingAgentId === agent._id">
-                              <span *ngIf="syncingAgentId === agent._id" class="spinner-border spinner-border-sm me-1"></span>
-                              <i *ngIf="syncingAgentId !== agent._id" class="bi bi-arrow-clockwise"></i>
-                              Resync
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                  <app-data-table *ngIf="showSyncedList" [columns]="syncedColumns" [data]="qboSyncData.synced" rowKey="_id" [pageSize]="10"
+                      storageKey="qbo-synced" exportName="qbo-synced" noun="agents" searchPlaceholder="Search synced agents">
+                    <ng-template dtCell="name" let-agent><span class="fw-semibold">{{ agent.name }}</span></ng-template>
+                    <ng-template dtCell="qboVendorId" let-agent><span class="font-monospace small">{{ agent.qboVendorId }}</span></ng-template>
+                    <ng-template dtCell="qboSyncedAt" let-agent><span class="small">{{ agent.qboSyncedAt | appDate:'short' }}</span></ng-template>
+                    <ng-template #dtActions let-agent>
+                      <button class="btn btn-outline-secondary btn-sm" (click)="resyncContractor(agent._id, agent.name)" [disabled]="syncingAgentId === agent._id">
+                        <span *ngIf="syncingAgentId === agent._id" class="spinner-border spinner-border-sm me-1"></span>
+                        <i *ngIf="syncingAgentId !== agent._id" class="bi bi-arrow-clockwise me-1"></i>Resync
+                      </button>
+                    </ng-template>
+                  </app-data-table>
                 </div>
 
                 <!-- Not-yet-licensed agents (ineligible for sync) -->
@@ -320,20 +299,10 @@
                   <button class="btn btn-link btn-sm p-0 text-muted" (click)="showNotLicensedList = !showNotLicensedList">
                     {{ showNotLicensedList ? 'Hide' : 'Show' }} agents not yet licensed ({{ qboSyncData.notLicensedCount }})
                   </button>
-                  <div *ngIf="showNotLicensedList" class="table-responsive mt-1" style="max-height: 200px; overflow-y: auto;">
-                    <table class="table table-sm table-bordered mb-0">
-                      <thead class="table-light">
-                        <tr><th>Agent</th><th>Email</th><th>Status</th></tr>
-                      </thead>
-                      <tbody>
-                        <tr *ngFor="let agent of qboSyncData.notLicensed">
-                          <td>{{ agent.name }}</td>
-                          <td class="small">{{ agent.email }}</td>
-                          <td><span class="badge bg-light text-muted border">Not licensed</span></td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                  <app-data-table *ngIf="showNotLicensedList" [columns]="notLicensedColumns" [data]="qboSyncData.notLicensed" rowKey="_id" [pageSize]="10"
+                      storageKey="qbo-notlicensed" exportName="qbo-not-licensed" noun="agents" searchPlaceholder="Search agents">
+                    <ng-template dtCell="name" let-agent><span class="fw-semibold">{{ agent.name }}</span></ng-template>
+                  </app-data-table>
                 </div>
               </div>
 
@@ -354,122 +323,16 @@
     </div>
   </div>
 
-  <!-- Alerts -->
-  <div class="row" *ngIf="error || success">
-    <div class="col-md-12">
-      <div class="alert alert-danger alert-dismissible fade show" role="alert" *ngIf="error">
-        <i class="bi bi-exclamation-circle-fill"></i> {{ error }}
-        <button type="button" class="btn-close" (click)="error = ''"></button>
-      </div>
-      <div class="alert alert-success alert-dismissible fade show" role="alert" *ngIf="success">
-        <i class="bi bi-check-circle-fill"></i> {{ success }}
-        <button type="button" class="btn-close" (click)="success = ''"></button>
-      </div>
-    </div>
-  </div>
-
   <!-- Loading -->
-  <div class="row" *ngIf="loading">
-    <div class="col-md-12 text-center py-5">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-3">Loading configurations...</p>
-    </div>
-  </div>
+  <app-skeleton *ngIf="loading" variant="table" [rows]="5" [cols]="4"></app-skeleton>
 
-  <!-- Configurations by Category -->
-  <div class="row" *ngIf="!loading">
-    <div class="col-md-12" *ngFor="let category of categories">
-      <div class="card mb-4">
-        <div class="card-header">
-          <h5 class="mb-0">
-            <span class="badge" [ngClass]="getCategoryBadgeClass(category)">
-              {{ category.toUpperCase() }}
-            </span>
-            <small class="text-muted ms-2">({{ configs[category].length }} items)</small>
-          </h5>
-        </div>
-        <div class="card-body">
-          <div class="table-responsive">
-            <table class="table table-hover">
-              <thead>
-                <tr>
-                  <th style="width: 25%;">Key</th>
-                  <th style="width: 30%;">Value</th>
-                  <th style="width: 25%;">Description</th>
-                  <th style="width: 10%;">Updated</th>
-                  <th style="width: 10%;" class="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let config of configs[category]">
-                  <td>
-                    <code>{{ config.key }}</code>
-                    <span class="badge bg-danger ms-2" *ngIf="config.isSecret">
-                      <i class="bi bi-lock-fill"></i> Secret
-                    </span>
-                    <span class="badge bg-secondary ms-2" *ngIf="!config.isEditable">
-                      <i class="bi bi-ban"></i> Read-only
-                    </span>
-                  </td>
-                  <td>
-                    <div class="d-flex align-items-center">
-                      <code class="flex-grow-1">{{ getDisplayValue(config) }}</code>
-                      <button 
-                        class="btn btn-sm btn-outline-secondary ms-2"
-                        (click)="toggleSecretVisibility(config._id)"
-                        *ngIf="config.isSecret"
-                        [title]="isSecretVisible(config._id) ? 'Hide value' : 'Show value'">
-                        <i class="bi" [ngClass]="isSecretVisible(config._id) ? 'bi-eye-slash' : 'bi-eye'"></i>
-                      </button>
-                      <button 
-                        class="btn btn-sm btn-outline-secondary ms-2"
-                        (click)="copyToClipboard(config.actualValue)"
-                        title="Copy to clipboard">
-                        <i class="bi bi-clipboard"></i>
-                      </button>
-                    </div>
-                  </td>
-                  <td>
-                    <small class="text-muted">{{ config.description || 'No description' }}</small>
-                  </td>
-                  <td>
-                    <small>{{ config.updatedAt | appDate:'short' }}</small>
-                  </td>
-                  <td class="text-end">
-                    <button 
-                      class="btn btn-sm btn-primary me-1"
-                      (click)="openEditModal(config)"
-                      [disabled]="!config.isEditable"
-                      title="Edit">
-                      <i class="bi bi-pencil-fill"></i>
-                    </button>
-                    <button 
-                      class="btn btn-sm btn-danger"
-                      (click)="deleteConfig(config)"
-                      [disabled]="!config.isEditable"
-                      title="Delete">
-                      <i class="bi bi-trash-fill"></i>
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+    <div class="savebar" *ngIf="anyDirty" role="region" aria-label="Unsaved changes">
+      <span class="msg"><i class="bi bi-dot text-warning"></i>You have unsaved changes in this section.</span>
+      <button class="btn btn-primary px-4" (click)="saveSection()" [disabled]="siteAccessSaving || emailSaving">
+        <span *ngIf="siteAccessSaving || emailSaving" class="spinner-border spinner-border-sm me-2"></span>
+        <i *ngIf="!(siteAccessSaving || emailSaving)" class="bi bi-floppy-fill me-2"></i>Save changes
+      </button>
     </div>
-
-    <!-- Empty State -->
-    <div class="col-md-12" *ngIf="categories.length === 0">
-      <div class="card">
-        <div class="card-body text-center py-5">
-          <i class="bi bi-gear-fill" style="font-size: 3rem;" class="text-muted mb-3"></i>
-          <h4>No Configurations Found</h4>
-          <p class="text-muted">Click "Sync from .env" to import existing configurations or "Add Configuration" to create a new one.</p>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -482,7 +345,7 @@
         <h5 class="modal-title">
           <i class="bi bi-pencil-square"></i> Edit Configuration
         </h5>
-        <button type="button" class="btn-close" (click)="closeEditModal()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeEditModal()"></button>
       </div>
       <div class="modal-body" *ngIf="editingConfig">
         <div class="alert alert-danger" *ngIf="error">

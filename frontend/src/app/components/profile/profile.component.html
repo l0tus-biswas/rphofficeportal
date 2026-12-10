@@ -1,223 +1,220 @@
+<div class="container-fluid profile-page">
 
-<div class="container-fluid">
-  
-  <!-- Header -->
-  <div class="row mb-4">
-    <div class="col-12">
-      <div>
-        <h1 class="h3 mb-1"><i class="bi bi-person-circle"></i> {{ "My Profile" }}</h1>
-        <p class="text-muted mb-0">{{ "View and update your account information" }}</p>
+  <app-page-header title="My Profile" subtitle="Manage your identity, contact details, security and preferences." icon="bi-person-circle">
+    <button class="btn btn-primary" (click)="toggleEditMode()" *ngIf="!editMode && (section === 'profile' || section === 'preferences')">
+      <i class="bi bi-pencil-square me-2"></i>Edit profile
+    </button>
+  </app-page-header>
+
+  <!-- Identity banner -->
+  <section class="card id-banner" aria-label="Account summary">
+    <div class="card-body">
+      <span class="avatar avatar-lg" aria-hidden="true">{{ (currentUser?.name || '?').charAt(0) }}</span>
+      <div class="id-text">
+        <div class="id-name">{{ currentUser?.name }}</div>
+        <div class="id-email">{{ currentUser?.email }}</div>
+      </div>
+      <div class="id-chips">
+        <span class="chip chip-info text-capitalize">{{ currentUser?.role }}</span>
+        <span class="chip" [ngClass]="currentUser?.isActive ? 'chip-success' : 'chip-danger'">{{ currentUser?.isActive ? 'Active' : 'Inactive' }}</span>
+        <span class="id-meta">Member since {{ currentUser?.createdAt | appDate: 'mediumDate' }}</span>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="row">
-    <!-- Profile Information -->
-    <div class="col-lg-8">
-      <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h5 class="mb-0"><i class="bi bi-person-fill me-2"></i>{{ "Personal Information" }}</h5>
-          <button class="btn btn-sm btn-primary" (click)="toggleEditMode()" *ngIf="!editMode">
-            <i class="bi bi-pencil-square me-1"></i>{{ "Edit" }}
-          </button>
-        </div>
-            <div class="card-body">
-              <div *ngIf="profileSuccess" class="alert alert-success alert-dismissible fade show">
-                <i class="bi bi-check-circle-fill"></i> {{ profileSuccess }}
-                <button type="button" class="btn-close" (click)="profileSuccess = ''"></button>
-              </div>
+  <div class="settings-layout">
+    <nav class="section-nav" aria-label="Settings sections">
+      <button type="button" *ngFor="let t of sections" class="nav-item" [class.active]="section === t.key"
+        [attr.aria-current]="section === t.key ? 'page' : null" (click)="section = t.key">
+        <i class="bi" [ngClass]="t.icon"></i><span>{{ t.label }}</span>
+      </button>
+    </nav>
 
-              <div *ngIf="profileError" class="alert alert-danger alert-dismissible fade show">
-                <i class="bi bi-exclamation-circle-fill"></i> {{ profileError }}
-                <button type="button" class="btn-close" (click)="profileError = ''"></button>
-              </div>
+    <div class="settings-main">
 
-              <form [formGroup]="profileForm" (ngSubmit)="updateProfile()">
-                <div class="mb-3">
-                  <label class="form-label"><strong>{{ "Name" }}</strong></label>
-                  <input type="text" class="form-control" formControlName="name"
-                    [class.is-invalid]="pf['name'].invalid && pf['name'].touched">
-                  <div *ngIf="pf['name'].invalid && pf['name'].touched" class="invalid-feedback">
-                    {{ "Name" }} {{ "is required" }}
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label"><strong>{{ "Email" }}</strong></label>
-                  <input type="email" class="form-control" [value]="currentUser?.email" disabled>
-                  <small class="text-muted">{{ "Email" }} cannot be changed</small>
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label"><strong>{{ "Phone" }}</strong></label>
-                  <input type="tel" class="form-control" formControlName="phone"
-                    [class.is-invalid]="pf['phone'].invalid && pf['phone'].touched">
-                  <div *ngIf="pf['phone'].invalid && pf['phone'].touched" class="invalid-feedback">
-                    Valid {{ "Phone" }} required
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label"><strong>{{ "Address" }}</strong></label>
-                  <input type="text" class="form-control" formControlName="address">
-                </div>
-
-                <div class="row">
-                  <div class="col-md-6 mb-3">
-                    <label class="form-label"><strong>{{ "City" }}</strong></label>
-                    <input type="text" class="form-control" formControlName="city">
-                  </div>
-                  <div class="col-md-3 mb-3">
-                    <label class="form-label"><strong>{{ "State" }}</strong></label>
-                    <input type="text" class="form-control" formControlName="state">
-                  </div>
-                  <div class="col-md-3 mb-3">
-                    <label class="form-label"><strong>{{ "Zip Code" }}</strong></label>
-                    <input type="text" class="form-control" formControlName="zipCode">
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label"><strong>Timezone</strong></label>
-                  <select class="form-select" formControlName="timezone">
-                    <option *ngFor="let tz of timezoneOptions" [value]="tz.value">{{ tz.label }}</option>
-                  </select>
-                  <small class="text-muted">Select your preferred timezone for displaying dates and times</small>
-                </div>
-
-                <div class="text-end" *ngIf="editMode">
-                  <button type="button" class="btn btn-secondary me-2" (click)="toggleEditMode()">
-                    Cancel
-                  </button>
-                  <button type="submit" class="btn btn-primary" [disabled]="loading || profileForm.invalid">
-                    <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
-                    Save Changes
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          <!-- Change Password -->
-          <div class="card mb-4">
-            <div class="card-header">
-              <h5 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Change Password</h5>
-            </div>
-            <div class="card-body">
-              <div *ngIf="passwordSuccess" class="alert alert-success alert-dismissible fade show">
-                <i class="bi bi-check-circle-fill"></i> {{ passwordSuccess }}
-                <button type="button" class="btn-close" (click)="passwordSuccess = ''"></button>
-              </div>
-
-              <div *ngIf="passwordError" class="alert alert-danger alert-dismissible fade show">
-                <i class="bi bi-exclamation-circle-fill"></i> {{ passwordError }}
-                <button type="button" class="btn-close" (click)="passwordError = ''"></button>
-              </div>
-
-              <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
-                <div class="mb-3">
-                  <label class="form-label"><strong>Current Password</strong></label>
-                  <input type="password" class="form-control" formControlName="currentPassword"
-                    [class.is-invalid]="pwf['currentPassword'].invalid && pwf['currentPassword'].touched">
-                  <div *ngIf="pwf['currentPassword'].invalid && pwf['currentPassword'].touched" class="invalid-feedback">
-                    Current password is required
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label"><strong>New Password</strong></label>
-                  <input type="password" class="form-control" formControlName="newPassword"
-                    [class.is-invalid]="pwf['newPassword'].invalid && pwf['newPassword'].touched">
-                  <div *ngIf="pwf['newPassword'].invalid && pwf['newPassword'].touched" class="invalid-feedback">
-                    Password must be at least 6 characters
-                  </div>
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label"><strong>Confirm New Password</strong></label>
-                  <input type="password" class="form-control" formControlName="confirmPassword"
-                    [class.is-invalid]="(pwf['confirmPassword'].invalid || passwordForm.hasError('mismatch')) && pwf['confirmPassword'].touched">
-                  <div *ngIf="passwordForm.hasError('mismatch') && pwf['confirmPassword'].touched" class="invalid-feedback">
-                    Passwords do not match
-                  </div>
-                </div>
-
-                <button type="submit" class="btn btn-primary" [disabled]="loading || passwordForm.invalid">
-                  <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
-                  Change Password
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-
-        <!-- Account Info Sidebar -->
-        <div class="col-lg-4">
-          <div class="card mb-4">
-            <div class="card-header">
-              <h5 class="mb-0"><i class="bi bi-info-circle-fill me-2"></i>Account Information</h5>
-            </div>
-            <div class="card-body">
-              <div class="mb-3">
-                <label class="text-muted small">Role</label>
-                <div>
-                  <span class="badge" [ngClass]="{
-                    'bg-danger': currentUser?.role === 'admin',
-                    'bg-primary': currentUser?.role === 'agent',
-                    'bg-secondary': currentUser?.role === 'recruit'
-                  }">{{ currentUser?.role }}</span>
-                </div>
-              </div>
-
-              <div class="mb-3" *ngIf="currentUser?.referralCode">
-                <label class="text-muted small">Referral Code</label>
-                <div class="d-flex align-items-center">
-                  <code class="flex-grow-1">{{ currentUser?.referralCode }}</code>
-                  <button class="btn btn-sm btn-outline-secondary ms-2" 
-                    (click)="copyReferralCode()"
-                    title="Copy">
-                    <i class="bi bi-clipboard"></i>
-                  </button>
-                </div>
-              </div>
-
-              <div class="mb-3">
-                <label class="text-muted small">Member Since</label>
-                <div>{{ currentUser?.createdAt | appDate: 'mediumDate' }}</div>
-              </div>
-
-              <div class="mb-3">
-                <label class="text-muted small">Status</label>
-                <div>
-                  <span class="badge" [ngClass]="currentUser?.isActive ? 'bg-success' : 'bg-danger'">
-                    {{ currentUser?.isActive ? 'Active' : 'Inactive' }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="mb-0" *ngIf="currentUser?.lastLogin">
-                <label class="text-muted small">Last Login</label>
-                <div>{{ currentUser?.lastLogin | appDate: 'short' }}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card" *ngIf="currentUser?.referralCode">
-            <div class="card-header">
-              <h5 class="mb-0"><i class="bi bi-share-fill me-2"></i>Referral Link</h5>
-            </div>
-            <div class="card-body">
-              <small class="text-muted d-block mb-2">Share this link to recruit new members</small>
-              <div class="input-group">
-                <input type="text" class="form-control" 
-                  [value]="getReferralLink()"
-                  readonly>
-                <button class="btn btn-primary" (click)="copyReferralLink()">
-                  <i class="bi bi-clipboard"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div *ngIf="profileSuccess" class="alert alert-success alert-dismissible fade show" role="status">
+        <i class="bi bi-check-circle-fill me-2"></i>{{ profileSuccess }}
+        <button type="button" class="btn-close" aria-label="Dismiss" (click)="profileSuccess = ''"></button>
       </div>
+      <div *ngIf="profileError" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>{{ profileError }}
+        <button type="button" class="btn-close" aria-label="Dismiss" (click)="profileError = ''"></button>
+      </div>
+
+      <form [formGroup]="profileForm" (ngSubmit)="updateProfile()" novalidate>
+
+        <!-- Identity -->
+        <section class="card settings-card mb-4" aria-labelledby="sec-identity" [hidden]="section !== 'profile'">
+          <div class="card-body">
+            <div class="sec-head">
+              <span class="sec-icon"><i class="bi bi-person-badge"></i></span>
+              <div>
+                <h2 class="sec-title" id="sec-identity">Identity</h2>
+                <p class="sec-desc">How you appear across the portal.</p>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="pf-name">Full name</label>
+                <input id="pf-name" type="text" class="form-control" formControlName="name" autocomplete="name"
+                  [class.is-invalid]="pf['name'].invalid && pf['name'].touched">
+                <div *ngIf="pf['name'].invalid && pf['name'].touched" class="invalid-feedback">Name is required</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="pf-email">Email</label>
+                <input id="pf-email" type="email" class="form-control" [value]="currentUser?.email" disabled>
+                <div class="form-text"><i class="bi bi-lock-fill me-1"></i>Email cannot be changed.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Contact -->
+        <section class="card settings-card mb-4" aria-labelledby="sec-contact" [hidden]="section !== 'profile'">
+          <div class="card-body">
+            <div class="sec-head">
+              <span class="sec-icon"><i class="bi bi-geo-alt"></i></span>
+              <div>
+                <h2 class="sec-title" id="sec-contact">Contact</h2>
+                <p class="sec-desc">Phone and mailing address used for licensing and correspondence.</p>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="pf-phone">Phone</label>
+                <input id="pf-phone" type="tel" class="form-control" formControlName="phone" autocomplete="tel"
+                  [class.is-invalid]="pf['phone'].invalid && pf['phone'].touched">
+                <div *ngIf="pf['phone'].invalid && pf['phone'].touched" class="invalid-feedback">Please enter a valid phone number</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="pf-address">Street address</label>
+                <input id="pf-address" type="text" class="form-control" formControlName="address" autocomplete="street-address">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="pf-city">City</label>
+                <input id="pf-city" type="text" class="form-control" formControlName="city" autocomplete="address-level2">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="pf-state">State</label>
+                <input id="pf-state" type="text" class="form-control" formControlName="state" autocomplete="address-level1">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label" for="pf-zip">Zip code</label>
+                <input id="pf-zip" type="text" class="form-control" formControlName="zipCode" autocomplete="postal-code">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Preferences -->
+        <section class="card settings-card mb-4" aria-labelledby="sec-prefs" [hidden]="section !== 'preferences'">
+          <div class="card-body">
+            <div class="sec-head">
+              <span class="sec-icon"><i class="bi bi-sliders"></i></span>
+              <div>
+                <h2 class="sec-title" id="sec-prefs">Preferences</h2>
+                <p class="sec-desc">Customize how dates and times are displayed.</p>
+              </div>
+            </div>
+            <label class="form-label" for="pf-tz">Timezone</label>
+            <select id="pf-tz" class="form-select" formControlName="timezone">
+              <option *ngFor="let tz of timezoneOptions" [value]="tz.value">{{ tz.label }}</option>
+            </select>
+            <div class="form-text">Used for displaying dates and times throughout the portal.</div>
+          </div>
+        </section>
+
+        <!-- Sticky save bar -->
+        <div class="save-bar" *ngIf="editMode && (section === 'profile' || section === 'preferences')" role="region" aria-label="Unsaved changes">
+          <span class="save-hint"><i class="bi bi-pencil me-2"></i>You are editing your profile</span>
+          <div class="save-actions">
+            <button type="button" class="btn btn-outline-secondary" (click)="toggleEditMode()" [disabled]="loading">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="loading || profileForm.invalid">
+              <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+              Save changes
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Security -->
+      <section class="card settings-card mb-4" aria-labelledby="sec-security" *ngIf="section === 'security'">
+        <div class="card-body">
+          <div class="sec-head">
+            <span class="sec-icon"><i class="bi bi-shield-lock"></i></span>
+            <div>
+              <h2 class="sec-title" id="sec-security">Security</h2>
+              <p class="sec-desc">Change your password. Use at least 6 characters.</p>
+            </div>
+          </div>
+
+          <div *ngIf="passwordSuccess" class="alert alert-success alert-dismissible fade show" role="status">
+            <i class="bi bi-check-circle-fill me-2"></i>{{ passwordSuccess }}
+            <button type="button" class="btn-close" aria-label="Dismiss" (click)="passwordSuccess = ''"></button>
+          </div>
+          <div *ngIf="passwordError" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>{{ passwordError }}
+            <button type="button" class="btn-close" aria-label="Dismiss" (click)="passwordError = ''"></button>
+          </div>
+
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label" for="pw-current">Current password</label>
+                <input id="pw-current" type="password" class="form-control" formControlName="currentPassword" autocomplete="current-password"
+                  [class.is-invalid]="pwf['currentPassword'].invalid && pwf['currentPassword'].touched">
+                <div *ngIf="pwf['currentPassword'].invalid && pwf['currentPassword'].touched" class="invalid-feedback">Current password is required</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="pw-new">New password</label>
+                <input id="pw-new" type="password" class="form-control" formControlName="newPassword" autocomplete="new-password"
+                  [class.is-invalid]="pwf['newPassword'].invalid && pwf['newPassword'].touched">
+                <div *ngIf="pwf['newPassword'].invalid && pwf['newPassword'].touched" class="invalid-feedback">Password must be at least 6 characters</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="pw-confirm">Confirm new password</label>
+                <input id="pw-confirm" type="password" class="form-control" formControlName="confirmPassword" autocomplete="new-password"
+                  [class.is-invalid]="(pwf['confirmPassword'].invalid || passwordForm.hasError('mismatch')) && pwf['confirmPassword'].touched">
+                <div *ngIf="passwordForm.hasError('mismatch') && pwf['confirmPassword'].touched" class="invalid-feedback">Passwords do not match</div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" [disabled]="loading || passwordForm.invalid">
+                <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+                Update password
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Referral -->
+      <section class="card settings-card mb-4" aria-labelledby="sec-referral" *ngIf="section === 'referral'">
+        <div class="card-body">
+          <div class="sec-head">
+            <span class="sec-icon"><i class="bi bi-share"></i></span>
+            <div>
+              <h2 class="sec-title" id="sec-referral">Referral</h2>
+              <p class="sec-desc">Share your link to recruit new members.</p>
+            </div>
+          </div>
+          <ng-container *ngIf="currentUser?.referralCode; else noRef">
+            <label class="form-label">Referral code</label>
+            <div class="code-row mb-3">
+              <code>{{ currentUser?.referralCode }}</code>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copyReferralCode()" title="Copy referral code" aria-label="Copy referral code">
+                <i class="bi bi-clipboard"></i>
+              </button>
+            </div>
+            <label class="form-label" for="pf-reflink">Referral link</label>
+            <div class="input-group">
+              <input id="pf-reflink" type="text" class="form-control" [value]="getReferralLink()" readonly>
+              <button class="btn btn-primary" (click)="copyReferralLink()" aria-label="Copy referral link"><i class="bi bi-clipboard"></i></button>
+            </div>
+          </ng-container>
+          <ng-template #noRef><app-empty-state icon="bi-share" title="No referral code yet" message="A referral code will appear here once your account has one." [compact]="true"></app-empty-state></ng-template>
+        </div>
+      </section>
+    </div>
+  </div>
 </div>

@@ -8,6 +8,13 @@ import { QuillModule } from 'ngx-quill';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
+import { ResponsiveTableDirective } from './directives/responsive-table.directive';
+import { EmptyStateComponent } from './ui/empty-state.component';
+import { SkeletonComponent } from './ui/skeleton.component';
+import { PageHeaderComponent } from './ui/page-header.component';
+import { DataTableComponent } from './ui/data-table/data-table.component';
+import { DtCellDirective } from './ui/data-table/dt-cell.directive';
+import { FloatingDropdownDirective } from './directives/floating-dropdown.directive';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 import { PaymentInterceptor } from './interceptors/payment.interceptor';
 
@@ -93,6 +100,13 @@ import { StripHtmlPipe, RichTextPipe } from './pipes/rich-text.pipe';
 @NgModule({
   declarations: [
     AppComponent,
+    ResponsiveTableDirective,
+    EmptyStateComponent,
+    SkeletonComponent,
+    PageHeaderComponent,
+    DataTableComponent,
+    DtCellDirective,
+    FloatingDropdownDirective,
     LoginComponent,
     ApplyComponent,
     DashboardComponent,

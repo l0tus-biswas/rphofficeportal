@@ -1,0 +1,126 @@
+<div class="dt">
+  <!-- Toolbar -->
+  <div class="dt-toolbar">
+    <div class="dt-search" *ngIf="searchable">
+      <i class="bi bi-search"></i>
+      <input type="search" [(ngModel)]="query" (ngModelChange)="onQuery()" [placeholder]="searchPlaceholder" [attr.aria-label]="'Search ' + noun">
+    </div>
+    <ng-content select="[dtFilters]"></ng-content>
+
+    <div class="dt-tools" *ngIf="showToolbarTools">
+      <span class="dt-count" aria-live="polite"><strong>{{ total }}</strong> {{ total === 1 ? nounSingular : noun }}</span>
+
+      <div class="dt-cols-wrap">
+        <button type="button" class="dt-tool" (click)="colsOpen = !colsOpen" [attr.aria-expanded]="colsOpen" aria-haspopup="true" title="Show, hide and reorder columns">
+          <i class="bi bi-layout-three-columns"></i><span class="dt-tool-label">Columns</span><span class="dt-badge" *ngIf="hiddenCount">{{ hiddenCount }} hidden</span>
+        </button>
+        <div class="dt-pop" *ngIf="colsOpen" role="dialog" aria-label="Columns">
+          <div class="dt-pop-head"><strong>Columns</strong><button type="button" class="dt-link" (click)="resetCols()">Reset</button></div>
+          <div class="dt-pop-hint">Drag <i class="bi bi-grip-vertical"></i> to reorder, tick to show.</div>
+          <div class="dt-pop-list" cdkDropList (cdkDropListDropped)="dropCol($event)">
+            <div class="dt-col-item" *ngFor="let s of colState" cdkDrag [cdkDragDisabled]="colOf(s.key)?.locked" [class.locked]="colOf(s.key)?.locked">
+              <i class="bi bi-grip-vertical dt-grip" cdkDragHandle></i>
+              <label>
+                <input type="checkbox" [checked]="s.visible" [disabled]="colOf(s.key)?.locked" (change)="toggleCol(s)">
+                <span>{{ colOf(s.key)?.label }}</span>
+              </label>
+              <i class="bi bi-lock-fill dt-lock" *ngIf="colOf(s.key)?.locked" title="Always shown"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dt-seg" role="group" aria-label="Row density">
+        <button type="button" [class.active]="density === 'comfortable'" (click)="setDensity('comfortable')" title="Comfortable rows" aria-label="Comfortable rows"><i class="bi bi-list"></i></button>
+        <button type="button" [class.active]="density === 'compact'" (click)="setDensity('compact')" title="Compact rows" aria-label="Compact rows"><i class="bi bi-distribute-vertical"></i></button>
+      </div>
+
+      <button type="button" class="dt-tool" (click)="exportCsv()" [disabled]="!total" title="Export to CSV">
+        <i class="bi bi-download"></i><span class="dt-tool-label">Export</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Selection bar -->
+  <div class="dt-bulk" *ngIf="selectable && selection.size" role="region" aria-label="Selected rows">
+    <span><strong>{{ selection.size }}</strong> selected</span>
+    <button type="button" class="dt-link" *ngIf="selection.size < total" (click)="selectAllFiltered()">Select all {{ total }}</button>
+    <span class="dt-bulk-actions"><ng-container *ngIf="bulkTpl" [ngTemplateOutlet]="bulkTpl" [ngTemplateOutletContext]="{ $implicit: selectedRows, clear: clearSelection }"></ng-container></span>
+    <button type="button" class="dt-link" (click)="clearSelection()">Clear</button>
+  </div>
+
+  <!-- Loading -->
+  <app-skeleton *ngIf="loading" variant="table" [rows]="6" [cols]="visibleCols.length || 5"></app-skeleton>
+
+  <!-- Empty -->
+  <ng-container *ngIf="!loading && total === 0">
+    <app-empty-state *ngIf="query; else noData" icon="bi-search" title="No matches" [message]="'Nothing matches “' + query + '”. Try a different search.'">
+      <button type="button" class="btn btn-outline-secondary" (click)="query = ''; onQuery()">Clear search</button>
+    </app-empty-state>
+    <ng-template #noData>
+      <app-empty-state [icon]="emptyIcon" [title]="emptyTitle" [message]="emptyMessage"><ng-content select="[dtEmpty]"></ng-content></app-empty-state>
+    </ng-template>
+  </ng-container>
+
+  <!-- Table -->
+  <div class="dt-scroll table-responsive" *ngIf="!loading && total > 0">
+    <table class="table dt-table" [class.dt-compact]="density === 'compact'">
+      <thead>
+        <tr>
+          <th class="dt-handle-col" *ngIf="reorderRows"></th>
+          <th class="dt-check-col" *ngIf="selectable">
+            <input type="checkbox" [checked]="allOnPageSelected" [indeterminate]="someOnPageSelected" (change)="togglePage()" aria-label="Select all rows on this page">
+          </th>
+          <th *ngFor="let c of visibleCols" [ngClass]="alignClass(c)" [style.min-width]="c.width" [attr.aria-sort]="ariaSort(c)"
+              [class.dt-sortable]="c.sortable !== false" [class.dt-sorted]="sortKey === c.key">
+            <button type="button" class="dt-th-btn" *ngIf="c.sortable !== false; else plainTh" (click)="sortBy(c)">
+              {{ c.label }}
+              <i class="bi" [ngClass]="sortKey === c.key ? (sortDir === 'asc' ? 'bi-arrow-up' : 'bi-arrow-down') : 'bi-arrow-down-up'"></i>
+            </button>
+            <ng-template #plainTh>{{ c.label }}</ng-template>
+          </th>
+          <th class="dt-actions-col" *ngIf="actionsTpl"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody cdkDropList [cdkDropListDisabled]="!canReorder" (cdkDropListDropped)="dropRow($event)">
+        <tr *ngFor="let row of pageRows; trackBy: trackRow" cdkDrag [cdkDragDisabled]="!canReorder"
+            [class.dt-selected]="selection.has(row[rowKey])" [class.dt-clickable]="clickableRows" (click)="rowClicked(row)">
+          <td class="dt-handle-col" *ngIf="reorderRows"><i class="bi bi-grip-vertical dt-grip" cdkDragHandle [class.disabled]="!canReorder" [title]="canReorder ? 'Drag to reorder' : 'Clear search and sorting to reorder'"></i></td>
+          <td class="dt-check-col" *ngIf="selectable" (click)="$event.stopPropagation()">
+            <input type="checkbox" [checked]="selection.has(row[rowKey])" (change)="toggleRow(row)" aria-label="Select row">
+          </td>
+          <td *ngFor="let c of visibleCols" [ngClass]="alignClass(c)">
+            <ng-container *ngIf="cellTpl(c.key) as tpl; else plain">
+              <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: row, value: raw(c, row), col: c }"></ng-container>
+            </ng-container>
+            <ng-template #plain>
+              <span *ngIf="c.type === 'chip' && text(c, row); else textOnly" class="chip">{{ text(c, row) }}</span>
+              <ng-template #textOnly><span [class.dt-empty]="!text(c, row)">{{ text(c, row) || '—' }}</span></ng-template>
+            </ng-template>
+          </td>
+          <td class="dt-actions-col" *ngIf="actionsTpl" (click)="$event.stopPropagation()">
+            <ng-container [ngTemplateOutlet]="actionsTpl" [ngTemplateOutletContext]="{ $implicit: row }"></ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="dt-footer" *ngIf="!loading && total > 0">
+    <div class="dt-range">Showing {{ rangeStart }}–{{ rangeEnd }} of {{ total }}</div>
+    <label class="dt-size">Rows
+      <select [ngModel]="pageSize" (ngModelChange)="setPageSize($event)" aria-label="Rows per page">
+        <option *ngFor="let n of pageSizes" [ngValue]="n">{{ n }}</option>
+      </select>
+    </label>
+    <nav class="dt-pager" aria-label="Pagination" *ngIf="lastPage > 0">
+      <button type="button" (click)="go(page - 1)" [disabled]="page === 0" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+      <ng-container *ngFor="let p of pages">
+        <span class="dt-gap" *ngIf="p === '…'">…</span>
+        <button type="button" *ngIf="p !== '…'" [class.active]="p === page" (click)="go(p)" [attr.aria-current]="p === page ? 'page' : null">{{ +p + 1 }}</button>
+      </ng-container>
+      <button type="button" (click)="go(page + 1)" [disabled]="page === lastPage" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+    </nav>
+  </div>
+</div>

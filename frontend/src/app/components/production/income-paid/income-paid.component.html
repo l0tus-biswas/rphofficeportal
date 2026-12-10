@@ -1,129 +1,75 @@
 <div class="production-page">
   <div class="container-fluid py-4">
 
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-        <a routerLink="/production" class="text-decoration-none small d-inline-block mb-1">
-          <i class="bi bi-arrow-left me-1"></i>Back to Production
-        </a>
-        <h2 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Income Paid</h2>
-      </div>
-    </div>
+    <app-page-header title="Income Paid" icon="bi-cash-stack"
+      subtitle="Log carrier payments against your policies so they count toward promotion income requirements."
+      [crumbs]="[{label:'Production', link:'/production'}, {label:'Income Paid'}]">
+      <a routerLink="/production" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Production</a>
+      <button type="button" class="btn btn-primary" (click)="tab = 'log'"><i class="bi bi-plus-lg me-1"></i>Log a payment</button>
+    </app-page-header>
 
-    <!-- Alerts -->
     <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
       <i class="bi bi-check-circle-fill me-2"></i>{{ success }}
-      <button type="button" class="btn-close" (click)="success = ''"></button>
+      <button type="button" class="btn-close" (click)="success = ''" aria-label="Close"></button>
     </div>
-    <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
+    <div *ngIf="error && !selectedSubmission" class="alert alert-danger alert-dismissible fade show">
       <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-      <button type="button" class="btn-close" (click)="error = ''"></button>
+      <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
     </div>
 
-    <!-- Step 1: pick the policy this payment was for -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white">
-        <i class="bi bi-clipboard-data me-2"></i>Your Production — select the policy this payment was for
-      </div>
-      <div class="card-body">
-        <input type="text" class="form-control mb-3" placeholder="Search by client, product, or carrier..."
-               [(ngModel)]="submissionSearchTerm">
-
-        <div *ngIf="submissionsLoading" class="text-center py-3">
-          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-        </div>
-
-        <div class="table-responsive" *ngIf="!submissionsLoading">
-          <table class="table table-sm table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Date</th>
-                <th>Client</th>
-                <th>Product</th>
-                <th>Carrier</th>
-                <th class="text-end">Premium</th>
-                <th>Status</th>
-                <th *ngFor="let cf of customFieldDefs">{{ cf.label }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let sub of filteredSubmissions" [class.table-primary]="selectedSubmission?._id === sub._id">
-                <td>{{ formatDate(sub.submissionDate) }}</td>
-                <td>{{ sub.clientName }}</td>
-                <td>{{ sub.productSold }}</td>
-                <td>{{ sub.carrier?.name || '—' }}</td>
-                <td class="text-end">{{ formatCurrency(sub.premiumAmount) }}</td>
-                <td><span class="badge bg-secondary">{{ sub.status }}</span></td>
-                <td *ngFor="let cf of customFieldDefs">{{ getCustomFieldValue(sub, cf.key) }}</td>
-                <td>
-                  <button type="button" class="btn btn-sm btn-primary" (click)="selectSubmission(sub)">
-                    Add Income
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div *ngIf="filteredSubmissions.length === 0" class="text-muted small text-center py-3">
-            No production submissions found. Log a submission on the Production tab first.
-          </div>
-        </div>
-      </div>
+    <div class="kpi-row mb-4">
+      <div class="kpi kpi-accent"><span class="kpi-label">Approved income</span><span class="kpi-value">{{ formatCurrency(totalFor('approved')) }}</span><span class="kpi-hint">counts toward promotion</span></div>
+      <div class="kpi"><span class="kpi-label">Awaiting approval</span><span class="kpi-value">{{ formatCurrency(totalFor('pending')) }}</span><span class="kpi-hint">{{ countFor('pending') }} entr{{ countFor('pending') === 1 ? 'y' : 'ies' }}</span></div>
+      <div class="kpi"><span class="kpi-label">Entries logged</span><span class="kpi-value">{{ myIncomePaid.length }}</span><span class="kpi-hint">all time</span></div>
     </div>
 
-    <!-- My submitted income entries -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white">
-        <i class="bi bi-list-check me-2"></i>My Income Paid Submissions
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" [class.active]="tab === 'entries'" [attr.aria-selected]="tab === 'entries'" (click)="tab = 'entries'">My entries</button>
+      <button type="button" role="tab" class="tab" [class.active]="tab === 'log'" [attr.aria-selected]="tab === 'log'" (click)="tab = 'log'">Log a payment</button>
+    </div>
+
+    <!-- My entries -->
+    <div class="card" *ngIf="tab === 'entries'">
+      <app-data-table [columns]="entryColumns" [data]="myIncomePaid" [loading]="incomePaidLoading" rowKey="_id" storageKey="income-paid-entries"
+        exportName="income-paid" noun="entries" searchPlaceholder="Search entries…" emptyIcon="bi-cash-stack"
+        emptyTitle="No income entries yet" emptyMessage="Pick a policy on the Log a payment tab to record your first carrier payment.">
+        <ng-template dtCell="policy" let-row>
+          <ng-container *ngIf="getEntrySubmission(row) as sub; else noSub">
+            <span class="fw-semibold">{{ sub.clientName }}</span> <span class="text-muted small">&mdash; {{ sub.productSold }}</span>
+          </ng-container>
+          <ng-template #noSub>—</ng-template>
+        </ng-template>
+        <ng-template dtCell="status" let-row>
+          <span class="chip" [ngClass]="row.status === 'approved' ? 'chip-success' : row.status === 'pending' ? 'chip-warning' : row.status === 'rejected' ? 'chip-danger' : ''">{{ row.status | titlecase }}</span>
+        </ng-template>
+        <ng-template #dtActions let-row>
+          <button *ngIf="row.status === 'pending'" class="btn btn-sm btn-outline-danger" type="button" (click)="deleteIncomePaidEntry(row)" title="Delete" aria-label="Delete income entry"><i class="bi bi-trash"></i></button>
+        </ng-template>
+      </app-data-table>
+    </div>
+
+    <!-- Step: pick the policy -->
+    <div class="card" *ngIf="tab === 'log'">
+      <div class="card-body pb-0">
+        <h2 class="h5 mb-1">Which policy was this payment for?</h2>
+        <p class="text-muted small mb-0">Pick the policy, then enter the amount and the date the carrier paid it. Each installment is its own entry.</p>
       </div>
-      <div class="card-body">
-        <div *ngIf="incomePaidLoading" class="text-center py-3">
-          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-        </div>
-        <table *ngIf="!incomePaidLoading && myIncomePaid.length > 0" class="table table-sm table-hover">
-          <thead class="table-light">
-            <tr>
-              <th>Client / Policy</th>
-              <th>Date Paid by Carrier</th>
-              <th class="text-end">Amount</th>
-              <th>Notes</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let e of myIncomePaid">
-              <td>
-                <ng-container *ngIf="getEntrySubmission(e) as sub; else noSub">
-                  {{ sub.clientName }} <span class="text-muted small">— {{ sub.productSold }}</span>
-                </ng-container>
-                <ng-template #noSub>—</ng-template>
-              </td>
-              <td>{{ formatDatePaid(e.datePaidByCarrier) }}</td>
-              <td class="text-end">{{ formatCurrency(e.amount) }}</td>
-              <td class="small text-muted">{{ e.notes || '—' }}</td>
-              <td><span class="badge" [ngClass]="getIncomeStatusBadgeClass(e.status)">{{ e.status }}</span></td>
-              <td>
-                <button *ngIf="e.status === 'pending'" class="btn btn-sm btn-outline-danger" (click)="deleteIncomePaidEntry(e)" title="Delete">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div *ngIf="!incomePaidLoading && myIncomePaid.length === 0" class="text-muted small py-2">
-          No Income Paid entries submitted yet.
-        </div>
-      </div>
+      <app-data-table [columns]="policyColumns" [data]="mySubmissions" [loading]="submissionsLoading" rowKey="_id" storageKey="income-paid-policies"
+        exportName="policies" noun="policies" [showToolbarTools]="false" searchPlaceholder="Search client, product or carrier…" emptyIcon="bi-clipboard-data"
+        emptyTitle="No submissions to pay against" emptyMessage="Log a submission on the Production page first, then come back to record its income.">
+        <ng-template dtCell="client" let-row><span class="fw-semibold">{{ row.clientName }}</span></ng-template>
+        <ng-template dtCell="status" let-row><span class="chip" [ngClass]="row.status === 'In Force' ? 'chip-success' : row.status === 'Pending' ? 'chip-warning' : ''">{{ row.status }}</span></ng-template>
+        <ng-template #dtActions let-row>
+          <button type="button" class="btn btn-sm btn-primary" (click)="selectSubmission(row)"><i class="bi bi-plus-lg me-1"></i>Add income</button>
+        </ng-template>
+      </app-data-table>
     </div>
 
     <!-- Admin approval queue lives on its own page: /admin/income-paid-approvals -->
-    <div class="alert alert-info" *ngIf="isAdmin">
-      <i class="bi bi-info-circle me-2"></i>
-      Reviewing submitted entries? Use the
+    <p class="small text-muted mt-4 mb-0" *ngIf="isAdmin">
+      <i class="bi bi-info-circle me-1"></i>Reviewing submitted entries? Use the
       <a routerLink="/admin/income-paid-approvals">Income Paid Approvals</a> page.
-    </div>
+    </p>
   </div>
 </div>
 
@@ -138,6 +84,7 @@
         <button type="button" class="btn-close" (click)="clearSelectedSubmission()"></button>
       </div>
       <div class="modal-body">
+        <div *ngIf="error" class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}</div>
         <p class="mb-3">
           <strong>{{ selectedSubmission.clientName }}</strong> — {{ selectedSubmission.productSold }}
           <span *ngIf="selectedSubmission.carrier?.name">({{ selectedSubmission.carrier?.name }})</span>

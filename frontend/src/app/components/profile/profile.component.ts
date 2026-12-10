@@ -20,6 +20,13 @@ export class ProfileComponent implements OnInit {
   passwordSuccess = '';
   passwordError = '';
   editMode = false;
+  section: 'profile' | 'preferences' | 'security' | 'referral' = 'profile';
+  sections: { key: 'profile' | 'preferences' | 'security' | 'referral'; label: string; icon: string }[] = [
+    { key: 'profile', label: 'Profile', icon: 'bi-person-badge' },
+    { key: 'preferences', label: 'Preferences', icon: 'bi-sliders' },
+    { key: 'security', label: 'Security', icon: 'bi-shield-lock' },
+    { key: 'referral', label: 'Referral', icon: 'bi-share' }
+  ];
 
   timezoneOptions = [
     { value: '', label: 'Use system default' },
@@ -59,14 +66,12 @@ export class ProfileComponent implements OnInit {
     this.agentService.getProfile().subscribe({
       next: (response: any) => {
         this.currentUser = response.user;
-        console.log('Profile data loaded:', this.currentUser);
         // Update localStorage with fresh data
         localStorage.setItem('user', JSON.stringify(this.currentUser));
         this.updateFormValues();
         this.loading = false;
       },
       error: (error: any) => {
-        console.error('Failed to load profile', error);
         this.loading = false;
       }
     });
@@ -94,14 +99,6 @@ export class ProfileComponent implements OnInit {
 
   updateFormValues(): void {
     if (this.currentUser && this.profileForm) {
-      console.log('Updating form with values:', {
-        name: this.currentUser.name,
-        phone: this.currentUser.phone,
-        address: this.currentUser.address,
-        city: this.currentUser.city,
-        state: this.currentUser.state,
-        zipCode: this.currentUser.zipCode
-      });
       
       this.profileForm.patchValue({
         name: this.currentUser.name || '',
@@ -163,27 +160,22 @@ export class ProfileComponent implements OnInit {
 
   changePassword(): void {
     if (this.passwordForm.invalid) {
-      console.log('Password form is invalid:', this.passwordForm.errors);
       return;
     }
 
     this.loading = true;
     this.passwordError = '';
     this.passwordSuccess = '';
-
-    console.log('Sending change password request...');
     this.agentService.changePassword(
       this.passwordForm.value.currentPassword,
       this.passwordForm.value.newPassword
     ).subscribe({
       next: (response: any) => {
-        console.log('Password change success:', response);
         this.passwordSuccess = 'Password changed successfully!';
         this.loading = false;
         this.passwordForm.reset();
       },
       error: (error: any) => {
-        console.error('Password change error:', error);
         this.passwordError = error.error?.message || 'Failed to change password';
         this.loading = false;
       }

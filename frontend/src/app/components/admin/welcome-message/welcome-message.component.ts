@@ -4,7 +4,8 @@ import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-welcome-message',
-  templateUrl: './welcome-message.component.html'
+  templateUrl: './welcome-message.component.html',
+  styleUrls: ['./welcome-message.component.css', '../admin-shared.css']
 })
 export class WelcomeMessageComponent implements OnInit {
   welcomeMsg: any = {
@@ -18,6 +19,11 @@ export class WelcomeMessageComponent implements OnInit {
     startDate: '',
     endDate: ''
   };
+
+  section: 'delivery' | 'content' | 'media' | 'reset' = 'delivery';
+  private snap = '';
+  get dirty(): boolean { return !!this.snap && this.snap !== JSON.stringify(this.welcomeMsg); }
+  discard(): void { if (this.snap) this.welcomeMsg = JSON.parse(this.snap); }
 
   loading = false;
   saving = false;
@@ -49,6 +55,7 @@ export class WelcomeMessageComponent implements OnInit {
             endDate: res.config.endDate ? res.config.endDate.substring(0, 10) : ''
           };
         }
+        this.snap = JSON.stringify(this.welcomeMsg);
         this.loading = false;
       },
       error: () => { this.loading = false; }
@@ -62,6 +69,7 @@ export class WelcomeMessageComponent implements OnInit {
     this.http.put<any>(`${environment.apiUrl}/admin/welcome-message`, this.welcomeMsg).subscribe({
       next: (res) => {
         this.success = res.message || 'Welcome message saved!';
+        this.snap = JSON.stringify(this.welcomeMsg);
         this.saving = false;
         setTimeout(() => this.success = '', 4000);
       },

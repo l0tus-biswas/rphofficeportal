@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { BroadcastService, Broadcast } from '../../../services/broadcast.service';
 import { environment } from '../../../../environments/environment';
 import { broadcastQuillModules, broadcastQuillFormats, broadcastQuillValueGetter } from '../../../shared/broadcast-editor';
@@ -7,7 +9,7 @@ import { isEmptyRichText } from '../../../pipes/rich-text.pipe';
 @Component({
   selector: 'app-broadcast-management',
   templateUrl: './broadcast-management.component.html',
-  styleUrls: ['./broadcast-management.component.css']
+  styleUrls: ['./broadcast-management.component.css', '../admin-shared.css']
 })
 export class BroadcastManagementComponent implements OnInit {
   broadcasts: Broadcast[] = [];
@@ -39,6 +41,36 @@ export class BroadcastManagementComponent implements OnInit {
   /** Quill yields '<p><br></p>' when empty; treat that and whitespace-only as empty. */
   get isFormMessageEmpty(): boolean {
     return isEmptyRichText(this.formMessage);
+  }
+
+  columns: DtColumn[] = [
+    { key: 'title', label: 'Broadcast', locked: true, width: '260px' },
+    { key: 'target', label: 'Target', value: (b: any) => this.getRoleLabel(b.targetRoles) },
+    { key: 'sentCount', label: 'Sent to', type: 'number', align: 'end' },
+    { key: 'emailsSent', label: 'Emails', type: 'number', align: 'end' },
+    { key: 'status', label: 'Status', value: (b: any) => b.isActive ? 'Active' : 'Inactive' },
+    { key: 'createdAt', label: 'Date', type: 'datetime' }
+  ];
+  get activeCount(): number { return this.broadcasts.filter(b => b.isActive).length; }
+  get reached(): number { return this.broadcasts.reduce((a, b: any) => a + (b.sentCount || 0), 0); }
+  get emailTotal(): number { return this.broadcasts.reduce((a, b: any) => a + (b.emailsSent || 0), 0); }
+
+  bulkSetActive(rows: any[], active: boolean, clear: () => void): void {
+    const targets = rows.filter(r => !!r.isActive !== active);
+    if (!targets.length) { clear(); return; }
+    forkJoin(targets.map(r => this.broadcastService.updateBroadcast(r._id, { isActive: active }))).subscribe({
+      next: () => { targets.forEach(r => r.isActive = active); this.success = `${targets.length} broadcast${targets.length === 1 ? '' : 's'} ${active ? 'activated' : 'deactivated'}.`; clear(); setTimeout(() => this.success = '', 3000); },
+      error: () => { this.error = 'Failed to update some broadcasts.'; this.loadBroadcasts(); }
+    });
+  }
+
+  bulkDelete(rows: any[], clear: () => void): void {
+    if (!rows.length) return;
+    if (!confirm(`Delete ${rows.length} broadcast${rows.length === 1 ? '' : 's'}? This also removes all related notifications.`)) return;
+    forkJoin(rows.map(r => this.broadcastService.deleteBroadcast(r._id))).subscribe({
+      next: () => { this.success = `${rows.length} broadcast${rows.length === 1 ? '' : 's'} deleted.`; clear(); this.loadBroadcasts(); setTimeout(() => this.success = '', 3000); },
+      error: () => { this.error = 'Failed to delete some broadcasts.'; this.loadBroadcasts(); }
+    });
   }
 
   constructor(private broadcastService: BroadcastService) {}

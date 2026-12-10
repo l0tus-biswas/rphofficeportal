@@ -1,13 +1,15 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { CouponService } from '../../../services/coupon.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 
 declare var bootstrap: any;
 
 @Component({
   selector: 'app-coupon-management',
   templateUrl: './coupon-management.component.html',
-  styleUrls: ['./coupon-management.component.css']
+  styleUrls: ['./coupon-management.component.css', '../admin-shared.css']
 })
 export class CouponManagementComponent implements OnInit {
   coupons: any[] = [];
@@ -21,7 +23,18 @@ export class CouponManagementComponent implements OnInit {
   searchTerm: string = '';
   sortBy: string = 'createdAt:desc';
   currentPage: number = 1;
-  pageSize: number = 10;
+  pageSize: number = 200;
+  visible: any[] = [];
+  kpi = { active: 0, expiring: 0, ended: 0, redemptions: 0 };
+  columns: DtColumn[] = [
+    { key: 'code', label: 'Code', locked: true, value: (c: any) => c.code + ' ' + (c.description || '') },
+    { key: 'discount', label: 'Discount', value: (c: any) => this.getDiscountDisplay(c) },
+    { key: 'validUntil', label: 'Valid period', type: 'date' },
+    { key: 'usage', label: 'Usage', value: (c: any) => c.usageCount || 0 },
+    { key: 'roles', label: 'Roles', value: (c: any) => this.getRolesDisplay(c.applicableRoles) },
+    { key: 'status', label: 'Status', value: (c: any) => this.getStatusText(c) },
+    { key: 'createdAt', label: 'Created', type: 'date', hidden: true }
+  ];
   totalPages: number = 1;
   
   // Modal state
@@ -79,22 +92,13 @@ export class CouponManagementComponent implements OnInit {
       limit: this.pageSize
     };
 
-    if (this.statusFilter !== 'all') {
-      params.status = this.statusFilter;
-    }
-
-    if (this.searchTerm) {
-      params.search = this.searchTerm;
-    }
-
-    if (this.sortBy) {
-      params.sortBy = this.sortBy;
-    }
+    params.sortBy = 'createdAt:desc';
 
     this.couponService.getCoupons(params).subscribe({
       next: (response) => {
         this.coupons = response.coupons;
         this.totalPages = response.pagination.pages;
+        this.applyView();
         this.loading = false;
       },
       error: (error) => {
@@ -238,8 +242,41 @@ export class CouponManagementComponent implements OnInit {
   }
 
   onFilterChange(): void {
-    this.currentPage = 1;
-    this.loadCoupons();
+    this.applyView();
+  }
+
+  setStatus(v: string): void {
+    this.statusFilter = this.statusFilter === v ? 'all' : v;
+    this.applyView();
+  }
+
+  private applyView(): void {
+    const soon = Date.now() + 30 * 86400000;
+    const all = this.coupons;
+    this.kpi = {
+      active: all.filter(c => this.getStatusText(c) === 'Active').length,
+      expiring: all.filter(c => c.isActive && !c.isExpired && new Date(c.validUntil).getTime() < soon).length,
+      ended: all.filter(c => c.isExpired || c.isUsageLimitReached).length,
+      redemptions: all.reduce((a, c) => a + (c.usageCount || 0), 0)
+    };
+    this.visible = all.filter(c => {
+      switch (this.statusFilter) {
+        case 'active': return this.getStatusText(c) === 'Active';
+        case 'inactive': return !c.isActive;
+        case 'expiring': return c.isActive && !c.isExpired && new Date(c.validUntil).getTime() < soon;
+        case 'ended': return c.isExpired || c.isUsageLimitReached;
+        default: return true;
+      }
+    });
+  }
+
+  bulkToggle(rows: any[], activate: boolean, clear: () => void): void {
+    const targets = rows.filter(r => !!r.isActive !== activate);
+    if (!targets.length) { clear(); return; }
+    forkJoin(targets.map(r => this.couponService.toggleCouponStatus(r._id))).subscribe({
+      next: () => { this.success = `${targets.length} coupon${targets.length === 1 ? '' : 's'} ${activate ? 'activated' : 'deactivated'}`; clear(); this.loadCoupons(); setTimeout(() => this.success = '', 3000); },
+      error: (e) => { this.error = e.error?.message || 'Failed to update some coupons'; this.loadCoupons(); }
+    });
   }
 
   onPageChange(page: number): void {
@@ -262,11 +299,11 @@ export class CouponManagementComponent implements OnInit {
   }
 
   getStatusBadgeClass(coupon: any): string {
-    if (!coupon.isActive) return 'bg-secondary';
-    if (coupon.isExpired) return 'bg-danger';
-    if (coupon.isUsageLimitReached) return 'bg-warning';
-    if (coupon.isValid) return 'bg-success';
-    return 'bg-secondary';
+    if (!coupon.isActive) return '';
+    if (coupon.isExpired) return 'chip-danger';
+    if (coupon.isUsageLimitReached) return 'chip-warning';
+    if (coupon.isValid) return 'chip-success';
+    return '';
   }
 
   getStatusText(coupon: any): string {

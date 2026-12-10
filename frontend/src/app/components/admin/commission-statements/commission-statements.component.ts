@@ -2,13 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommissionService, CommissionStatement } from '../../../services/commission.service';
 import { environment } from '../../../../environments/environment';
-import { Subject } from 'rxjs';
+import { Subject, forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'app-commission-statements',
   templateUrl: './commission-statements.component.html',
-  styleUrls: ['./commission-statements.component.css']
+  styleUrls: ['./commission-statements.component.css', '../admin-shared.css']
 })
 export class CommissionStatementsComponent implements OnInit {
   statements: CommissionStatement[] = [];
@@ -60,6 +61,36 @@ export class CommissionStatementsComponent implements OnInit {
   addingNote = false;
   editingNoteId: string | null = null;
   editNoteText = '';
+
+  columns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, width: '220px', value: (s: any) => (s.agent?.name || '') + ' ' + (s.agent?.email || '') },
+    { key: 'payPeriod', label: 'Pay period', type: 'date' },
+    { key: 'carriers', label: 'Carriers', value: (s: any) => (s.carrierList || s.carriers || (s.carrier ? [s.carrier] : [])).join(', ') },
+    { key: 'file', label: 'File', value: (s: any) => s.originalFileName || 'statement.pdf' },
+    { key: 'uploadedAt', label: 'Uploaded', type: 'date' },
+    { key: 'uploadedBy', label: 'Uploaded by', hidden: true, value: (s: any) => s.uploadedBy?.name || '' },
+    { key: 'notes', label: 'Notes', value: (s: any) => (s.notes || []).length }
+  ];
+
+  get kpiAgents(): number { return new Set(this.statements.map((s: any) => s.agent?._id).filter(Boolean)).size; }
+  get kpiLatestPeriod(): any {
+    const t = this.statements.map((s: any) => new Date(s.payPeriod).getTime()).filter(n => !isNaN(n));
+    return t.length ? new Date(Math.max(...t)) : null;
+  }
+  get kpiLatestCount(): number {
+    const l = this.kpiLatestPeriod; if (!l) return 0;
+    return this.statements.filter((s: any) => new Date(s.payPeriod).getTime() === l.getTime()).length;
+  }
+  get kpiWithNotes(): number { return this.statements.filter((s: any) => (s.notes || []).length > 0).length; }
+
+  bulkDelete(rows: any[], clear: () => void): void {
+    if (!rows.length) return;
+    if (!confirm(`Delete ${rows.length} commission statement${rows.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    forkJoin(rows.map(r => this.commissionService.deleteStatement(r._id))).subscribe({
+      next: () => { this.success = `${rows.length} statement${rows.length === 1 ? '' : 's'} deleted`; clear(); this.loadStatements(); setTimeout(() => this.success = '', 3000); },
+      error: () => { this.error = 'Failed to delete some statements'; this.loadStatements(); }
+    });
+  }
 
   constructor(
     public commissionService: CommissionService,

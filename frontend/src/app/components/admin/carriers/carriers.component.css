@@ -1,56 +1,14 @@
-.container-fluid {
-  max-width: 1400px;
-}
+.link-gold { color: var(--gold-600); font-weight: 600; text-decoration: none; font-size: .85rem; }
+.link-gold:hover { text-decoration: underline; }
+.cat-filter { display: flex; gap: .4rem; flex-wrap: wrap; }
+.sortable-th { cursor: pointer; user-select: none; }
+.sortable-th:hover { color: var(--navy-700); }
 
-.card {
-  border: none;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  border-radius: 8px;
-}
-
-.card-header {
-  border-radius: 8px 8px 0 0 !important;
-  border: none;
-}
-
-.table th {
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.875rem;
-  color: #6c757d;
-}
-
-.sortable-th {
-  cursor: pointer;
-  user-select: none;
-}
-
-.sortable-th:hover {
-  color: #0d6efd;
-}
-
-.btn-group-sm .btn {
-  padding: 0.25rem 0.5rem;
-}
-
-.badge {
-  padding: 0.5rem 0.75rem;
-  font-weight: 500;
-}
-
-quill-editor {
-  display: block;
-  width: 100%;
-}
-
-quill-editor .ql-container {
-  min-height: 100px;
-}
+quill-editor { display: block; width: 100%; }
+quill-editor .ql-container { min-height: 100px; }
 
 /* .modal-dialog-scrollable sets overflow-y: auto on .modal-body, which per
    spec forces the computed overflow-x to auto too -- pin it explicitly so a
    long pasted line can't produce a stray horizontal scrollbar. */
-.modal-body {
-  overflow-x: hidden;
-  overflow-wrap: break-word;
-}
+.modal-body { overflow-x: hidden; overflow-wrap: break-word; }
+

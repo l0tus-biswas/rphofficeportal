@@ -1,6 +1,7 @@
 import { getAppTimezone } from '../../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
 import { PaymentService } from '../../../services/payment.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 
 @Component({
   selector: 'app-user-transactions',
@@ -8,6 +9,13 @@ import { PaymentService } from '../../../services/payment.service';
   styleUrls: ['./user-transactions.component.css']
 })
 export class UserTransactionsComponent implements OnInit {
+  columns: DtColumn[] = [
+    { key: 'createdAt', label: 'Date', value: (p: any) => p.createdAt, type: 'datetime' },
+    { key: 'type', label: 'Type', value: (p: any) => p.type === 'subscription' ? 'Subscription' : 'RHP Online' },
+    { key: 'description', label: 'Description', value: (p: any) => p.description || 'Payment' },
+    { key: 'amount', label: 'Amount', value: (p: any) => (p.amount || 0) / 100, type: 'currency', align: 'end' },
+    { key: 'status', label: 'Status', value: (p: any) => p.status }
+  ];
   payments: any[] = [];
   subscription: any = null;
   paymentStatus: any = null;
@@ -69,8 +77,8 @@ export class UserTransactionsComponent implements OnInit {
       next: (response) => {
         this.subscription = response.subscription;
       },
-      error: (error) => {
-        console.log('No subscription found');
+      error: () => {
+        // No subscription yet
       }
     });
   }
@@ -189,15 +197,15 @@ export class UserTransactionsComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     const statusMap: any = {
-      'succeeded': 'badge bg-success',
-      'completed': 'badge bg-success',
-      'pending': 'badge bg-warning',
-      'failed': 'badge bg-danger',
-      'refunded': 'badge bg-secondary',
-      'canceled': 'badge bg-secondary',
-      'expired': 'badge bg-secondary'
+      'succeeded': 'chip chip-success',
+      'completed': 'chip chip-success',
+      'pending': 'chip chip-warning',
+      'failed': 'chip chip-danger',
+      'refunded': 'chip',
+      'canceled': 'chip',
+      'expired': 'chip'
     };
-    return statusMap[status] || 'badge bg-secondary';
+    return statusMap[status] || 'chip';
   }
 
   // A receipt is only meaningful for a paid transaction.
@@ -238,14 +246,14 @@ export class UserTransactionsComponent implements OnInit {
 
   getSubscriptionStatusBadge(status: string): string {
     const statusMap: any = {
-      'active': 'badge bg-success',
-      'past_due': 'badge bg-warning',
-      'canceled': 'badge bg-danger',
-      'incomplete': 'badge bg-warning',
-      'trialing': 'badge bg-info',
-      'unpaid': 'badge bg-danger'
+      'active': 'chip chip-success',
+      'past_due': 'chip chip-warning',
+      'canceled': 'chip chip-danger',
+      'incomplete': 'chip chip-warning',
+      'trialing': 'chip chip-info',
+      'unpaid': 'chip chip-danger'
     };
-    return statusMap[status] || 'badge bg-secondary';
+    return statusMap[status] || 'chip';
   }
 
   formatDate(date: any): string {

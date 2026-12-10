@@ -1,15 +1,12 @@
 
-<div class="container-fluid">
-  <div class="row">
-    <main class="col-12 px-md-4">
-
-      <!-- Header -->
-      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2"><i class="bi bi-box-seam-fill me-2"></i>Product Management</h1>
-        <button class="btn btn-primary" (click)="openNewForm()">
-          <i class="bi bi-plus-circle me-1"></i>Add New Product
-        </button>
-      </div>
+<div class="container-fluid py-4">
+  <app-page-header title="Products" icon="bi-box-seam-fill"
+    subtitle="The product catalog agents choose from when submitting business."
+    [crumbs]="[{label:'Admin'},{label:'Products'}]">
+    <button class="btn btn-primary" (click)="openNewForm()">
+      <i class="bi bi-plus-lg me-2"></i>Add product
+    </button>
+  </app-page-header>
 
       <!-- Alerts -->
       <div *ngIf="success" class="alert alert-success alert-dismissible fade show">
@@ -21,135 +18,67 @@
         <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
       </div>
 
-      <!-- Stats -->
-      <div class="row mb-4">
-        <div class="col-md-4">
-          <div class="card bg-primary text-white">
-            <div class="card-body py-3">
-              <h4 class="mb-0">{{ products.length }}</h4>
-              <small>Total Products</small>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card bg-success text-white">
-            <div class="card-body py-3">
-              <h4 class="mb-0">{{ activeCount }}</h4>
-              <small>Active</small>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="card bg-secondary text-white">
-            <div class="card-body py-3">
-              <h4 class="mb-0">{{ inactiveCount }}</h4>
-              <small>Inactive</small>
-            </div>
-          </div>
-        </div>
+      <!-- Stats (click to filter) -->
+      <div class="kpi-row">
+        <button type="button" class="kpi kpi-navy" [class.active]="filterStatus === 'all'" (click)="filterStatus = 'all'; onFilterChange()">
+          <div class="kpi-label">Total products</div>
+          <div class="kpi-value">{{ products.length }}</div>
+        </button>
+        <button type="button" class="kpi kpi-success" [class.active]="filterStatus === 'active'" (click)="filterStatus = 'active'; onFilterChange()">
+          <div class="kpi-label">Active</div>
+          <div class="kpi-value">{{ activeCount }}</div>
+        </button>
+        <button type="button" class="kpi" [class.active]="filterStatus === 'inactive'" (click)="filterStatus = 'inactive'; onFilterChange()">
+          <div class="kpi-label">Inactive</div>
+          <div class="kpi-value">{{ inactiveCount }}</div>
+        </button>
       </div>
 
-      <!-- Filters -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-5">
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="text" class="form-control" placeholder="Search products..."
-                  [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()">
-              </div>
-            </div>
-            <div class="col-md-4">
-              <select class="form-select" [(ngModel)]="filterCategory" (change)="onFilterChange()">
-                <option value="all">All Categories</option>
-                <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" [(ngModel)]="filterStatus" (change)="onFilterChange()">
-                <option value="active">Active Only</option>
-                <option value="inactive">Inactive Only</option>
-                <option value="all">All Status</option>
-              </select>
-            </div>
+      <app-data-table [columns]="columns" [data]="filteredProducts" [loading]="loading" [selectable]="true" rowKey="_id"
+          storageKey="admin-products" exportName="products" noun="products" searchPlaceholder="Search products"
+          emptyIcon="bi-box-seam" [emptyTitle]="products.length === 0 ? 'No products yet' : 'No products match'"
+          [emptyMessage]="products.length === 0 ? 'Add your first product to build the catalog.' : 'Try another category or status.'">
+        <div dtFilters class="pd-filters">
+          <select class="form-select" [(ngModel)]="filterCategory" (change)="onFilterChange()" aria-label="Category">
+            <option value="all">All categories</option>
+            <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+          </select>
+          <select class="form-select" [(ngModel)]="filterStatus" (change)="onFilterChange()" aria-label="Status">
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+            <option value="all">All statuses</option>
+          </select>
+        </div>
+        <div dtEmpty><button class="btn btn-primary" (click)="openNewForm()"><i class="bi bi-plus-lg me-2"></i>Add product</button></div>
+
+        <ng-template dtCell="name" let-product><span class="fw-semibold" [class.text-muted]="!product.isActive">{{ product.name }}</span></ng-template>
+        <ng-template dtCell="category" let-product><span class="chip">{{ product.category }}</span></ng-template>
+        <ng-template dtCell="status" let-product><span class="chip" [class.chip-success]="product.isActive">{{ product.isActive ? 'Active' : 'Inactive' }}</span></ng-template>
+        <ng-template dtCell="createdAt" let-product><span class="text-nowrap">{{ product.createdAt | appDate: 'MMM d, y' }}</span></ng-template>
+
+        <ng-template #dtActions let-product>
+          <div class="d-inline-flex gap-1">
+            <button class="btn btn-sm btn-outline-secondary" (click)="editProduct(product)" title="Edit" aria-label="Edit product">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+            <button class="btn btn-sm" (click)="toggleActive(product)"
+              [class.btn-outline-warning]="product.isActive"
+              [class.btn-outline-success]="!product.isActive"
+              [title]="product.isActive ? 'Deactivate' : 'Re-activate'"
+              [attr.aria-label]="product.isActive ? 'Deactivate product' : 'Re-activate product'">
+              <i class="bi" [class.bi-toggle-on]="product.isActive" [class.bi-toggle-off]="!product.isActive"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" (click)="deleteProduct(product)" title="Delete" aria-label="Delete product">
+              <i class="bi bi-trash"></i>
+            </button>
           </div>
-        </div>
-      </div>
+        </ng-template>
 
-
-
-      <!-- Loading -->
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-      </div>
-
-      <!-- Products Table -->
-      <div *ngIf="!loading" class="card shadow-sm">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center">
-          <span><i class="bi bi-box-seam me-2"></i>Products
-            <span class="badge bg-secondary ms-2">{{ filteredProducts.length }}</span>
-          </span>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Product Name</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Added By</th>
-                <th>Created</th>
-                <th class="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngIf="filteredProducts.length === 0">
-                <td colspan="6" class="text-center text-muted py-4">
-                  <i class="bi bi-inbox display-6 d-block mb-2"></i>
-                  No products found
-                </td>
-              </tr>
-              <tr *ngFor="let product of filteredProducts" [class.table-secondary]="!product.isActive">
-                <td>
-                  <strong>{{ product.name }}</strong>
-                </td>
-                <td>
-                  <span class="badge" [ngClass]="getCategoryBadgeClass(product.category)">
-                    {{ product.category }}
-                  </span>
-                </td>
-                <td>
-                  <span class="badge" [class.bg-success]="product.isActive" [class.bg-secondary]="!product.isActive">
-                    {{ product.isActive ? 'Active' : 'Inactive' }}
-                  </span>
-                </td>
-                <td>{{ product.addedBy?.name || '—' }}</td>
-                <td>{{ product.createdAt | appDate: 'MMM d, y' }}</td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-outline-secondary me-1" (click)="editProduct(product)" title="Edit">
-                    <i class="bi bi-pencil-square"></i>
-                  </button>
-                  <button class="btn btn-sm" (click)="toggleActive(product)"
-                    [class.btn-outline-danger]="product.isActive"
-                    [class.btn-outline-success]="!product.isActive"
-                    [title]="product.isActive ? 'Deactivate' : 'Re-activate'">
-                    <i class="bi" [class.bi-toggle-on]="product.isActive" [class.bi-toggle-off]="!product.isActive"></i>
-                  </button>
-                  <button class="btn btn-sm btn-outline-danger ms-1" (click)="deleteProduct(product)" title="Delete">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-    </main>
-  </div>
+        <ng-template #dtBulk let-rows let-clear="clear">
+          <button type="button" class="btn btn-outline-success btn-sm" (click)="bulkActivate(rows, clear)"><i class="bi bi-toggle-on me-1"></i>Re-activate</button>
+          <button type="button" class="btn btn-outline-warning btn-sm" (click)="bulkDeactivate(rows, clear)"><i class="bi bi-toggle-off me-1"></i>Deactivate</button>
+        </ng-template>
+      </app-data-table>
 </div>
 
 <!-- Add/Edit Product Modal -->
@@ -157,12 +86,12 @@
   tabindex="-1" role="dialog" aria-labelledby="productModalLabel">
   <div class="modal-dialog modal-dialog-centered" role="document">
     <div class="modal-content">
-      <div class="modal-header" [ngClass]="editMode ? 'bg-warning text-dark' : 'bg-primary text-white'">
+      <div class="modal-header">
         <h5 class="modal-title" id="productModalLabel">
           <i class="bi me-2" [class.bi-plus-circle]="!editMode" [class.bi-pencil-square]="editMode"></i>
           {{ editMode ? 'Edit Product' : 'New Product' }}
         </h5>
-        <button type="button" class="btn-close" [class.btn-close-white]="!editMode" (click)="cancelForm()" aria-label="Close"></button>
+        <button type="button" class="btn-close" (click)="cancelForm()" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="mb-3">
@@ -187,10 +116,10 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="cancelForm()">
+        <button class="btn btn-outline-secondary" (click)="cancelForm()">
           <i class="bi bi-x-circle me-1"></i>Cancel
         </button>
-        <button class="btn" [class.btn-primary]="!editMode" [class.btn-warning]="editMode"
+        <button class="btn btn-primary"
           (click)="saveProduct()">
           <i class="bi me-1" [class.bi-plus-circle]="!editMode" [class.bi-save]="editMode"></i>
           {{ editMode ? 'Save Changes' : 'Create Product' }}

@@ -32,6 +32,11 @@ export class NextStepsChecklistComponent implements OnInit {
     });
   }
 
+  /** Index of the first incomplete item: the "next best action". */
+  get nextIndex(): number {
+    return this.checklist.findIndex(i => !i.completed);
+  }
+
   get completedCount(): number {
     return this.checklist.filter(i => i.completed).length;
   }

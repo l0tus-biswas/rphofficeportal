@@ -1,125 +1,136 @@
-<div class="sign-apa-page">
-  <div class="container py-5">
-    <div class="row justify-content-center">
-      <div class="col-lg-8">
-        
-        <div class="card shadow border-0">
-          <div class="card-body p-5">
-            
-            <!-- Header -->
-            <div class="text-center mb-5">
-              <div *ngIf="branding.appLogo" class="mb-3">
-                <img [src]="getLogoUrl()" [alt]="branding.appName" style="max-height: 80px;">
-              </div>
-              <h1 class="display-5 fw-bold text-primary">{{ branding.appName }}</h1>
-              <p class="lead text-muted">Agent Producer Agreement</p>
-            </div>
-
-            <!-- Error Message -->
-            <div *ngIf="error" class="alert alert-danger">
-              <i class="bi bi-exclamation-triangle-fill me-2"></i>
-              {{ error }}
-            </div>
-
-            <!-- Success Message -->
-            <div *ngIf="signed" class="text-center">
-              <div class="mb-4">
-                <i class="bi bi-check-circle-fill" style="font-size: 5rem; color: #28a745;"></i>
-              </div>
-              <h2 class="text-success mb-3">Document Signed Successfully!</h2>
-              <p class="lead mb-4">Thank you for signing the Agent Producer Agreement.</p>
-              <p class="text-muted">Redirecting to payment setup...</p>
-              <div class="spinner-border text-primary mt-3" role="status">
-                <span class="visually-hidden">Loading...</span>
-              </div>
-            </div>
-
-            <!-- Document Preview and Signature -->
-            <div *ngIf="!signed && !error">
-              <div class="alert alert-info mb-4">
-                <i class="bi bi-info-circle-fill me-2"></i>
-                <strong>Mock Signature Page</strong> - This is a simulation for testing purposes.
-              </div>
-
-              <!-- Mock Document Content -->
-              <div class="document-preview bg-light p-4 mb-4" style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6;">
-                <h3 class="text-center mb-4">AGENT PRODUCER AGREEMENT</h3>
-                
-                <p><strong>This Agreement</strong> is made between {{ branding.appName }} ("Company") and the applicant ("Agent").</p>
-                
-                <h5 class="mt-4">1. APPOINTMENT</h5>
-                <p>The Company hereby appoints the Agent as an independent contractor to market and sell insurance products on behalf of the Company and its carrier partners.</p>
-                
-                <h5 class="mt-4">2. AGENT RESPONSIBILITIES</h5>
-                <ul>
-                  <li>Maintain all required state insurance licenses in good standing</li>
-                  <li>Comply with all applicable insurance laws and regulations</li>
-                  <li>Follow Company policies, procedures, and ethical guidelines</li>
-                  <li>Submit accurate and complete applications</li>
-                  <li>Provide excellent customer service to clients</li>
-                </ul>
-                
-                <h5 class="mt-4">3. COMPENSATION</h5>
-                <p>Agent shall receive commissions on policies sold according to the Company's commission schedule. Commissions are subject to policy activation and premium payment.</p>
-                
-                <h5 class="mt-4">4. INDEPENDENT CONTRACTOR</h5>
-                <p>Agent is an independent contractor and not an employee of the Company. Agent is responsible for all taxes, insurance, and business expenses.</p>
-                
-                <h5 class="mt-4">5. TERMINATION</h5>
-                <p>Either party may terminate this agreement with 30 days written notice. The Company may terminate immediately for cause, including fraud or misconduct.</p>
-                
-                <h5 class="mt-4">6. CONFIDENTIALITY</h5>
-                <p>Agent agrees to maintain the confidentiality of all proprietary information, client data, and business practices of the Company.</p>
-                
-                <h5 class="mt-4">7. COMPLIANCE</h5>
-                <p>Agent agrees to comply with all applicable federal and state laws, including but not limited to insurance regulations, anti-fraud statutes, and consumer protection laws.</p>
-                
-                <p class="mt-4"><em>By signing below, Agent acknowledges reading and agreeing to all terms and conditions of this Agreement.</em></p>
-              </div>
-
-              <!-- Signature Section -->
-              <div class="signature-section p-4 border rounded bg-white">
-                <h4 class="mb-4">Electronic Signature</h4>
-                
-                <div class="form-check mb-3">
-                  <input class="form-check-input" type="checkbox" id="agree" [(ngModel)]="agreeToTerms">
-                  <label class="form-check-label" for="agree">
-                    I have read and agree to the terms of the Agent Producer Agreement
-                  </label>
-                </div>
-                
-                <div class="form-check mb-4">
-                  <input class="form-check-input" type="checkbox" id="electronic" [(ngModel)]="agreeToElectronic">
-                  <label class="form-check-label" for="electronic">
-                    I agree to use electronic signatures and electronic records
-                  </label>
-                </div>
-                
-                <div class="d-grid gap-2">
-                  <button 
-                    class="btn btn-success btn-lg" 
-                    [disabled]="!agreeToTerms || !agreeToElectronic || loading"
-                    (click)="signDocument()">
-                    <span *ngIf="!loading">
-                      <i class="bi bi-pen-fill me-2"></i>Sign Document
-                    </span>
-                    <span *ngIf="loading">
-                      <span class="spinner-border spinner-border-sm me-2"></span>Processing...
-                    </span>
-                  </button>
-                </div>
-                
-                <p class="text-muted small mt-3 text-center">
-                  <i class="bi bi-shield-check me-1"></i>
-                  Your signature is secure and legally binding
-                </p>
-              </div>
-            </div>
-
-          </div>
+<div class="pub-flow">
+  <div class="pub-band">
+    <div class="pub-band-inner">
+      <div class="pub-band-top">
+        <div class="pub-mark">
+          <img *ngIf="branding.appLogo && !logoFailed" (error)="logoFailed = true" [src]="getLogoUrl()" [alt]="branding.appName" class="pub-logo">
+          <ng-container *ngIf="!branding.appLogo || logoFailed"><span class="pub-mark-icon"><i class="bi bi-shield-fill-check"></i></span><span class="pub-mark-name">{{ branding.appName }}</span></ng-container>
         </div>
-
+        <span class="pub-secure"><i class="bi bi-lock-fill"></i>Secure signing</span>
       </div>
+      <span class="pub-eyebrow">Step 2 of 3</span>
+      <h1 class="pub-hero">Sign your agreement</h1>
+      <p class="pub-hero-sub">Review the Agent Producer Agreement, then sign electronically. Your signature is secure and legally binding.</p>
     </div>
   </div>
+  <main class="pub-flow-main"><div class="pub-wide"><div class="co-grid"><div class="co-main">
+    <ol class="co-steps" aria-label="Progress"><li class="co-step done"><span class="co-step-dot"><i class="bi bi-check-lg"></i></span>Application</li><li class="co-step current" aria-current="step"><span class="co-step-dot">2</span>Signature</li><li class="co-step"><span class="co-step-dot">3</span>Payment</li><li class="co-step"><span class="co-step-dot">4</span>Account ready</li></ol>
+    <div class="pub-panel">
+            <!-- Error Message -->
+      <div *ngIf="error" class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        {{ error }}
+      </div>
+
+      <!-- Success Message -->
+      <div *ngIf="signed" class="text-center">
+        <div class="pub-status-icon ok"><i class="bi bi-check2-circle"></i></div>
+        <h2 class="mb-2">Document signed</h2>
+        <p class="mb-3">Thank you for signing the Agent Producer Agreement.</p>
+        <p class="text-muted">Redirecting to payment setup...</p>
+        <div class="spinner-border text-primary mt-3" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+
+      <!-- Document Preview and Signature -->
+      <div *ngIf="!signed && !error">
+        <div class="alert alert-info mb-4">
+          <i class="bi bi-info-circle-fill me-2"></i>
+          <strong>Mock Signature Page</strong> - This is a simulation for testing purposes.
+        </div>
+
+        <!-- Mock Document Content -->
+        <div class="document-preview mb-4" tabindex="0" aria-label="Agreement text">
+          <h3 class="doc-title">Agent Producer Agreement</h3>
+          
+          <p><strong>This Agreement</strong> is made between {{ branding.appName }} ("Company") and the applicant ("Agent").</p>
+          
+          <h5 class="doc-h">1. APPOINTMENT</h5>
+          <p>The Company hereby appoints the Agent as an independent contractor to market and sell insurance products on behalf of the Company and its carrier partners.</p>
+          
+          <h5 class="doc-h">2. AGENT RESPONSIBILITIES</h5>
+          <ul>
+            <li>Maintain all required state insurance licenses in good standing</li>
+            <li>Comply with all applicable insurance laws and regulations</li>
+            <li>Follow Company policies, procedures, and ethical guidelines</li>
+            <li>Submit accurate and complete applications</li>
+            <li>Provide excellent customer service to clients</li>
+          </ul>
+          
+          <h5 class="doc-h">3. COMPENSATION</h5>
+          <p>Agent shall receive commissions on policies sold according to the Company's commission schedule. Commissions are subject to policy activation and premium payment.</p>
+          
+          <h5 class="doc-h">4. INDEPENDENT CONTRACTOR</h5>
+          <p>Agent is an independent contractor and not an employee of the Company. Agent is responsible for all taxes, insurance, and business expenses.</p>
+          
+          <h5 class="doc-h">5. TERMINATION</h5>
+          <p>Either party may terminate this agreement with 30 days written notice. The Company may terminate immediately for cause, including fraud or misconduct.</p>
+          
+          <h5 class="doc-h">6. CONFIDENTIALITY</h5>
+          <p>Agent agrees to maintain the confidentiality of all proprietary information, client data, and business practices of the Company.</p>
+          
+          <h5 class="doc-h">7. COMPLIANCE</h5>
+          <p>Agent agrees to comply with all applicable federal and state laws, including but not limited to insurance regulations, anti-fraud statutes, and consumer protection laws.</p>
+          
+          <p class="mt-4"><em>By signing below, Agent acknowledges reading and agreeing to all terms and conditions of this Agreement.</em></p>
+        </div>
+
+        <!-- Signature Section -->
+        <div class="signature-section">
+          <h4 class="mb-3">Electronic signature</h4>
+          
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="agree" [(ngModel)]="agreeToTerms">
+            <label class="form-check-label" for="agree">
+              I have read and agree to the terms of the Agent Producer Agreement
+            </label>
+          </div>
+          
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" id="electronic" [(ngModel)]="agreeToElectronic">
+            <label class="form-check-label" for="electronic">
+              I agree to use electronic signatures and electronic records
+            </label>
+          </div>
+          
+          <div class="d-grid gap-2">
+            <button 
+              class="btn btn-primary btn-lg" 
+              [disabled]="!agreeToTerms || !agreeToElectronic || loading"
+              (click)="signDocument()">
+              <span *ngIf="!loading">
+                <i class="bi bi-pen-fill me-2"></i>Sign Document
+              </span>
+              <span *ngIf="loading">
+                <span class="spinner-border spinner-border-sm me-2"></span>Processing...
+              </span>
+            </button>
+          </div>
+          
+          <p class="text-muted small mt-3 text-center">
+            <i class="bi bi-shield-check me-1"></i>
+            Your signature is secure and legally binding
+          </p>
+        </div>
+      </div>
+
+    </div>
+    </div>
+
+    <aside class="co-aside">
+      <section class="co-summary" aria-label="Before you sign">
+        <h2>Before you sign</h2>
+        <ul class="co-included mt-0 pt-0 border-0">
+          <li><i class="bi bi-1-circle"></i>Read the full agreement</li>
+          <li><i class="bi bi-2-circle"></i>Tick both acknowledgements</li>
+          <li><i class="bi bi-3-circle"></i>Sign, then continue to payment</li>
+        </ul>
+      </section>
+      <ul class="co-trust" aria-label="Signing security">
+        <li><i class="bi bi-shield-lock-fill"></i><span><strong>Secure and binding.</strong> Your electronic signature is legally binding and recorded.</span></li>
+        <li><i class="bi bi-file-earmark-check"></i><span>A signed copy is kept on your account.</span></li>
+      </ul>
+    </aside>
+  </div></div></main>
 </div>

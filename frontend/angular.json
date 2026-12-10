@@ -28,6 +28,8 @@
               "node_modules/bootstrap/dist/css/bootstrap.css",
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
               "node_modules/quill/dist/quill.snow.css",
+              "node_modules/@fontsource-variable/geist/wght.css",
+              "node_modules/@fontsource/instrument-serif/400.css",
               "src/styles.css"
             ],
             "scripts": [

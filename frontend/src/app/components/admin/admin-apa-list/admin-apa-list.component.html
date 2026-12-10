@@ -1,291 +1,157 @@
+<div class="container-fluid px-md-4 py-4 apa">
+  <app-page-header title="APA Applications" icon="bi-file-earmark-text"
+    subtitle="Move agent producer agreement applications from signature through activation."
+    [crumbs]="[{label:'Admin'}, {label:'APA Applications'}]">
+    <button class="btn btn-outline-secondary" (click)="loadApplications()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+    <button class="btn btn-outline-secondary" (click)="settingsOpen = true" aria-haspopup="dialog">
+      <i class="bi bi-sliders me-1"></i>Settings
+      <span class="chip ms-1" [ngClass]="autoApprove ? 'chip-success' : ''">{{ autoApprove ? 'Auto-approve on' : 'Manual review' }}</span>
+    </button>
+  </app-page-header>
 
-<div class="container-fluid py-4">
-  <div class="row">
+  <!-- Pipeline: click a stage to filter -->
+  <div class="apa-kpis" role="group" aria-label="Application pipeline">
+    <button *ngFor="let st of stages" type="button" class="apa-kpi" [class.attention]="st.tone === 'attention' && stageCount(st) > 0"
+      [class.active]="statusFilter === st.key" [attr.aria-pressed]="statusFilter === st.key" (click)="toggleStage(st.key)">
+      <span class="apa-kpi-label">{{ st.label }}</span>
+      <span class="apa-kpi-value">{{ stageCount(st) }}</span>
+      <span class="apa-kpi-hint">{{ st.hint }}</span>
+    </button>
+  </div>
+
+  <app-empty-state *ngIf="!loading && error" tone="error" title="Could not load applications" [message]="error">
+    <button class="btn btn-primary" (click)="loadApplications()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+  </app-empty-state>
+
+  <app-data-table *ngIf="!error" [columns]="columns" [data]="filteredApplications" [loading]="loading" rowKey="_id"
+      storageKey="admin-apa" exportName="apa-applications" noun="applications" searchPlaceholder="Search name, email or recruiter"
+      [clickableRows]="true" (rowClick)="viewApplication($event._id)"
+      emptyIcon="bi-file-earmark-text" emptyTitle="No applications in this stage" emptyMessage="Pick another stage above, or clear the filter to see every application.">
+    <div dtFilters *ngIf="statusFilter !== 'all'">
+      <button type="button" class="btn btn-link apa-clear" (click)="toggleStage(statusFilter)"><i class="bi bi-x-circle me-1"></i>Clear stage filter</button>
+    </div>
+
+    <ng-template dtCell="applicant" let-app>
+      <div class="apa-person">
+        <span class="apa-avatar" aria-hidden="true">{{ initials(app) }}</span>
+        <div class="min-w-0">
+          <div class="fw-semibold text-truncate">{{ app.personalInfo?.legalFirstName }} {{ app.personalInfo?.legalLastName }}</div>
+          <div class="apa-sub text-truncate" [title]="app.personalInfo?.email">{{ app.personalInfo?.email }}</div>
+        </div>
+      </div>
+    </ng-template>
+    <ng-template dtCell="recruiter" let-app>{{ app.recruitingInfo?.recruiterFullName || '—' }}</ng-template>
+    <ng-template dtCell="status" let-app>
+      <span class="chip" [ngClass]="getStatusBadgeClass(app.status)">{{ getStatusLabel(app.status) }}</span>
+    </ng-template>
+    <ng-template #dtActions let-app>
+      <button class="btn btn-sm btn-outline-primary" (click)="viewApplication(app._id); $event.stopPropagation()" [attr.aria-label]="'Open application'">
+        <i class="bi bi-arrow-right-circle me-1"></i>Open
+      </button>
+    </ng-template>
+  </app-data-table>
+</div>
+
+<!-- Settings drawer -->
+<div class="apa-scrim" *ngIf="settingsOpen" (click)="settingsOpen = false"></div>
+<aside class="apa-drawer" *ngIf="settingsOpen" role="dialog" aria-modal="true" aria-label="APA settings" (keydown.escape)="settingsOpen = false">
+  <header class="apa-drawer-head">
+    <div><h2 class="h4 mb-0">APA settings</h2><small class="text-muted">Approval behaviour and the agreement template</small></div>
+    <button type="button" class="btn-close" (click)="settingsOpen = false" aria-label="Close settings"></button>
+  </header>
+  <div class="apa-drawer-body">
+    <section class="apa-panel mb-3">
+      <div class="apa-setting-row">
+        <div class="apa-setting-text">
+          <h6 class="mb-1">Auto-approve applications</h6>
+          <p class="mb-0">Approve automatically after payment, with no manual review.</p>
+        </div>
+        <div class="form-check form-switch m-0 apa-setting">
+          <input class="form-check-input" type="checkbox" role="switch" id="autoApproveSwitch"
+                 [checked]="autoApprove" (change)="toggleAutoApprove()" [disabled]="autoApproveLoading">
+          <label class="form-check-label" for="autoApproveSwitch">
+            <span *ngIf="autoApproveLoading" class="spinner-border spinner-border-sm"></span>
+            <span *ngIf="!autoApproveLoading">{{ autoApprove ? 'On' : 'Off' }}</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <h3 class="h5 mt-4 mb-2"><i class="bi bi-file-earmark-pdf me-2 apa-gold"></i>Agreement template</h3>
+    <p class="text-muted small">Upload or revert the PDF used for Zoho Sign agreements.</p>
+  <app-skeleton *ngIf="templateLoading" variant="text" [rows]="3"></app-skeleton>
+
+  <div *ngIf="!templateLoading && templateInfo" class="row g-3 mb-3">
     <div class="col-12">
-      
-      <!-- Header -->
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h2>APA Applications</h2>
-          <p class="text-muted mb-0">Manage agent producer agreement applications</p>
+      <div class="apa-panel">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-file-earmark-check apa-ok"></i>
+          <strong>Current template</strong>
+          <span class="chip" [ngClass]="templateInfo.isCustom ? 'chip-info' : ''">{{ templateInfo.isCustom ? 'Custom' : 'Default' }}</span>
+        </div>
+        <dl class="apa-dl">
+          <dt>Name</dt><dd>{{ templateInfo.templateInfo?.name || 'N/A' }}</dd>
+          <dt>Template ID</dt><dd><code>{{ templateInfo.templateId }}</code></dd>
+          <ng-container *ngIf="templateInfo.templateInfo?.lastModified">
+            <dt>Last modified</dt><dd>{{ templateInfo.templateInfo.lastModified | appDate:'medium' }}</dd>
+          </ng-container>
+        </dl>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="apa-panel">
+        <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-clock-history apa-muted"></i><strong>Upload history</strong></div>
+        <div *ngIf="templateInfo.uploadHistory?.length === 0" class="text-muted small">No uploads yet.</div>
+        <div *ngFor="let h of templateInfo.uploadHistory?.slice(0, 5)" class="apa-hist">
+          <span class="text-truncate" [title]="h.fileName"><strong>{{ h.fileName }}</strong> ({{ formatFileSize(h.fileSize) }}) · {{ h.mode === 'new' ? 'New template' : 'Replaced' }}</span>
+          <span class="text-muted">{{ h.uploadedAt | appDate:'short' }}</span>
         </div>
       </div>
-
-      <!-- Status Stats -->
-      <div class="row g-3 mb-4">
-        <div class="col-md-3">
-          <div class="card bg-warning bg-opacity-10 border-warning">
-            <div class="card-body">
-              <h6 class="text-warning mb-2">Pending Signature</h6>
-              <h3 class="mb-0">{{ statusCounts['pending_signature'] || 0 }}</h3>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="card bg-info bg-opacity-10 border-info">
-            <div class="card-body">
-              <h6 class="text-info mb-2">Pending Payment</h6>
-              <h3 class="mb-0">{{ statusCounts['pending_payment'] || 0 }}</h3>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="card bg-success bg-opacity-10 border-success">
-            <div class="card-body">
-              <h6 class="text-success mb-2">Active</h6>
-              <h3 class="mb-0">{{ statusCounts['active'] || 0 }}</h3>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="card bg-danger bg-opacity-10 border-danger">
-            <div class="card-body">
-              <h6 class="text-danger mb-2">Rejected</h6>
-              <h3 class="mb-0">{{ statusCounts['rejected'] || 0 }}</h3>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Auto-Approve Setting (§23.3) -->
-      <div class="card mb-4 border-info">
-        <div class="card-body d-flex justify-content-between align-items-center">
-          <div>
-            <h6 class="mb-1"><i class="bi bi-gear-fill me-2"></i>Auto-Approve Applications</h6>
-            <small class="text-muted">When enabled, applications are automatically approved after payment — no manual review needed.</small>
-          </div>
-          <div class="form-check form-switch ms-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="autoApproveSwitch"
-                   [checked]="autoApprove" (change)="toggleAutoApprove()" [disabled]="autoApproveLoading"
-                   style="transform: scale(1.3);">
-            <label class="form-check-label ms-2" for="autoApproveSwitch">
-              <span *ngIf="autoApproveLoading" class="spinner-border spinner-border-sm"></span>
-              <span *ngIf="!autoApproveLoading">{{ autoApprove ? 'Enabled' : 'Disabled' }}</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- APA Agreement Template Management -->
-      <div class="card mb-4 border-warning">
-        <div class="card-header bg-warning bg-opacity-10 d-flex justify-content-between align-items-center"
-             style="cursor: pointer;" (click)="showTemplateSection = !showTemplateSection">
-          <h6 class="mb-0"><i class="bi bi-file-earmark-pdf me-2"></i>APA Agreement Template</h6>
-          <i class="bi" [ngClass]="showTemplateSection ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
-        </div>
-        <div class="card-body" *ngIf="showTemplateSection">
-          <!-- Loading -->
-          <div *ngIf="templateLoading" class="text-center py-3">
-            <span class="spinner-border spinner-border-sm"></span> Loading template info...
-          </div>
-
-          <!-- Current Template Info -->
-          <div *ngIf="!templateLoading && templateInfo">
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <div class="border rounded p-3 bg-light">
-                  <div class="d-flex align-items-center mb-2">
-                    <i class="bi bi-file-earmark-check text-success me-2 fs-4"></i>
-                    <div>
-                      <strong>Current Template</strong>
-                      <span class="badge ms-2" [ngClass]="templateInfo.isCustom ? 'bg-info' : 'bg-secondary'">
-                        {{ templateInfo.isCustom ? 'Custom' : 'Default' }}
-                      </span>
-                    </div>
-                  </div>
-                  <div class="small text-muted">
-                    <div><strong>Name:</strong> {{ templateInfo.templateInfo?.name || 'N/A' }}</div>
-                    <div><strong>Template ID:</strong> <code>{{ templateInfo.templateId }}</code></div>
-                    <div *ngIf="templateInfo.templateInfo?.lastModified">
-                      <strong>Last Modified:</strong> {{ templateInfo.templateInfo.lastModified | appDate:'medium' }}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="border rounded p-3">
-                  <h6 class="mb-2"><i class="bi bi-clock-history me-1"></i> Upload History</h6>
-                  <div *ngIf="templateInfo.uploadHistory?.length === 0" class="text-muted small">
-                    No uploads yet.
-                  </div>
-                  <div *ngFor="let h of templateInfo.uploadHistory?.slice(0, 5)" class="small mb-1">
-                    <i class="bi bi-dot"></i>
-                    <strong>{{ h.fileName }}</strong> ({{ formatFileSize(h.fileSize) }})
-                    — {{ h.mode === 'new' ? 'New Template' : 'Replaced' }}
-                    <span class="text-muted">{{ h.uploadedAt | appDate:'short' }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Alert Messages -->
-          <div *ngIf="templateError" class="alert alert-danger alert-dismissible fade show py-2">
-            {{ templateError }}
-            <button type="button" class="btn-close btn-sm" (click)="templateError = ''"></button>
-          </div>
-          <div *ngIf="templateSuccess" class="alert alert-success alert-dismissible fade show py-2">
-            {{ templateSuccess }}
-            <button type="button" class="btn-close btn-sm" (click)="templateSuccess = ''"></button>
-          </div>
-
-          <!-- Upload Form -->
-          <div class="border rounded p-3 mb-3">
-            <h6 class="mb-3"><i class="bi bi-upload me-1"></i> Upload New APA Agreement</h6>
-            <div class="row g-3 align-items-end">
-              <div class="col-md-5">
-                <label class="form-label">PDF File</label>
-                <input type="file" class="form-control" accept="application/pdf"
-                       (change)="onTemplateFileSelected($event)">
-              </div>
-              <div class="col-md-4">
-                <label class="form-label">Upload Mode</label>
-                <select class="form-select" [(ngModel)]="uploadMode">
-                  <option value="replace">Replace in Current Template</option>
-                  <option value="new">Create New Template</option>
-                </select>
-              </div>
-              <div class="col-md-3">
-                <button class="btn btn-warning w-100" [disabled]="!templateFile || templateUploading"
-                        (click)="uploadTemplate()">
-                  <span *ngIf="templateUploading" class="spinner-border spinner-border-sm me-1"></span>
-                  {{ templateUploading ? 'Uploading...' : 'Upload & Apply' }}
-                </button>
-              </div>
-            </div>
-            <div class="form-text mt-2">
-              <strong>Replace:</strong> Swaps the PDF behind the current Zoho Sign template and carries over its existing field positions automatically.<br>
-              <strong>Create New:</strong> Creates a brand new Zoho Sign template and sets it as active (you'll need to position the signing fields again in Zoho Sign's template editor).
-            </div>
-          </div>
-
-          <!-- Revert Button -->
-          <div *ngIf="templateInfo?.isCustom" class="text-end">
-            <button class="btn btn-outline-secondary btn-sm" (click)="revertTemplate()" [disabled]="templateUploading">
-              <i class="bi bi-arrow-counterclockwise me-1"></i> Revert to Default Template
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Filters -->
-      <div class="card mb-4">
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-3">
-              <label class="form-label">Status</label>
-              <select class="form-select" [(ngModel)]="statusFilter" (change)="applyFilters()">
-                <option value="all">All Status</option>
-                <option value="pending_signature">Pending Signature</option>
-                <option value="pending_payment">Pending Payment</option>
-                <option value="completed">Awaiting Review</option>
-                <option value="pending_resignature">Awaiting Re-signature</option>
-                <option value="pending_review">Re-signed, Awaiting Review</option>
-                <option value="active">Active</option>
-                <option value="rejected">Rejected</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Search</label>
-              <div class="input-group">
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  [(ngModel)]="searchQuery"
-                  placeholder="Search by name or email..."
-                  (keyup.enter)="applyFilters()">
-                <button class="btn btn-primary" (click)="applyFilters()">
-                  <i class="bi bi-search"></i>
-                </button>
-              </div>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label d-block">&nbsp;</label>
-              <button class="btn btn-outline-secondary w-100" (click)="searchQuery=''; statusFilter='all'; applyFilters()">
-                <i class="bi bi-x-circle me-1"></i>Clear Filters
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Error Message -->
-      <div *ngIf="error" class="alert alert-danger">
-        {{ error }}
-      </div>
-
-      <!-- Loading -->
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-      </div>
-
-      <!-- Applications Table -->
-      <div *ngIf="!loading" class="card">
-        <div class="card-body">
-          <div class="table-responsive">
-            <table class="table table-hover">
-              <thead>
-                <tr>
-                  <th>Applicant</th>
-                  <th>Email</th>
-                  <th>Recruiter</th>
-                  <th>Status</th>
-                  <th>Submitted</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let app of applications" style="cursor: pointer;">
-                  <td (click)="viewApplication(app._id)">
-                    {{ app.personalInfo.legalFirstName }} {{ app.personalInfo.legalLastName }}
-                  </td>
-                  <td (click)="viewApplication(app._id)">{{ app.personalInfo.email }}</td>
-                  <td (click)="viewApplication(app._id)">{{ app.recruitingInfo.recruiterFullName }}</td>
-                  <td (click)="viewApplication(app._id)">
-                    <span class="badge" [ngClass]="getStatusBadgeClass(app.status)">
-                      {{ getStatusLabel(app.status) }}
-                    </span>
-                  </td>
-                  <td (click)="viewApplication(app._id)">{{ app.submittedAt | appDate:'short' }}</td>
-                  <td>
-                    <button class="btn btn-sm btn-primary" (click)="viewApplication(app._id)">
-                      <i class="bi bi-eye"></i> View
-                    </button>
-                  </td>
-                </tr>
-                <tr *ngIf="applications.length === 0">
-                  <td colspan="6" class="text-center py-4 text-muted">
-                    No applications found
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Pagination -->
-          <nav *ngIf="totalPages > 1" aria-label="Applications pagination">
-            <ul class="pagination justify-content-center mb-0">
-              <li class="page-item" [class.disabled]="currentPage === 1">
-                <button class="page-link" (click)="changePage(currentPage - 1)">Previous</button>
-              </li>
-              <li class="page-item" *ngFor="let page of [].constructor(totalPages); let i = index"
-                  [class.active]="currentPage === i + 1">
-                <button class="page-link" (click)="changePage(i + 1)">{{ i + 1 }}</button>
-              </li>
-              <li class="page-item" [class.disabled]="currentPage === totalPages">
-                <button class="page-link" (click)="changePage(currentPage + 1)">Next</button>
-              </li>
-            </ul>
-          </nav>
-
-          <p class="text-muted small text-center mt-3 mb-0">
-            Showing {{ applications.length }} of {{ total }} applications
-          </p>
-        </div>
-      </div>
-
     </div>
   </div>
-</div>
+
+  <div *ngIf="templateError" class="alert alert-danger alert-dismissible fade show py-2">
+    {{ templateError }}
+    <button type="button" class="btn-close" (click)="templateError = ''" aria-label="Dismiss"></button>
+  </div>
+  <div *ngIf="templateSuccess" class="alert alert-success alert-dismissible fade show py-2">
+    {{ templateSuccess }}
+    <button type="button" class="btn-close" (click)="templateSuccess = ''" aria-label="Dismiss"></button>
+  </div>
+
+  <div class="apa-panel">
+    <h6 class="mb-3"><i class="bi bi-upload me-2"></i>Upload new APA agreement</h6>
+    <div class="row g-3 align-items-end">
+      <div class="col-12">
+        <label class="form-label" for="apaFile">PDF file</label>
+        <input id="apaFile" type="file" class="form-control" accept="application/pdf" (change)="onTemplateFileSelected($event)">
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="apaMode">Upload mode</label>
+        <select id="apaMode" class="form-select" [(ngModel)]="uploadMode">
+          <option value="replace">Replace in current template</option>
+          <option value="new">Create new template</option>
+        </select>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-gold w-100" [disabled]="!templateFile || templateUploading" (click)="uploadTemplate()">
+          <span *ngIf="templateUploading" class="spinner-border spinner-border-sm me-1"></span>
+          {{ templateUploading ? 'Uploading...' : 'Upload & apply' }}
+        </button>
+      </div>
+    </div>
+    <div class="form-text mt-3">
+      <strong>Replace</strong> swaps the PDF behind the current Zoho Sign template and carries over its existing field positions automatically.<br>
+      <strong>Create new</strong> creates a brand new Zoho Sign template and sets it as active (you will need to position the signing fields again in Zoho Sign's template editor).
+    </div>
+  </div>
+
+  <div *ngIf="templateInfo?.isCustom" class="text-end mt-3">
+    <button class="btn btn-outline-secondary btn-sm" (click)="revertTemplate()" [disabled]="templateUploading">
+      <i class="bi bi-arrow-counterclockwise me-1"></i>Revert to default template
+    </button>
+  </div>
+  </div>
+</aside>

@@ -26,7 +26,8 @@ interface HealthData {
 
 @Component({
   selector: 'app-system-monitoring',
-  templateUrl: './system-monitoring.component.html'
+  templateUrl: './system-monitoring.component.html',
+  styleUrls: ['./system-monitoring.component.css', '../admin-shared.css']
 })
 export class SystemMonitoringComponent implements OnInit, OnDestroy {
   health: HealthData | null = null;

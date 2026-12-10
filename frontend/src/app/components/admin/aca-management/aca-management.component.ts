@@ -1,11 +1,12 @@
 import { getAppTimezone } from '../../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AcaService, AcaBatch, AcaUploadResult, TierEntry, AcaTierOverride } from '../../../services/aca.service';
 
 @Component({
   selector: 'app-aca-management',
   templateUrl: './aca-management.component.html',
-  styleUrls: ['./aca-management.component.css']
+  styleUrls: ['./aca-management.component.css', '../admin-shared.css']
 })
 export class AcaManagementComponent implements OnInit {
   // ── Upload state ──
@@ -32,7 +33,26 @@ export class AcaManagementComponent implements OnInit {
   confirmDeleteBatch: string | null = null;
 
   // ── Tier configuration (5.12) ──
-  activeTab: 'upload' | 'tiers' = 'upload';
+  activeTab: 'history' | 'upload' | 'tiers' = 'history';
+
+  batchColumns: DtColumn[] = [
+    { key: '_id', label: 'Period', locked: true, value: (b: any) => this.formatBatch(b._id) },
+    { key: 'agentCount', label: 'Agents', type: 'number', align: 'end' },
+    { key: 'totalClients', label: 'Total clients', type: 'number', align: 'end' },
+    { key: 'producingAgents', label: 'Producing', type: 'number', align: 'end' },
+    { key: 'uploadedAt', label: 'Uploaded', type: 'date' },
+    { key: 'uploadedByName', label: 'By' }
+  ];
+  recordColumns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, value: (r: any) => r.agent?.name || r.agentName || '' },
+    { key: 'email', label: 'Email', value: (r: any) => r.agent?.email || r.agentEmail || '' },
+    { key: 'clientCount', label: 'Clients', type: 'number', align: 'end' },
+    { key: 'verifiedPremium', label: 'Verified premium', type: 'currency', align: 'end' },
+    { key: 'isProducing', label: 'Producing', value: (r: any) => r.isProducing ? 'Yes' : 'No' }
+  ];
+  get latestBatch(): any {
+    return [...this.batches].sort((a: any, b: any) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())[0];
+  }
   tiers: TierEntry[] = [];
   tiersLoading = false;
   tiersSaving = false;

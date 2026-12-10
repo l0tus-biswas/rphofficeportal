@@ -1,65 +1,33 @@
+<div class="container-fluid">
+  <app-page-header title="Language" subtitle="Choose the language used across the portal. Pages are translated automatically." icon="bi-translate">
+    <button class="btn btn-outline-secondary" (click)="resetToEnglish()">
+      <i class="bi bi-arrow-counterclockwise me-2"></i>Reset to English
+    </button>
+  </app-page-header>
 
-<div class="container-fluid mt-4">
-  <div class="row justify-content-center">
-    <div class="col-lg-8">
-      <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-          <h4 class="mb-0">
-            <i class="bi bi-translate me-2"></i>Translation Settings
-          </h4>
-        </div>
-        <div class="card-body">
-          <div class="alert alert-info">
-            <i class="bi bi-info-circle me-2"></i>
-            Select your preferred language. The entire website will be translated automatically.
-          </div>
-
-          <div class="mb-4">
-            <h5 class="mb-3">Current Language</h5>
-            <div class="alert alert-success">
-              <i class="bi bi-check-circle me-2"></i>
-              <strong>{{ translationService.getCurrentLanguageName() }}</strong>
-              <small class="d-block mt-1 text-muted">
-                Language Code: <code>{{ translationService.currentLanguage }}</code>
-              </small>
-            </div>
-          </div>
-
-          <h5 class="mb-3">Available Languages</h5>
-          <div class="row g-3">
-            <div class="col-md-6" *ngFor="let language of translationService.languages">
-              <div class="card language-card"
-                   [class.active]="translationService.isLanguageActive(language.code)"
-                   (click)="changeLanguage(language.code)"
-                   style="cursor: pointer;">
-                <div class="card-body d-flex justify-content-between align-items-center">
-                  <div>
-                    <i class="bi bi-globe2 me-2"></i>
-                    <strong>{{ language.name }}</strong>
-                  </div>
-                  <div *ngIf="translationService.isLanguageActive(language.code)">
-                    <i class="bi bi-check-circle-fill text-success"></i>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-4">
-            <button class="btn btn-outline-secondary" (click)="resetToEnglish()">
-              <i class="bi bi-arrow-counterclockwise me-2"></i>
-              Reset to English
-            </button>
-          </div>
-
-          <div class="mt-4">
-            <div class="alert alert-warning">
-              <i class="bi bi-exclamation-triangle me-2"></i>
-              <strong>Note:</strong> Translation is powered by Google Translate. Some technical terms may not be translated accurately.
-            </div>
-          </div>
-        </div>
+  <div class="lang-wrap">
+    <div class="current">
+      <span class="current-icon"><i class="bi bi-check2-circle"></i></span>
+      <div>
+        <div class="current-label">Current language</div>
+        <div class="current-name">{{ translationService.getCurrentLanguageName() }} <code>{{ translationService.currentLanguage }}</code></div>
       </div>
     </div>
+
+    <h2 class="section-title">Available languages</h2>
+    <div class="row g-3" role="radiogroup" aria-label="Available languages">
+      <div class="col-sm-6 col-xl-4" *ngFor="let language of translationService.languages">
+        <button type="button" class="lang-option" role="radio"
+                [class.active]="translationService.isLanguageActive(language.code)"
+                [attr.aria-checked]="translationService.isLanguageActive(language.code)"
+                (click)="changeLanguage(language.code)">
+          <i class="bi bi-globe2"></i>
+          <span class="lang-name">{{ language.name }}</span>
+          <i *ngIf="translationService.isLanguageActive(language.code)" class="bi bi-check-circle-fill lang-check"></i>
+        </button>
+      </div>
+    </div>
+
+    <p class="lang-note"><i class="bi bi-info-circle me-2"></i>Translation is powered by Google Translate. Some technical and insurance terms may not translate accurately.</p>
   </div>
 </div>

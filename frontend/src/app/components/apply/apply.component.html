@@ -36,15 +36,15 @@
             <div class="d-flex justify-content-between align-items-center mb-2">
               <div>
                 <small class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Step</small>
-                <p class="mb-0 fw-bold" style="color: #1e293b;">{{ currentSection }} of {{ totalSections }}</p>
+                <p class="mb-0 fw-bold" style="color: var(--navy-900);">{{ currentSection }} of {{ totalSections }}</p>
               </div>
               <div class="text-end">
                 <small class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Complete</small>
-                <p class="mb-0 fw-bold" style="color: #6366f1;">{{ progressPercentage | number:'1.0-0' }}%</p>
+                <p class="mb-0 fw-bold" style="color: var(--navy-700);">{{ progressPercentage | number:'1.0-0' }}%</p>
               </div>
             </div>
             <div class="progress progress-pill">
-              <div class="progress-bar bg-primary" role="progressbar" [style.width.%]="progressPercentage"></div>
+              <div class="progress-bar" role="progressbar" [style.width.%]="progressPercentage" [attr.aria-valuenow]="progressPercentage" aria-valuemin="0" aria-valuemax="100" aria-label="Application progress"></div>
             </div>
             <p class="text-muted text-center mt-2 mb-0" style="font-size: 0.75rem;"><i class="bi bi-clock me-1"></i>~{{ 10 - (currentSection * 2) }} min remaining</p>
           </div>
@@ -58,10 +58,10 @@
       <div class="col-12 col-lg-8">
 
         <!-- Invalid Referral Code Message -->
-        <div *ngIf="invalidReferral" class="card shadow border-0">
+        <div *ngIf="invalidReferral" class="card border-0">
           <div class="card-body p-5 text-center">
             <div class="mb-4">
-              <i class="bi bi-x-circle" style="font-size: 4rem; color: #dc3545;"></i>
+              <i class="bi bi-x-circle text-danger" style="font-size: 4rem;"></i>
             </div>
             <h2 class="mb-3">Access Forbidden</h2>
             <p class="mb-4 text-muted">Invalid or inactive referral code</p>
@@ -76,7 +76,7 @@
         <div *ngIf="isPendingSignature && !invalidReferral && !showInstructions" class="card shadow border-0 border-warning">
           <div class="card-body p-5">
             <div class="text-center mb-4">
-              <i class="bi bi-exclamation-triangle" style="font-size: 4rem; color: #ff9800;"></i>
+              <i class="bi bi-exclamation-triangle" style="font-size: 4rem; color: var(--gold-600);"></i>
             </div>
             
             <h2 class="text-center mb-3 text-warning">Signature Still Pending</h2>
@@ -134,7 +134,7 @@
             <!-- Header -->
             <div class="form-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
               <div>
-                <span class="badge rounded-pill mb-2" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); font-size: 0.7rem; padding: 0.4rem 0.8rem;">Application</span>
+                <span class="badge rounded-pill mb-2" style="background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%); font-size: 0.7rem; padding: 0.4rem 0.8rem;">Application</span>
                 <h2 class="mb-2">Let's get started</h2>
                 <p class="text-muted mb-0">Fill out each section—we'll guide you every step of the way.</p>
               </div>
@@ -753,7 +753,7 @@
         <div *ngIf="showInstructions" class="card shadow border-0 mt-4">
           <div class="card-body p-5 text-center">
             <div class="mb-4">
-              <i class="bi bi-file-earmark-text" style="font-size: 4rem; color: #4CAF50;"></i>
+              <i class="bi bi-file-earmark-text" style="font-size: 4rem; color: var(--success);"></i>
             </div>
             
             <h2 class="mb-3 text-success">Application Submitted Successfully!</h2>
@@ -799,7 +799,7 @@
                 <p class="text-uppercase text-muted small mb-0" style="font-size: 0.65rem; letter-spacing: 0.1em;">Checklist</p>
                 <h6 class="mb-0 fw-bold">Your Progress</h6>
               </div>
-              <span class="badge rounded-pill" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); font-size: 0.75rem;">{{ progressPercentage | number:'1.0-0' }}%</span>
+              <span class="badge rounded-pill" style="background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%); font-size: 0.75rem;">{{ progressPercentage | number:'1.0-0' }}%</span>
             </div>
             <div class="progress progress-pill mb-4">
               <div class="progress-bar bg-primary" role="progressbar" [style.width.%]="progressPercentage"></div>
@@ -821,13 +821,13 @@
         <div class="card summary-card shadow-sm mb-4">
           <div class="card-body">
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); display: grid; place-items: center;"><i class="bi bi-lightbulb" style="color: #d97706;"></i></span>
+              <span style="width: 32px; height: 32px; border-radius: 10px; background: var(--gold-50); display: grid; place-items: center;"><i class="bi bi-lightbulb" style="color: var(--gold-600);"></i></span>
               <h6 class="mb-0 fw-bold">Need help?</h6>
             </div>
             <p class="text-muted small mb-3">Your data is encrypted and secure. Reach out anytime.</p>
             <ul class="list-unstyled mb-0">
               <li class="d-flex align-items-start mb-3">
-                <span class="support-icon" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);"><i class="bi bi-chat-dots" style="color: #2563eb;"></i></span>
+                <span class="support-icon" style="background: var(--info-light);"><i class="bi bi-chat-dots" style="color: var(--info);"></i></span>
                 <div>
                   <p class="fw-semibold mb-0" style="font-size: 0.9rem;">Your Recruiter</p>
                   <small class="text-muted" *ngIf="recruiterName">{{ recruiterName }} can help with questions.</small>
@@ -835,14 +835,14 @@
                 </div>
               </li>
               <li class="d-flex align-items-start mb-3">
-                <span class="support-icon" style="background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);"><i class="bi bi-envelope" style="color: #16a34a;"></i></span>
+                <span class="support-icon" style="background: var(--success-light);"><i class="bi bi-envelope" style="color: var(--success);"></i></span>
                 <div>
                   <p class="fw-semibold mb-0" style="font-size: 0.9rem;">Success Team</p>
                   <small class="text-muted">success&#64;rhpoffice.com</small>
                 </div>
               </li>
               <li class="d-flex align-items-start">
-                <span class="support-icon" style="background: linear-gradient(135deg, #fae8ff 0%, #f5d0fe 100%);"><i class="bi bi-shield-check" style="color: #9333ea;"></i></span>
+                <span class="support-icon" style="background: var(--gold-50);"><i class="bi bi-shield-check" style="color: var(--gold-600);"></i></span>
                 <div>
                   <p class="fw-semibold mb-0" style="font-size: 0.9rem;">Zoho Sign Secure</p>
                   <small class="text-muted">Legal e-signatures with audit trail.</small>
@@ -855,20 +855,20 @@
         <div class="card summary-card shadow-sm">
           <div class="card-body">
             <div class="d-flex align-items-center gap-2 mb-3">
-              <span style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); display: grid; place-items: center;"><i class="bi bi-pen" style="color: #ffffff;"></i></span>
+              <span style="width: 32px; height: 32px; border-radius: 10px; background: var(--navy-900); display: grid; place-items: center;"><i class="bi bi-pen" style="color: #fff;"></i></span>
               <h6 class="mb-0 fw-bold">What's Next</h6>
             </div>
-            <div class="p-3 rounded-3 mb-3" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);">
+            <div class="p-3 rounded-3 mb-3" style="background: var(--gray-50);">
               <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="badge" style="background: #22c55e; font-size: 0.65rem;">1</span>
+                <span class="badge" style="background: var(--success); font-size: 0.65rem;">1</span>
                 <small class="fw-semibold">Complete this form</small>
               </div>
               <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="badge" style="background: #6366f1; font-size: 0.65rem;">2</span>
+                <span class="badge" style="background: var(--navy-700); font-size: 0.65rem;">2</span>
                 <small class="fw-semibold">Sign via Zoho Sign</small>
               </div>
               <div class="d-flex align-items-center gap-2">
-                <span class="badge" style="background: #94a3b8; font-size: 0.65rem;">3</span>
+                <span class="badge" style="background: var(--gray-500); font-size: 0.65rem;">3</span>
                 <small class="text-muted">Setup $20/mo subscription</small>
               </div>
             </div>

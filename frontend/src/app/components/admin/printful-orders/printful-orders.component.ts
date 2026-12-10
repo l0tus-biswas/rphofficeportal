@@ -1,11 +1,13 @@
 import { getAppTimezone } from '../../../services/timezone.service';
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { BusinessCardsService, AdminOrderRecord } from '../../../services/business-cards.service';
 
 @Component({
   selector: 'app-printful-orders',
   templateUrl: './printful-orders.component.html',
-  styleUrls: ['./printful-orders.component.css']
+  styleUrls: ['./printful-orders.component.css', '../admin-shared.css']
 })
 export class PrintfulOrdersComponent implements OnInit {
   orders: AdminOrderRecord[] = [];
@@ -39,6 +41,28 @@ export class PrintfulOrdersComponent implements OnInit {
   actionError = '';
   actionSuccess = '';
   notesInput = '';
+
+  columns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, width: '200px', value: (o: any) => (o.user?.name || 'Unknown') + ' ' + (o.user?.email || '') },
+    { key: 'product', label: 'Product', width: '200px', value: (o: any) => (o.cardName || o.product?.name || 'Product') + ' ' + (o.product?.variantName || '') },
+    { key: 'qty', label: 'Qty', type: 'number', align: 'end', hidden: true, value: (o: any) => o.product?.quantity || 1 },
+    { key: 'total', label: 'Total', type: 'currency', align: 'end' },
+    { key: 'paymentStatus', label: 'Payment', value: (o: any) => this.getStatusLabel(o.paymentStatus) },
+    { key: 'adminStatus', label: 'Status', value: (o: any) => this.getStatusLabel(o.adminStatus) },
+    { key: 'created', label: 'Date', type: 'date' }
+  ];
+
+  get hasFilters(): boolean { return this.filterStatus !== 'all' || this.filterPayment !== 'all' || !!this.searchQuery.trim(); }
+
+  bulkApprove(rows: any[], clear: () => void): void {
+    const targets = rows.filter(r => r.adminStatus === 'pending_review');
+    if (!targets.length) { clear(); return; }
+    if (!confirm(`Approve ${targets.length} order${targets.length === 1 ? '' : 's'}?`)) return;
+    forkJoin(targets.map(r => this.svc.approveOrder(r.id, undefined))).subscribe({
+      next: () => { this.actionSuccess = `${targets.length} order${targets.length === 1 ? '' : 's'} approved.`; clear(); this.loadOrders(); setTimeout(() => this.actionSuccess = '', 3000); },
+      error: (err) => { this.actionError = err?.error?.message || 'Failed to approve some orders.'; this.loadOrders(); }
+    });
+  }
 
   constructor(private svc: BusinessCardsService) {}
 
@@ -198,22 +222,22 @@ export class PrintfulOrdersComponent implements OnInit {
 
   getStatusClass(status: string): string {
     const map: { [key: string]: string } = {
-      'pending_review': 'bg-warning text-dark',
-      'approved': 'bg-success',
-      'rejected': 'bg-danger',
-      'deleted': 'bg-dark',
-      'paid': 'bg-success',
-      'unpaid': 'bg-secondary',
-      'pending': 'bg-warning text-dark',
-      'refunded': 'bg-info',
-      'failed': 'bg-danger',
-      'draft': 'bg-warning text-dark',
-      'not_submitted': 'bg-secondary',
-      'inprocess': 'bg-primary',
-      'fulfilled': 'bg-success',
-      'canceled': 'bg-danger'
+      'pending_review': 'chip-warning',
+      'approved': 'chip-success',
+      'rejected': 'chip-danger',
+      'deleted': 'chip-danger',
+      'paid': 'chip-success',
+      'unpaid': '',
+      'pending': 'chip-warning',
+      'refunded': 'chip-info',
+      'failed': 'chip-danger',
+      'draft': 'chip-warning',
+      'not_submitted': '',
+      'inprocess': 'chip-info',
+      'fulfilled': 'chip-success',
+      'canceled': 'chip-danger'
     };
-    return map[status] || 'bg-secondary';
+    return map[status] || '';
   }
 
   getStatusLabel(status: string): string {

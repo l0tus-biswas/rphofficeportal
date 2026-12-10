@@ -33,7 +33,7 @@
 
 .modal-header {
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--gray-200);
 }
 
 .modal-body {
@@ -42,9 +42,23 @@
 
 .modal-footer {
   padding: 1rem 1.5rem;
-  border-top: 1px solid #dee2e6;
+  border-top: 1px solid var(--gray-200);
 }
 
 .note-item {
-  border-left: 3px solid #0d6efd;
+  border-left: 3px solid var(--navy-700);
 }
+
+.carrier-filter { max-width: 240px; }
+.date-filter { max-width: 170px; }
+@media (max-width: 767.98px) { .carrier-filter, .date-filter { max-width: none; flex: 1 1 100%; } }
+
+.latest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; background: var(--gold-50); border: 1px solid var(--gold-300); border-radius: var(--card-radius); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+.latest-title { font-size: 1.7rem; margin: .15rem 0 .4rem; }
+.latest-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.latest-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.dt-extra { display: contents; }
+.dt-extra .carrier-filter { width: 180px; }
+.dt-extra .date-filter { width: auto; }
+.chip-btn { border: 0; cursor: pointer; min-height: 28px; min-width: 28px; }
+@media (max-width: 575.98px) { .latest { padding: 1.1rem; } .latest-actions { width: 100%; } .latest-actions .btn { flex: 1; } .dt-extra .carrier-filter, .dt-extra .date-filter { width: 100%; } }

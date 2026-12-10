@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AgentService } from '../../services/agent.service';
+import { AuthService } from '../../services/auth.service';
+import { DtColumn } from '../../ui/data-table/data-table.component';
 
 @Component({
   selector: 'app-recruits',
@@ -10,6 +12,25 @@ export class RecruitsComponent implements OnInit {
   recruits: any[] = [];
   stats: any = { total: 0, active: 0, inactive: 0, filtered: 0 };
   loading = false;
+  statusView = 'all';
+  views = [{ key: 'all', label: 'Everyone' }, { key: 'active', label: 'Active' }, { key: 'inactive', label: 'Inactive' }];
+  myReferralCode = '';
+  get referralLink(): string { return window.location.origin + '/apply?ref=' + this.myReferralCode; }
+  columns: DtColumn[] = [
+    { key: 'recruit', label: 'Recruit', locked: true, value: (r: any) => r.name + ' ' + r.email },
+    { key: 'status', label: 'Status', value: (r: any) => this.getStatusText(r.isActive) },
+    { key: 'role', label: 'Role' },
+    { key: 'phone', label: 'Phone', value: (r: any) => r.phone || '' },
+    { key: 'location', label: 'Location', value: (r: any) => [r.city, r.state].filter(x => !!x).join(', ') },
+    { key: 'joined', label: 'Joined', type: 'date', value: (r: any) => r.createdAt },
+    { key: 'referral', label: 'Referral code', hidden: true, value: (r: any) => r.referralCode || '' }
+  ];
+  get rows(): any[] {
+    if (this.statusView === 'active') return this.recruits.filter(r => r.isActive);
+    if (this.statusView === 'inactive') return this.recruits.filter(r => !r.isActive);
+    return this.recruits;
+  }
+  initials(name: string): string { return (name || '?').split(/\s+/).map((p: string) => p[0]).slice(0, 2).join('').toUpperCase(); }
   error = '';
   
   // Filters
@@ -19,12 +40,13 @@ export class RecruitsComponent implements OnInit {
   
   // Pagination
   currentPage = 1;
-  pageSize = 12;
+  pageSize = 500;
   totalPages = 1;
 
-  constructor(private agentService: AgentService) { }
+  constructor(private agentService: AgentService, private authService: AuthService) { }
 
   ngOnInit(): void {
+    this.myReferralCode = this.authService.getCurrentUser()?.referralCode || '';
     this.loadRecruits();
   }
 

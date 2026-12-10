@@ -136,7 +136,7 @@ export class DownlineComponent implements OnInit {
   }
 
   getLevelColor(level: number): string {
-    const colors = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997'];
+    const colors = ['var(--navy-700)', 'var(--success)', 'var(--gold-500)', 'var(--danger)', 'var(--gold-600)', 'var(--info)'];
     return colors[(level - 1) % colors.length];
   }
 

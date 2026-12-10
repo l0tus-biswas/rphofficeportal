@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ProductionService, IncomePaidEntry, ProductionSubmission, CustomFieldDef } from '../../../services/production.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
@@ -8,6 +9,26 @@ import { AuthService } from '../../../services/auth.service';
   styleUrls: ['./income-paid.component.css']
 })
 export class IncomePaidComponent implements OnInit {
+  tab: 'entries' | 'log' = 'entries';
+  entryColumns: DtColumn[] = [
+    { key: 'policy', label: 'Client / policy', value: (e: any) => { const s = this.getEntrySubmission(e); return s ? s.clientName + ' ' + s.productSold : ''; } },
+    { key: 'datePaid', label: 'Date paid by carrier', type: 'date', value: (e: any) => e.datePaidByCarrier },
+    { key: 'amount', label: 'Amount', type: 'currency' },
+    { key: 'notes', label: 'Notes', value: (e: any) => e.notes || '' },
+    { key: 'status', label: 'Status', value: (e: any) => e.status }
+  ];
+  policyColumns: DtColumn[] = [
+    { key: 'date', label: 'Date', type: 'date', value: (s: any) => s.submissionDate },
+    { key: 'client', label: 'Client', value: (s: any) => s.clientName },
+    { key: 'product', label: 'Product', value: (s: any) => s.productSold },
+    { key: 'carrier', label: 'Carrier', value: (s: any) => s.carrier?.name || '' },
+    { key: 'premium', label: 'Premium', type: 'currency', value: (s: any) => s.premiumAmount },
+    { key: 'status', label: 'Status', value: (s: any) => s.status }
+  ];
+
+  totalFor(status: string): number { return this.myIncomePaid.filter(e => e.status === status).reduce((t, e) => t + (e.amount || 0), 0); }
+  countFor(status: string): number { return this.myIncomePaid.filter(e => e.status === status).length; }
+
   isAdmin = false;
   error = '';
   success = '';

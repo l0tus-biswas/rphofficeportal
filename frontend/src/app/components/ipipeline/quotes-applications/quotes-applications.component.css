@@ -1,0 +1,10 @@
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+.tool-card { transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.tool-card:hover { border-color: var(--gold-500); box-shadow: var(--card-shadow); transform: translateY(-2px); }
+.tool-card:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.tool-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--gold-50); color: var(--gold-600); font-size: 1.5rem; }
+.card-title { font-family: var(--font-body); font-size: 1.05rem; font-weight: 600; color: var(--navy-900); }
+.tool-cta { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .9rem; color: var(--navy-700); min-height: 24px; }
+.tool-card:hover .tool-cta { color: var(--gold-600); }
+.min-w-0 { min-width: 0; }
+@media (max-width: 767.98px) { .tool-grid { grid-template-columns: 1fr; } }

@@ -1,19 +1,29 @@
-<div class="support-page">
-  <div class="container-fluid py-4">
+<div class="container-fluid">
+  <app-page-header title="Support" subtitle="Reach the right team and we'll get back to you." icon="bi-life-preserver"></app-page-header>
 
-    <div class="mb-4">
-      <h2 class="mb-0"><i class="bi bi-life-preserver me-2"></i>Support</h2>
+  <div class="row g-4 support-grid">
+    <div class="col-md-6">
+      <a class="contact-card" href="mailto:admin@rhpinsurance.com">
+        <span class="cc-icon"><i class="bi bi-headset"></i></span>
+        <div class="cc-body">
+          <h2 class="cc-title">General support</h2>
+          <p class="cc-desc">Account access, portal questions, billing and anything else.</p>
+          <span class="cc-mail">admin&#64;rhpinsurance.com</span>
+        </div>
+        <i class="bi bi-arrow-up-right cc-go" aria-hidden="true"></i>
+      </a>
     </div>
-
-    <div class="card border-0 shadow-sm">
-      <div class="card-body">
-        <p class="mb-3">
-          For any support questions, email <a href="mailto:admin@rhpinsurance.com">admin&#64;rhpinsurance.com</a>.
-        </p>
-        <p class="mb-0">
-          For contracting questions, email <a href="mailto:contracts@rhpinsurance.com">contracts&#64;rhpinsurance.com</a>.
-        </p>
-      </div>
+    <div class="col-md-6">
+      <a class="contact-card" href="mailto:contracts@rhpinsurance.com">
+        <span class="cc-icon"><i class="bi bi-file-earmark-text"></i></span>
+        <div class="cc-body">
+          <h2 class="cc-title">Contracting</h2>
+          <p class="cc-desc">Carrier appointments, contracting status and licensing paperwork.</p>
+          <span class="cc-mail">contracts&#64;rhpinsurance.com</span>
+        </div>
+        <i class="bi bi-arrow-up-right cc-go" aria-hidden="true"></i>
+      </a>
     </div>
   </div>
+  <p class="support-note"><i class="bi bi-info-circle me-2"></i>Tip: include your name and the email on your account so we can help faster.</p>
 </div>

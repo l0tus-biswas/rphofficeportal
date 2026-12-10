@@ -1,200 +1,153 @@
 
 <div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col">
-      <h2 class="mb-0"><i class="bi bi-award-fill me-2"></i>Carrier Appointments</h2>
-      <p class="text-muted">Review and approve agent carrier contract requests.</p>
-    </div>
-  </div>
+  <app-page-header title="Carrier appointments" icon="bi-award-fill"
+    subtitle="Review agent contract requests and manually set appointment status per carrier."
+    [crumbs]="[{label:'Admin'},{label:'Carrier appointments'}]"></app-page-header>
 
   <!-- Alerts -->
   <div class="alert alert-success alert-dismissible fade show" *ngIf="success" role="alert">
     <i class="bi bi-check-circle me-2"></i>{{ success }}
-    <button type="button" class="btn-close" (click)="success = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="success = ''"></button>
   </div>
   <div class="alert alert-danger alert-dismissible fade show" *ngIf="error" role="alert">
     <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
-    <button type="button" class="btn-close" (click)="error = ''"></button>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="error = ''"></button>
   </div>
 
-  <!-- ===== Manual Tracking: select an agent and manage all carriers ===== -->
-  <div class="card mb-4 border-primary">
-    <div class="card-header bg-primary text-white">
-      <h5 class="mb-0"><i class="bi bi-person-gear me-2"></i>Manage Agent Appointments</h5>
-    </div>
-    <div class="card-body">
-      <p class="text-muted small">
-        Select any agent to manually set their appointment status for each carrier.
-        Changes sync immediately to the agent's Carriers page.
-      </p>
-
-      <div class="row g-2 mb-3">
-        <div class="col-md-5">
-          <label class="form-label small fw-semibold">Search agent</label>
-          <input type="text" class="form-control" [(ngModel)]="agentSearch" placeholder="Search by name or email...">
-        </div>
-        <div class="col-md-7">
-          <label class="form-label small fw-semibold">Select agent</label>
-          <select class="form-select" [(ngModel)]="selectedAgentId" (change)="onAgentSelected()">
-            <option value="">-- Choose an agent --</option>
-            <option *ngFor="let a of filteredAgents" [value]="a._id">{{ a.name }} ({{ a.email }})</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Per-carrier status management -->
-      <div *ngIf="selectedAgentId">
-        <div *ngIf="manageLoading" class="text-center py-4">
-          <div class="spinner-border text-primary" role="status"></div>
-        </div>
-
-        <div *ngIf="!manageLoading && carriers.length === 0" class="text-center text-muted py-3">
-          No active carriers available.
-        </div>
-
-        <div *ngIf="!manageLoading && carriers.length > 0" class="table-responsive">
-          <table class="table table-hover align-middle">
-            <thead class="table-light">
-              <tr>
-                <th>Carrier</th>
-                <th>Category</th>
-                <th>Current Status</th>
-                <th class="text-end">Set Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let carrier of carriers">
-                <td><strong>{{ carrier.name }}</strong></td>
-                <td>
-                  <span *ngFor="let cat of carrier.category" class="badge bg-info text-dark me-1">{{ cat }}</span>
-                </td>
-                <td>
-                  <span class="badge" [ngClass]="statusBadgeClass(currentStatus(carrier))">
-                    {{ currentStatus(carrier) === 'Requested' ? 'Pending' : currentStatus(carrier) }}
-                  </span>
-                </td>
-                <td class="text-end">
-                  <div class="btn-group btn-group-sm" role="group">
-                    <button *ngFor="let opt of STATUS_OPTIONS" type="button" class="btn"
-                      [ngClass]="{
-                        'btn-success': opt === 'Appointed' && currentStatus(carrier) === 'Appointed',
-                        'btn-outline-success': opt === 'Appointed' && currentStatus(carrier) !== 'Appointed',
-                        'btn-warning': opt === 'Pending' && (currentStatus(carrier) === 'Pending' || currentStatus(carrier) === 'Requested'),
-                        'btn-outline-warning': opt === 'Pending' && currentStatus(carrier) !== 'Pending' && currentStatus(carrier) !== 'Requested',
-                        'btn-secondary': opt === 'Unappointed' && currentStatus(carrier) === 'Unappointed',
-                        'btn-outline-secondary': opt === 'Unappointed' && currentStatus(carrier) !== 'Unappointed'
-                      }"
-                      [disabled]="savingStatusId === carrier._id"
-                      (click)="setStatus(carrier, opt)">
-                      <span *ngIf="savingStatusId === carrier._id" class="spinner-border spinner-border-sm me-1"></span>
-                      {{ opt }}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+  <!-- Queue summary (click to filter) -->
+  <div class="kpi-row">
+    <button type="button" class="kpi kpi-gold" [class.active]="activeTab === 'queue' && filterStatus === 'Pending'" (click)="activeTab = 'queue'; filterStatus = 'Pending'; applyFilter()" aria-label="Show pending requests">
+      <div class="kpi-label">Awaiting appointment</div><div class="kpi-value">{{ pendingCount }}</div><div class="kpi-hint">agent requests to review</div>
+    </button>
+    <button type="button" class="kpi kpi-success" [class.active]="activeTab === 'queue' && filterStatus === 'Appointed'" (click)="activeTab = 'queue'; filterStatus = 'Appointed'; applyFilter()" aria-label="Show appointed">
+      <div class="kpi-label">Appointed</div><div class="kpi-value">{{ appointedCount }}</div><div class="kpi-hint">active contracts</div>
+    </button>
+    <button type="button" class="kpi" [class.active]="activeTab === 'queue' && filterStatus === 'Unappointed'" (click)="activeTab = 'queue'; filterStatus = 'Unappointed'; applyFilter()" aria-label="Show unappointed">
+      <div class="kpi-label">Unappointed</div><div class="kpi-value">{{ unappointedCount }}</div><div class="kpi-hint">removed or declined</div>
+    </button>
   </div>
 
-  <!-- ===== Appointment records history ===== -->
-  <h5 class="mb-2"><i class="bi bi-clock-history me-2"></i>Appointment Records</h5>
+  <ul class="nav nav-tabs mb-4" role="tablist">
+    <li class="nav-item"><a class="nav-link" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'queue'" (click)="activeTab = 'queue'"><i class="bi bi-inbox me-2"></i>Request queue<span class="chip chip-warning ms-1" *ngIf="pendingCount">{{ pendingCount }}</span></a></li>
+    <li class="nav-item"><a class="nav-link" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'agents'" (click)="activeTab = 'agents'"><i class="bi bi-person-gear me-2"></i>Manage by agent</a></li>
+  </ul>
 
-  <!-- Filter -->
-  <div class="d-flex gap-2 mb-3 flex-wrap">
-    <button class="btn btn-sm" [class.btn-primary]="filterStatus === ''" [class.btn-outline-primary]="filterStatus !== ''"
-      (click)="filterStatus = ''; applyFilter()">All</button>
-    <button class="btn btn-sm" [class.btn-warning]="filterStatus === 'Pending'" [class.btn-outline-warning]="filterStatus !== 'Pending'"
-      (click)="filterStatus = 'Pending'; applyFilter()">Pending</button>
-    <button class="btn btn-sm" [class.btn-warning]="filterStatus === 'Requested'" [class.btn-outline-warning]="filterStatus !== 'Requested'"
-      (click)="filterStatus = 'Requested'; applyFilter()">Requested</button>
-    <button class="btn btn-sm" [class.btn-success]="filterStatus === 'Appointed'" [class.btn-outline-success]="filterStatus !== 'Appointed'"
-      (click)="filterStatus = 'Appointed'; applyFilter()">Appointed</button>
-    <button class="btn btn-sm" [class.btn-secondary]="filterStatus === 'Unappointed'" [class.btn-outline-secondary]="filterStatus !== 'Unappointed'"
-      (click)="filterStatus = 'Unappointed'; applyFilter()">Unappointed</button>
+  <!-- ===== Appointment requests ===== -->
+  <div *ngIf="activeTab === 'queue'">
+    <app-data-table [columns]="reqColumns" [data]="filteredRequests" [loading]="loading" [selectable]="true" rowKey="_id"
+        storageKey="carrier-appointments" exportName="carrier-appointments" noun="requests" searchPlaceholder="Search agent or carrier"
+        emptyIcon="bi-award" emptyTitle="No appointment requests"
+        [emptyMessage]="filterStatus ? 'Nothing with this status. Try another filter.' : 'When agents request carrier contracts they will appear here for review.'">
+      <div dtFilters class="ca-filters btn-group flex-wrap" role="group" aria-label="Filter by status">
+        <button *ngFor="let f of ['', 'Pending', 'Requested', 'Appointed', 'Unappointed']" type="button" class="btn btn-sm"
+          [ngClass]="filterStatus === f ? 'btn-primary' : 'btn-outline-secondary'" [attr.aria-pressed]="filterStatus === f"
+          (click)="filterStatus = f; applyFilter()">{{ f || 'All' }}</button>
+      </div>
+
+      <ng-template dtCell="agent" let-req>
+        <div class="fw-semibold">{{ req.agent?.name }}</div>
+        <span class="cell-sub">{{ req.agent?.email }}</span>
+      </ng-template>
+      <ng-template dtCell="carrier" let-req>
+        <div class="fw-semibold">{{ req.carrier?.name }}</div>
+        <span class="cell-sub">{{ req.carrier?.category }}</span>
+      </ng-template>
+      <ng-template dtCell="status" let-req>
+        <span class="chip" [ngClass]="statusBadgeClass(req.status)">{{ req.status === 'Requested' ? 'Pending' : req.status }}</span>
+      </ng-template>
+      <ng-template dtCell="requestedAt" let-req><small class="text-muted text-nowrap">{{ req.requestedAt | appDate:'medium' }}</small></ng-template>
+      <ng-template dtCell="appointedAt" let-req><small class="text-muted text-nowrap">{{ req.appointedAt ? (req.appointedAt | appDate:'medium') : '—' }}</small></ng-template>
+      <ng-template dtCell="notes" let-req>
+        <button class="btn btn-sm btn-outline-secondary" (click)="openNotes(req)" [attr.aria-label]="'Notes (' + (req.notes?.length || 0) + ')'">
+          <i class="bi bi-chat-left-text me-1"></i>{{ req.notes?.length || 0 }}
+        </button>
+      </ng-template>
+
+      <ng-template #dtActions let-req>
+        <div class="d-inline-flex gap-1">
+          <button *ngIf="req.status === 'Requested' || req.status === 'Pending'" class="btn btn-primary btn-sm"
+            (click)="appoint(req)" [disabled]="appointingId === req._id">
+            <span *ngIf="appointingId === req._id" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="appointingId !== req._id" class="bi bi-check2-circle me-1"></i>Appoint
+          </button>
+          <button *ngIf="req.status === 'Appointed'" class="btn btn-outline-danger btn-sm"
+            (click)="unappoint(req)" [disabled]="unappointingId === req._id">
+            <span *ngIf="unappointingId === req._id" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="unappointingId !== req._id" class="bi bi-x-circle me-1"></i>Unappoint
+          </button>
+          <button *ngIf="req.status === 'Unappointed'" class="btn btn-outline-success btn-sm"
+            (click)="appoint(req)" [disabled]="appointingId === req._id">
+            <span *ngIf="appointingId === req._id" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="appointingId !== req._id" class="bi bi-arrow-repeat me-1"></i>Re-appoint
+          </button>
+        </div>
+      </ng-template>
+
+      <ng-template #dtBulk let-rows let-clear="clear">
+        <button type="button" class="btn btn-primary btn-sm" (click)="bulkAppoint(rows, clear)"><i class="bi bi-check2-circle me-1"></i>Appoint selected</button>
+      </ng-template>
+    </app-data-table>
   </div>
 
-  <!-- Table -->
-  <div class="card">
-    <div class="card-body">
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2 text-muted">Loading requests...</p>
+  <!-- ===== Manual tracking: select an agent and manage all carriers ===== -->
+  <div *ngIf="activeTab === 'agents'" class="ca-split">
+    <aside class="ca-agents" aria-label="Agents">
+      <div class="ca-agents-head">
+        <div class="fw-semibold">Agents</div>
+        <small class="text-muted">Pick an agent to set their status per carrier. Changes sync to the agent's Carriers page.</small>
+        <div class="ca-search mt-2">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" class="form-control" [(ngModel)]="agentSearch" placeholder="Search agent" aria-label="Search agent">
+        </div>
       </div>
+      <ul class="ca-agent-list" role="listbox" aria-label="Choose an agent">
+        <li *ngFor="let a of filteredAgents" role="option" [attr.aria-selected]="selectedAgentId === a._id">
+          <button type="button" class="ca-agent" [class.active]="selectedAgentId === a._id" (click)="selectedAgentId = a._id; onAgentSelected()">
+            <span class="ca-avatar" aria-hidden="true">{{ (a.name || '?').charAt(0) }}</span>
+            <span class="min-w-0"><span class="d-block fw-semibold text-truncate">{{ a.name }}</span><span class="d-block cell-sub text-truncate">{{ a.email }}</span></span>
+          </button>
+        </li>
+        <li *ngIf="!filteredAgents.length" class="p-3 text-muted small">No agents match.</li>
+      </ul>
+    </aside>
 
-      <div *ngIf="!loading && filteredRequests.length === 0" class="text-center py-5">
-        <i class="bi bi-inbox display-1 text-muted"></i>
-        <p class="mt-3 text-muted">No carrier requests found.</p>
-      </div>
+    <section class="ca-detail">
+      <app-empty-state *ngIf="!selectedAgentId" icon="bi-person-gear"
+        title="Select an agent" message="Their carriers and appointment status will appear here."></app-empty-state>
 
-      <div *ngIf="!loading && filteredRequests.length > 0" class="table-responsive">
-        <table class="table table-hover align-middle">
-          <thead class="table-light">
-            <tr>
-              <th>Agent</th>
-              <th>Carrier</th>
-              <th>Category</th>
-              <th>Status</th>
-              <th>Requested</th>
-              <th>Appointed</th>
-              <th>Notes</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let req of filteredRequests">
-              <td>
-                <div class="fw-semibold">{{ req.agent?.name }}</div>
-                <small class="text-muted">{{ req.agent?.email }}</small>
-              </td>
-              <td><strong>{{ req.carrier?.name }}</strong></td>
-              <td><span class="badge bg-info text-dark">{{ req.carrier?.category }}</span></td>
-              <td>
-                <span class="badge" [ngClass]="{
-                  'bg-success': req.status === 'Appointed',
-                  'bg-warning text-dark': req.status === 'Requested' || req.status === 'Pending',
-                  'bg-secondary': req.status === 'Unappointed'
-                }">
-                  {{ req.status === 'Requested' ? 'Pending' : req.status }}
-                </span>
-              </td>
-              <td><small class="text-muted">{{ req.requestedAt | appDate:'medium' }}</small></td>
-              <td><small class="text-muted">{{ req.appointedAt ? (req.appointedAt | appDate:'medium') : '—' }}</small></td>
-              <td>
-                <button class="btn btn-sm btn-outline-secondary position-relative" (click)="openNotes(req)">
-                  <i class="bi bi-chat-left-text"></i>
-                  <span *ngIf="req.notes && req.notes.length > 0"
-                    class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary">
-                    {{ req.notes!.length }}
-                  </span>
-                </button>
-              </td>
-              <td>
-                <div class="d-flex gap-1">
-                  <button *ngIf="req.status === 'Requested' || req.status === 'Pending'" class="btn btn-success btn-sm"
-                    (click)="appoint(req)" [disabled]="appointingId === req._id">
-                    <span *ngIf="appointingId === req._id" class="spinner-border spinner-border-sm me-1"></span>
-                    <i *ngIf="appointingId !== req._id" class="bi bi-check2-circle me-1"></i>Appoint
-                  </button>
-                  <button *ngIf="req.status === 'Appointed'" class="btn btn-outline-danger btn-sm"
-                    (click)="unappoint(req)" [disabled]="unappointingId === req._id">
-                    <span *ngIf="unappointingId === req._id" class="spinner-border spinner-border-sm me-1"></span>
-                    <i *ngIf="unappointingId !== req._id" class="bi bi-x-circle me-1"></i>Unappoint
-                  </button>
-                  <button *ngIf="req.status === 'Unappointed'" class="btn btn-outline-success btn-sm"
-                    (click)="appoint(req)" [disabled]="appointingId === req._id">
-                    <span *ngIf="appointingId === req._id" class="spinner-border spinner-border-sm me-1"></span>
-                    <i *ngIf="appointingId !== req._id" class="bi bi-arrow-repeat me-1"></i>Re-Appoint
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <ng-container *ngIf="selectedAgentId">
+        <div class="ca-detail-head"><i class="bi bi-person-badge me-2"></i><strong>{{ selectedAgent?.name }}</strong><span class="text-muted ms-2">{{ selectedAgent?.email }}</span></div>
+        <app-empty-state *ngIf="!manageLoading && carriers.length === 0" [compact]="true" icon="bi-building"
+          title="No active carriers" message="Add or activate carriers first."></app-empty-state>
+
+        <app-data-table *ngIf="manageLoading || carriers.length > 0" [columns]="carrierColumns" [data]="carriers" [loading]="manageLoading" rowKey="_id"
+            [pageSize]="25" storageKey="carrier-appointments-agent" exportName="agent-appointments" noun="carriers" searchPlaceholder="Search carriers">
+          <ng-template dtCell="name" let-carrier><span class="fw-semibold">{{ carrier.name }}</span></ng-template>
+          <ng-template dtCell="category" let-carrier><span *ngFor="let cat of carrier.category" class="chip chip-info me-1">{{ cat }}</span></ng-template>
+          <ng-template dtCell="current" let-carrier>
+            <span class="chip" [ngClass]="statusBadgeClass(currentStatus(carrier))">{{ currentStatus(carrier) === 'Requested' ? 'Pending' : currentStatus(carrier) }}</span>
+          </ng-template>
+          <ng-template dtCell="set" let-carrier>
+            <div class="btn-group btn-group-sm" role="group">
+              <button *ngFor="let opt of STATUS_OPTIONS" type="button" class="btn"
+                [ngClass]="{
+                  'btn-success': opt === 'Appointed' && currentStatus(carrier) === 'Appointed',
+                  'btn-outline-success': opt === 'Appointed' && currentStatus(carrier) !== 'Appointed',
+                  'btn-warning': opt === 'Pending' && (currentStatus(carrier) === 'Pending' || currentStatus(carrier) === 'Requested'),
+                  'btn-outline-warning': opt === 'Pending' && currentStatus(carrier) !== 'Pending' && currentStatus(carrier) !== 'Requested',
+                  'btn-secondary': opt === 'Unappointed' && currentStatus(carrier) === 'Unappointed',
+                  'btn-outline-secondary': opt === 'Unappointed' && currentStatus(carrier) !== 'Unappointed'
+                }"
+                [disabled]="savingStatusId === carrier._id"
+                (click)="setStatus(carrier, opt)">
+                <span *ngIf="savingStatusId === carrier._id" class="spinner-border spinner-border-sm me-1"></span>
+                {{ opt }}
+              </button>
+            </div>
+          </ng-template>
+        </app-data-table>
+      </ng-container>
+    </section>
   </div>
 </div>
 
@@ -207,7 +160,7 @@
         <h5 class="modal-title">
           <i class="bi bi-chat-left-text me-2"></i>Notes — {{ selectedRequest?.agent?.name }} / {{ selectedRequest?.carrier?.name }}
         </h5>
-        <button type="button" class="btn-close" (click)="closeNotesModal()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeNotesModal()"></button>
       </div>
       <div class="modal-body">
         <!-- Existing notes -->

@@ -2,79 +2,76 @@
 <div class="container-fluid">
   
   <!-- Loading State -->
-  <div *ngIf="loading" class="text-center py-5">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Loading...</span>
-    </div>
-    <p class="mt-3 text-muted">Loading your application...</p>
-  </div>
+  <ng-container *ngIf="loading">
+    <app-page-header title="Get started" subtitle="Your onboarding journey, from application to your first appointment." icon="bi-rocket-takeoff"></app-page-header>
+    <app-skeleton variant="cards" [rows]="1"></app-skeleton>
+    <div class="card mt-4"><app-skeleton variant="text" [rows]="6"></app-skeleton></div>
+  </ng-container>
 
   <!-- Error State -->
-  <div *ngIf="!loading && error" class="alert alert-danger">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
+  <div class="card" *ngIf="!loading && error">
+    <app-empty-state tone="error" title="Couldn't load your application" [message]="error">
+      <button class="btn btn-primary" (click)="loadApplication()"><i class="bi bi-arrow-clockwise me-2"></i>Retry</button>
+    </app-empty-state>
   </div>
 
   <!-- Application Content -->
   <div *ngIf="!loading && !error && application">
     
     <!-- Header -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <h3>My APA Application</h3>
-        <p class="text-muted">Review your submitted application details</p>
-      </div>
-    </div>
+    <app-page-header title="Get started" subtitle="Your onboarding journey, from application to your first appointment." icon="bi-rocket-takeoff"></app-page-header>
 
-    <!-- Status Badge -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <div class="card">
-          <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <h5 class="mb-1">Application Status</h5>
-                <p class="text-muted mb-0">Submitted on {{ application.createdAt | appDate:'medium' }}</p>
-              </div>
-              <span class="badge fs-5" 
-                    [class.bg-success]="application.status === 'active'"
-                    [class.bg-warning]="application.status === 'pending_payment' || application.status === 'pending_signature'"
-                    [class.bg-danger]="application.status === 'rejected'"
-                    [class.bg-info]="application.status === 'pending_review'">
-                {{ application.status | uppercase }}
-              </span>
-            </div>
-          </div>
+    <!-- Journey nav: Application / Documents -->
+    <nav class="journey-nav" aria-label="Onboarding sections">
+      <a class="jn-item active" routerLink="/onboarding" aria-current="page"><span class="jn-num">1</span>Application</a>
+      <a class="jn-item" routerLink="/onboarding-hub"><span class="jn-num">2</span>Documents</a>
+    </nav>
+
+    <!-- Stepper -->
+    <ol class="stepper" aria-label="Application progress">
+      <li *ngFor="let s of journeySteps; let i = index" class="step" [ngClass]="'is-' + s.state">
+        <span class="step-dot" aria-hidden="true">
+          <i class="bi" [ngClass]="s.state === 'done' ? 'bi-check-lg' : s.state === 'blocked' ? 'bi-x-lg' : ''"></i>
+          <ng-container *ngIf="s.state === 'current' || s.state === 'todo'">{{ i + 1 }}</ng-container>
+        </span>
+        <span class="step-label">{{ s.label }}<small class="visually-hidden"> ({{ s.state }})</small></span>
+      </li>
+    </ol>
+
+    <!-- Next action -->
+    <section class="next-card" [ngClass]="'tone-' + nextAction.tone" aria-live="polite">
+      <div class="next-icon" aria-hidden="true"><i class="bi" [ngClass]="nextAction.icon"></i></div>
+      <div class="next-body">
+        <div class="next-kicker">{{ nextAction.kicker }}</div>
+        <h2 class="next-title">{{ nextAction.title }}</h2>
+        <p class="next-text" [attr.data-testid]="application.status === 'rejected' ? 'apa-rejected' : application.status === 'pending_resignature' ? 'apa-pending-resign' : application.status === 'pending_review' ? 'apa-pending-review' : null">{{ nextAction.text }}</p>
+        <div class="next-meta">Submitted {{ application.createdAt | appDate:'medium' }}
+          <span class="chip ms-2"
+                [class.chip-success]="application.status === 'active'"
+                [class.chip-warning]="application.status === 'pending_payment' || application.status === 'pending_signature' || application.status === 'pending_resignature'"
+                [class.chip-danger]="application.status === 'rejected'"
+                [class.chip-info]="application.status === 'pending_review'">{{ application.status.split('_').join(' ') | titlecase }}</span>
         </div>
       </div>
-    </div>
-
-    <!-- Rejected: agent corrects and resubmits (no edit request needed) -->
-    <div class="row mb-4" *ngIf="application.status === 'rejected'" data-testid="apa-rejected">
-      <div class="col-12">
-        <div class="alert alert-danger mb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div>
-            <strong><i class="bi bi-x-octagon-fill me-2"></i>Your APA application was rejected.</strong>
-            <div class="mt-1">Reason: {{ application.rejectionReason }}</div>
-            <div class="small mt-1">Correct your details, sign the updated agreement again and resubmit it for review.</div>
-          </div>
-          <a class="btn btn-danger" routerLink="/onboarding/edit"><i class="bi bi-pencil me-1"></i>Edit &amp; Resubmit</a>
-        </div>
+      <div class="next-actions">
+        <a *ngIf="nextAction.link" class="btn btn-gold" [routerLink]="nextAction.link">{{ nextAction.cta }}<i class="bi bi-arrow-right ms-2"></i></a>
+        <a *ngIf="application.status !== 'active' || !nextAction.link" class="btn btn-outline-primary" routerLink="/onboarding-hub"><i class="bi bi-folder2-open me-2"></i>Upload documents</a>
       </div>
+    </section>
+
+    <div class="alert alert-info" *ngIf="application.adminNotes">
+      <i class="bi bi-chat-text me-2"></i><strong>Note from admin:</strong>
+      <span style="white-space: pre-wrap;"> {{ application.adminNotes }}</span>
     </div>
 
-    <!-- Edited: waiting for the new signature / admin re-approval -->
-    <div class="row mb-4" *ngIf="application.status === 'pending_resignature' || application.status === 'pending_review'">
-      <div class="col-12">
-        <div class="alert alert-info mb-0" *ngIf="application.status === 'pending_resignature'" data-testid="apa-pending-resign">
-          <i class="bi bi-pen-fill me-2"></i>Your updated application (version {{ application.currentVersion }}) needs your signature. Check your email from Zoho Sign.
-          <a class="btn btn-sm btn-outline-primary ms-2" routerLink="/onboarding/edit">Resend signature request</a>
-        </div>
-        <div class="alert alert-warning mb-0" *ngIf="application.status === 'pending_review'" data-testid="apa-pending-review">
-          <i class="bi bi-hourglass-split me-2"></i>Thanks for signing. Your updated application (version {{ application.currentVersion }}) is waiting for admin approval.
-        </div>
-      </div>
+    <!-- Section tabs -->
+    <div class="seg-tabs" role="tablist">
+      <button type="button" role="tab" class="seg" [class.active]="tab === 'overview'" [attr.aria-selected]="tab === 'overview'" (click)="tab = 'overview'">Agreement &amp; edits</button>
+      <button type="button" role="tab" class="seg" [class.active]="tab === 'details'" [attr.aria-selected]="tab === 'details'" (click)="tab = 'details'">Your details</button>
+      <button type="button" role="tab" class="seg" [class.active]="tab === 'background'" [attr.aria-selected]="tab === 'background'" (click)="tab = 'background'">Background</button>
     </div>
 
+    <div [hidden]="tab !== 'overview'">
     <!-- Request to edit / edit access -->
     <div class="row mb-4" *ngIf="application.status !== 'rejected' && application.status !== 'pending_resignature' && application.status !== 'pending_review'">
       <div class="col-12">
@@ -141,9 +138,9 @@
       <div class="col-12">
         <!-- Show signed document if available -->
         <div class="card shadow-sm" *ngIf="application.docusign?.documentUrl">
-          <div class="card-header d-flex justify-content-between align-items-center bg-success text-white">
-            <h5 class="mb-0"><i class="bi bi-file-earmark-check me-2"></i>Signed APA Agreement</h5>
-            <button type="button" class="btn btn-light btn-sm" [disabled]="!documentBlobUrl" (click)="downloadSignedDocument()">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-file-earmark-check me-2 text-success"></i>Signed APA Agreement</h5>
+            <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!documentBlobUrl" (click)="downloadSignedDocument()">
               <i class="bi bi-download me-1"></i>Download PDF
             </button>
           </div>
@@ -158,11 +155,7 @@
 
         <!-- Show pending message if document not yet signed/downloaded -->
         <div class="card shadow-sm" *ngIf="!application.docusign?.documentUrl && application.docusign">
-          <div class="card-header" [ngClass]="{
-            'bg-warning': application.docusign.status === 'sent' || application.docusign.status === 'delivered',
-            'bg-info text-white': application.docusign.status === 'draft',
-            'bg-success text-white': application.docusign.status === 'completed'
-          }">
+          <div class="card-header">
             <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>APA Agreement</h5>
           </div>
           <div class="card-body text-center py-4">
@@ -191,6 +184,9 @@
       </div>
     </div>
 
+    </div>
+
+    <div [hidden]="tab !== 'details'">
     <!-- Personal Information -->
     <div class="row mb-4">
       <div class="col-md-6">
@@ -292,6 +288,9 @@
       </div>
     </div>
 
+    </div>
+
+    <div [hidden]="tab !== 'background'">
     <!-- Compliance Questions -->
     <div class="row mb-4" *ngIf="application.complianceQuestions">
       <div class="col-12">
@@ -447,21 +446,6 @@
       </div>
     </div>
 
-    <!-- Admin Notes -->
-    <div class="row mb-4" *ngIf="application.adminNotes">
-      <div class="col-12">
-        <div class="card">
-          <div class="card-header">
-            <h5 class="mb-0"><i class="bi bi-chat-text me-2"></i>Admin Notes</h5>
-          </div>
-          <div class="card-body">
-            <div class="alert alert-info mb-0">
-              <p class="mb-0" style="white-space: pre-wrap;">{{ application.adminNotes }}</p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
-
   </div>
 </div>

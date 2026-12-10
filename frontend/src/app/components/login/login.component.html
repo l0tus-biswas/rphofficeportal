@@ -1,85 +1,100 @@
-<main class="container-fluid vh-100">
-  <div class="row h-100">
-    <!-- Left Side - Branding -->
-    <div class="col-md-6 bg-primary text-white d-flex align-items-center justify-content-center">
-      <div class="text-center">
-        <img *ngIf="branding.appLogo" [src]="branding.appLogo" alt="{{ branding.appName }}" class="login-logo mb-3">
-        <i *ngIf="!branding.appLogo" class="bi bi-people-fill mb-3" style="font-size: 8rem;"></i>
-        <h1 class="display-4 fw-bold mb-4">{{ branding.appName }}</h1>
-        <p class="lead" style="color:grey;">Your Partner in Success</p>
+<main class="login-shell">
+  <!-- Brand panel -->
+  <section class="brand-panel">
+    <div class="brand-inner">
+      <div class="brand-mark">
+        <img *ngIf="branding.appLogo && !logoFailed" (error)="logoFailed = true" [src]="branding.appLogo" alt="{{ branding.appName }}" class="login-logo">
+        <span *ngIf="!branding.appLogo || logoFailed" class="mark-icon"><i class="bi bi-shield-fill-check"></i></span>
+        <span *ngIf="!branding.appLogo || logoFailed" class="mark-name">{{ branding.appName }}</span>
       </div>
+      <div class="brand-copy">
+        <span class="eyebrow">Agent Portal</span>
+        <h1 class="hero-title">Build your business with confidence.</h1>
+        <p class="hero-sub">Training, licensing, production and commissions &mdash; everything you need, in one place.</p>
+      </div>
+      <ul class="hero-points">
+        <li><i class="bi bi-check2-circle"></i>Track onboarding &amp; licensing</li>
+        <li><i class="bi bi-check2-circle"></i>Monitor production &amp; promotion</li>
+        <li><i class="bi bi-check2-circle"></i>Grow and manage your team</li>
+      </ul>
     </div>
+  </section>
 
-    <!-- Right Side - Login Form -->
-    <div class="col-md-6 d-flex align-items-center justify-content-center">
-      <div class="w-75" style="max-width: 400px;">
-        <h2 class="mb-4 text-center">{{ "Welcome Back" }}</h2>
-        <p class="text-muted text-center mb-4">{{ "Sign in to your account" }}</p>
+  <!-- Form panel -->
+  <section class="form-panel">
+    <div class="form-wrap">
+      <div class="mobile-brand">
+        <img *ngIf="branding.appLogo && !logoFailed" (error)="logoFailed = true" [src]="branding.appLogo" alt="{{ branding.appName }}" class="mobile-logo">
+        <span *ngIf="!branding.appLogo || logoFailed" class="mark-name">{{ branding.appName }}</span>
+      </div>
+      <h2 class="form-title">{{ "Welcome Back" }}</h2>
+      <p class="form-sub">{{ "Sign in to your account" }}</p>
 
-        <div *ngIf="maintenanceMode" class="alert alert-warning" role="alert">
-          <i class="bi bi-tools me-2"></i>{{ maintenanceMessage }}
+      <div *ngIf="maintenanceMode" class="alert alert-warning" role="alert">
+        <i class="bi bi-tools me-2"></i>{{ maintenanceMessage }}
+      </div>
+
+      <div *ngIf="error" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
+        <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <div class="mb-3">
+          <label for="email" class="form-label">{{ "Email Address" }}</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input 
+              type="email" 
+              class="form-control" 
+              id="email" 
+              formControlName="email"
+              [class.is-invalid]="f['email'].invalid && f['email'].touched"
+              [placeholder]="'Enter your email'">
+          </div>
+          <div *ngIf="f['email'].invalid && f['email'].touched" class="text-danger small mt-1">
+            {{ "Valid email required" }}
+          </div>
         </div>
 
-        <div *ngIf="error" class="alert alert-danger alert-dismissible fade show" role="alert">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-          <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
+        <div class="mb-3">
+          <label for="password" class="form-label">{{ "Password" }}</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input 
+              [type]="showPassword ? 'text' : 'password'" 
+              class="form-control" 
+              id="password" 
+              formControlName="password"
+              [class.is-invalid]="f['password'].invalid && f['password'].touched"
+              [placeholder]="'Enter your password'">
+            <button type="button" class="btn btn-outline-secondary password-toggle" (click)="showPassword = !showPassword" tabindex="-1" aria-label="Toggle password visibility">
+              <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+            </button>
+          </div>
+          <div *ngIf="f['password'].invalid && f['password'].touched" class="text-danger small mt-1">
+            {{ "is required" }}
+          </div>
         </div>
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-          <div class="mb-3">
-            <label for="email" class="form-label">{{ "Email Address" }}</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-              <input 
-                type="email" 
-                class="form-control" 
-                id="email" 
-                formControlName="email"
-                [class.is-invalid]="f['email'].invalid && f['email'].touched"
-                [placeholder]="'Enter your email'">
-            </div>
-            <div *ngIf="f['email'].invalid && f['email'].touched" class="text-danger small mt-1">
-              {{ "Valid email required" }}
-            </div>
-          </div>
+        <div class="mb-3 text-end">
+          <a routerLink="/forgot-password" class="text-decoration-none">{{ "Forgot Password?" }}</a>
+        </div>
 
-          <div class="mb-3">
-            <label for="password" class="form-label">{{ "Password" }}</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-lock"></i></span>
-              <input 
-                [type]="showPassword ? 'text' : 'password'" 
-                class="form-control" 
-                id="password" 
-                formControlName="password"
-                [class.is-invalid]="f['password'].invalid && f['password'].touched"
-                [placeholder]="'Enter your password'">
-              <button type="button" class="btn btn-outline-secondary password-toggle" (click)="showPassword = !showPassword" tabindex="-1" aria-label="Toggle password visibility">
-                <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
-              </button>
-            </div>
-            <div *ngIf="f['password'].invalid && f['password'].touched" class="text-danger small mt-1">
-              {{ "is required" }}
-            </div>
-          </div>
+        <div *ngIf="loginForm.invalid && (f['email'].touched || f['password'].touched)" class="alert alert-warning py-2 small mb-3">
+          <i class="bi bi-info-circle me-1"></i>Please enter your email and password to sign in.
+        </div>
 
-          <div class="mb-3 text-end">
-            <a routerLink="/forgot-password" class="text-decoration-none">{{ "Forgot Password?" }}</a>
-          </div>
+        <button 
+          type="submit" 
+          class="btn btn-primary btn-lg w-100" 
+          [disabled]="loading || loginForm.invalid">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+          {{ loading ? "Signing In..." : "Sign In" }}
+        </button>
+      </form>
 
-          <div *ngIf="loginForm.invalid && (f['email'].touched || f['password'].touched)" class="alert alert-warning py-2 small mb-3">
-            <i class="bi bi-info-circle me-1"></i>Please enter your email and password to sign in.
-          </div>
-
-          <button 
-            type="submit" 
-            class="btn btn-primary w-100 py-2" 
-            [disabled]="loading || loginForm.invalid">
-            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
-            {{ loading ? "Signing In..." : "Sign In" }}
-          </button>
-        </form>
-      </div>
+      <p class="form-foot">&copy; {{ branding.appName }}. Secure sign-in.</p>
     </div>
-  </div>
+  </section>
 </main>

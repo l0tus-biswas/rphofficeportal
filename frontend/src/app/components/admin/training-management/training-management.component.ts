@@ -7,7 +7,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-training-management',
   templateUrl: './training-management.component.html',
-  styleUrls: ['./training-management.component.css']
+  styleUrls: ['./training-management.component.css', '../admin-shared.css']
 })
 export class TrainingManagementComponent implements OnInit {
   // === Materials ===
@@ -741,14 +741,14 @@ export class TrainingManagementComponent implements OnInit {
 
   getTypeBadgeClass(type: string): string {
     const classes: any = {
-      'video': 'bg-danger',
-      'youtube': 'bg-danger',
-      'loom': 'bg-danger',
-      'document': 'bg-primary',
-      'link': 'bg-info',
-      'article': 'bg-success'
+      'video': 'chip-info',
+      'youtube': 'chip-info',
+      'loom': 'chip-info',
+      'document': 'chip-warning',
+      'link': '',
+      'article': 'chip-success'
     };
-    return classes[type] || 'bg-secondary';
+    return classes[type] || '';
   }
 
   drop(event: CdkDragDrop<any[]>): void {

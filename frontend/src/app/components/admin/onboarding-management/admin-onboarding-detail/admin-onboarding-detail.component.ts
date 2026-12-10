@@ -108,11 +108,11 @@ export class AdminOnboardingDetailComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     switch (status) {
-      case 'approved': return 'badge bg-success';
-      case 'rejected': return 'badge bg-danger';
-      case 'missing': return 'badge bg-warning text-dark';
-      case 'pending': return 'badge bg-info';
-      default: return 'badge bg-secondary';
+      case 'approved': return 'chip chip-success';
+      case 'rejected': return 'chip chip-danger';
+      case 'missing': return 'chip chip-warning';
+      case 'pending': return 'chip chip-info';
+      default: return 'chip';
     }
   }
 
@@ -326,6 +326,28 @@ export class AdminOnboardingDetailComponent implements OnInit {
         this.uploadingDocTypeId = '';
       }
     });
+  }
+
+  /** Documents grouped by what the reviewer should do about them, most urgent first. */
+  get groups(): { key: string; title: string; hint: string; icon: string; cards: any[] }[] {
+    const cards = this.detail?.cards || [];
+    const st = (c: any) => c.document ? (c.document.status || 'pending') : 'none';
+    const defs = [
+      { key: 'review', title: 'Needs your review', hint: 'Uploaded and waiting for a decision', icon: 'bi-hourglass-split', test: (c: any) => st(c) === 'pending' },
+      { key: 'attention', title: 'Rejected or resubmit', hint: 'Waiting on the agent to fix these', icon: 'bi-exclamation-triangle', test: (c: any) => st(c) === 'rejected' || st(c) === 'missing' },
+      { key: 'none', title: 'Not uploaded', hint: 'No file yet. You can upload on the agent\'s behalf', icon: 'bi-file-earmark-x', test: (c: any) => st(c) === 'none' },
+      { key: 'approved', title: 'Approved', hint: 'Done', icon: 'bi-check-circle', test: (c: any) => st(c) === 'approved' }
+    ];
+    return defs.map(d => ({ key: d.key, title: d.title, hint: d.hint, icon: d.icon, cards: cards.filter(d.test) })).filter(g => g.cards.length);
+  }
+
+  get reviewCount(): number {
+    return (this.detail?.cards || []).filter(c => c.document && (c.document.status || 'pending') === 'pending').length;
+  }
+
+  get progressPct(): number {
+    const r = this.getRequiredCount();
+    return r ? Math.round((this.getApprovedSteps() / r) * 100) : 0;
   }
 
   goBack(): void {

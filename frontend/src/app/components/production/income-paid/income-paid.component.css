@@ -1,0 +1,11 @@
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.kpi { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.kpi-accent { border-top: 3px solid var(--gold-500); }
+.kpi-label { font-size: .75rem; font-weight: 600; color: var(--gray-500); letter-spacing: .02em; }
+.kpi-value { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--navy-900); overflow-wrap: anywhere; }
+.kpi-hint { font-size: .72rem; color: var(--gray-500); }
+.tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border-color); margin-bottom: 1rem; }
+.tab { border: 0; background: transparent; padding: .7rem 1.1rem; font-weight: 600; color: var(--gray-600); border-bottom: 3px solid transparent; margin-bottom: -1px; min-height: 44px; }
+.tab:hover { color: var(--navy-900); }
+.tab.active { color: var(--navy-900); border-bottom-color: var(--gold-500); }
+.tab:focus-visible { outline: 2px solid var(--gold-500); outline-offset: -2px; border-radius: 8px; }

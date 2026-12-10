@@ -1,2 +1,2 @@
-.card-header.bg-primary { color: white; }
-.card-header.bg-warning { color: #212529; }
+.pd-filters { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.pd-filters .form-select { width: auto; min-width: 160px; }

@@ -1,16 +1,12 @@
 .admin-payment-management {
-  min-height: 100vh;
-  background-color: #f8f9fa;
+  min-height: 60vh;
 }
 
-.cursor-pointer {
-  cursor: pointer;
-}
-
-.page-link {
-  cursor: pointer;
-}
-
-.nav-link {
-  cursor: pointer;
-}
+.pm-kpis { margin-bottom: 1.5rem; }
+.pm-filters { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.pm-filters .form-select { width: auto; min-width: 140px; }
+.pm-search { position: relative; flex: 0 1 280px; min-width: 200px; }
+.pm-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+.pm-search .form-control { padding-left: 2.75rem !important; }
+.pm-substats { display: inline-flex; gap: .4rem; flex-wrap: wrap; }
+.pm-pager { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .85rem 0; }

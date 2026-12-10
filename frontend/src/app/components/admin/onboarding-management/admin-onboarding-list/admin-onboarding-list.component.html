@@ -1,282 +1,106 @@
-
 <div class="admin-onboarding-list">
-  <div class="container-fluid py-4">
-    
-    <!-- Header -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div>
-            <h1 class="h3 mb-1">Onboarding Management</h1>
-            <p class="text-muted mb-0">Review and manage agent onboarding documents</p>
-          </div>
-        </div>
-      </div>
+  <div class="container-fluid px-md-4 py-4">
+
+    <app-page-header title="Onboarding" icon="bi-clipboard2-check"
+      subtitle="Work the review queue: documents waiting on you and APA edit requests."
+      [crumbs]="[{label:'Admin'}, {label:'Onboarding'}]">
+      <a class="btn btn-outline-secondary" routerLink="/admin/onboarding-doc-types"><i class="bi bi-sliders me-1"></i>Document types</a>
+    </app-page-header>
+
+    <!-- Queue: what needs me now -->
+    <div class="aol-queue" role="group" aria-label="Review queue">
+      <button type="button" class="aol-q" [class.hot]="stats.pending > 0" [class.active]="activeTab === 'documents' && statusFilter === 'pending'"
+        (click)="setTab('documents'); statusFilter = 'pending'; filterTouched = true; applyFilter()">
+        <span class="aol-q-icon"><i class="bi bi-hourglass-split"></i></span>
+        <span class="aol-q-text"><span class="aol-q-value">{{ stats.pending }}</span><span class="aol-q-label">agents with documents to review</span></span>
+        <i class="bi bi-arrow-right aol-q-go"></i>
+      </button>
+      <button type="button" class="aol-q" [class.hot]="pendingEditCount > 0" [class.active]="activeTab === 'edit-requests'"
+        (click)="setTab('edit-requests'); onEditFilterChange('pending')">
+        <span class="aol-q-icon"><i class="bi bi-pencil-square"></i></span>
+        <span class="aol-q-text"><span class="aol-q-value">{{ pendingEditCount }}</span><span class="aol-q-label">APA edit requests waiting</span></span>
+        <i class="bi bi-arrow-right aol-q-go"></i>
+      </button>
     </div>
 
-    <!-- Tabs -->
-    <ul class="nav nav-tabs mb-4">
+    <ul class="nav aol-tabs mb-3">
       <li class="nav-item">
         <button type="button" class="nav-link" [class.active]="activeTab === 'documents'" (click)="setTab('documents')">
-          <i class="bi bi-folder2-open me-1"></i>Onboarding Documents
+          <i class="bi bi-folder2-open me-1"></i>Onboarding documents
         </button>
       </li>
       <li class="nav-item">
         <button type="button" class="nav-link" [class.active]="activeTab === 'edit-requests'" (click)="setTab('edit-requests')">
-          <i class="bi bi-pencil-square me-1"></i>APA Edit Requests
-          <span class="badge bg-warning text-dark ms-1" *ngIf="pendingEditCount > 0">{{ pendingEditCount }}</span>
+          <i class="bi bi-pencil-square me-1"></i>APA edit requests
+          <span class="chip chip-warning ms-1" *ngIf="pendingEditCount > 0">{{ pendingEditCount }}</span>
         </button>
       </li>
     </ul>
 
     <ng-container *ngIf="activeTab === 'documents'">
+      <div class="aol-kpis" role="group" aria-label="Filter by status">
+        <button type="button" class="aol-kpi" [class.active]="statusFilter === ''" (click)="filterTouched = true; statusFilter = ''; applyFilter()">
+          <span class="aol-kpi-label">All agents</span><span class="aol-kpi-value">{{ stats.total }}</span>
+        </button>
+        <button type="button" class="aol-kpi" [class.active]="statusFilter === 'pending'" (click)="setStatus('pending')">
+          <span class="aol-kpi-label">Pending review</span><span class="aol-kpi-value">{{ stats.pending }}</span>
+        </button>
+        <button type="button" class="aol-kpi" [class.active]="statusFilter === 'missing'" (click)="setStatus('missing')">
+          <span class="aol-kpi-label">Missing docs</span><span class="aol-kpi-value">{{ stats.missing }}</span>
+        </button>
+        <button type="button" class="aol-kpi" [class.active]="statusFilter === 'rejected'" (click)="setStatus('rejected')">
+          <span class="aol-kpi-label">Rejected</span><span class="aol-kpi-value">{{ stats.rejected }}</span>
+        </button>
+        <button type="button" class="aol-kpi" [class.active]="statusFilter === 'not-started'" (click)="setStatus('not-started')">
+          <span class="aol-kpi-label">Not started</span><span class="aol-kpi-value">{{ stats.notStarted }}</span>
+        </button>
+        <button type="button" class="aol-kpi" [class.active]="statusFilter === 'approved'" (click)="setStatus('approved')">
+          <span class="aol-kpi-label">Approved</span><span class="aol-kpi-value">{{ stats.approved }}</span>
+        </button>
+      </div>
 
-    <!-- Stats Cards -->
-    <div class="row g-3 mb-4">
-      <div class="col-md-4 col-lg-2">
-        <div class="card shadow-sm h-100">
-          <div class="card-body text-center">
-            <i class="bi bi-people text-primary" style="font-size: 2rem;"></i>
-            <h3 class="mb-0 mt-2">{{ totalItems }}</h3>
-            <small class="text-muted">Total</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4 col-lg-2">
-        <div class="card shadow-sm h-100 border-info">
-          <div class="card-body text-center">
-            <i class="bi bi-clock text-info" style="font-size: 2rem;"></i>
-            <h3 class="mb-0 mt-2">{{ stats.pending }}</h3>
-            <small class="text-muted">Pending</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4 col-lg-2">
-        <div class="card shadow-sm h-100 border-success">
-          <div class="card-body text-center">
-            <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
-            <h3 class="mb-0 mt-2">{{ stats.approved }}</h3>
-            <small class="text-muted">Approved</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4 col-lg-2">
-        <div class="card shadow-sm h-100 border-danger">
-          <div class="card-body text-center">
-            <i class="bi bi-x-circle text-danger" style="font-size: 2rem;"></i>
-            <h3 class="mb-0 mt-2">{{ stats.rejected }}</h3>
-            <small class="text-muted">Rejected</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4 col-lg-2">
-        <div class="card shadow-sm h-100 border-warning">
-          <div class="card-body text-center">
-            <i class="bi bi-exclamation-triangle text-warning" style="font-size: 2rem;"></i>
-            <h3 class="mb-0 mt-2">{{ stats.missing }}</h3>
-            <small class="text-muted">Missing</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-4 col-lg-2">
-        <div class="card shadow-sm h-100 border-secondary">
-          <div class="card-body text-center">
-            <i class="bi bi-circle text-secondary" style="font-size: 2rem;"></i>
-            <h3 class="mb-0 mt-2">{{ stats.notStarted }}</h3>
-            <small class="text-muted">Not Started</small>
-          </div>
-        </div>
-      </div>
-    </div>
+      <app-empty-state *ngIf="!loading && error" tone="error" title="Could not load onboardings" [message]="error">
+        <button class="btn btn-primary" (click)="loadOnboardings()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+      </app-empty-state>
 
-    <!-- Filters -->
-    <div class="card shadow-sm mb-4">
-      <div class="card-body">
-        <div class="row g-3">
-          <div class="col-md-4">
-            <label class="form-label">Search</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-search"></i></span>
-              <input 
-                type="text" 
-                class="form-control" 
-                placeholder="Search by name or email..."
-                [(ngModel)]="searchQuery"
-                (keyup.enter)="onSearch()">
+      <app-data-table *ngIf="!error" [columns]="columns" [data]="filtered" [loading]="loading" rowKey="agentKey" storageKey="admin-onboarding"
+          exportName="onboarding" noun="agents" searchPlaceholder="Search name or email" [clickableRows]="true"
+          (rowClick)="viewDetails($event.agent?._id)" emptyIcon="bi-clipboard2-check"
+          emptyTitle="Nothing in this queue" emptyMessage="No agents match this status. Pick another tile or view all agents.">
+        <ng-template dtCell="agent" let-o>
+          <div class="aol-person">
+            <span class="aol-avatar" aria-hidden="true">{{ initials(o.agent.name) }}</span>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ o.agent.name || 'N/A' }}</div>
+              <div class="aol-sub text-truncate" [title]="o.agent.email">{{ o.agent.email || 'N/A' }}</div>
             </div>
           </div>
-          <div class="col-md-3">
-            <label class="form-label">Status</label>
-            <select 
-              class="form-select" 
-              [(ngModel)]="statusFilter"
-              (change)="onFilterChange()">
-              <option *ngFor="let option of statusOptions" [value]="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+        </ng-template>
+        <ng-template dtCell="status" let-o>
+          <span class="chip" [ngClass]="getStatusBadgeClass(o.status)"><i [ngClass]="getStatusIcon(o.status)"></i>{{ o.status | titlecase }}</span>
+        </ng-template>
+        <ng-template dtCell="progress" let-o>
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress flex-grow-1 aol-progress">
+              <div class="progress-bar" [class.done]="progressPct(o) === 100 && o.totalRequired > 0" [style.width.%]="progressPct(o)"></div>
+            </div>
+            <small class="text-muted text-nowrap">{{ o.uploadedRequired }}/{{ o.totalRequired }} uploaded</small>
           </div>
-          <div class="col-md-2">
-            <label class="form-label">Per Page</label>
-            <select 
-              class="form-select" 
-              [(ngModel)]="pageSize"
-              (change)="onFilterChange()">
-              <option [value]="10">10</option>
-              <option [value]="20">20</option>
-              <option [value]="50">50</option>
-              <option [value]="100">100</option>
-            </select>
-          </div>
-          <div class="col-md-3 d-flex align-items-end gap-2">
-            <button class="btn btn-primary flex-grow-1" (click)="onSearch()">
-              <i class="bi bi-search me-1"></i>Search
-            </button>
-            <button class="btn btn-outline-secondary" (click)="clearFilters()">
-              <i class="bi bi-x-circle"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Loading State -->
-    <div *ngIf="loading" class="text-center py-5">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-3 text-muted">Loading onboardings...</p>
-    </div>
-
-    <!-- Error State -->
-    <div *ngIf="!loading && error" class="alert alert-danger">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-      <button class="btn btn-sm btn-outline-danger ms-3" (click)="loadOnboardings()">
-        <i class="bi bi-arrow-clockwise me-1"></i>Retry
-      </button>
-    </div>
-
-    <!-- Onboardings Table -->
-    <div *ngIf="!loading && !error" class="card shadow-sm">
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Agent</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th>Progress</th>
-                <th>Submitted</th>
-                <th>Reviewed</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let onboarding of onboardings" class="cursor-pointer">
-                <td>
-                  <div class="d-flex align-items-center">
-                    <i class="bi bi-person-circle text-muted me-2" style="font-size: 1.5rem;"></i>
-                    <div>
-                      <div class="fw-semibold">{{ onboarding.agent.name || 'N/A' }}</div>
-                      <small class="text-muted">{{ onboarding.agent.role || 'agent' | titlecase }}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <small>{{ onboarding.agent.email || 'N/A' }}</small>
-                </td>
-                <td>
-                  <span [ngClass]="getStatusBadgeClass(onboarding.status)">
-                    <i [ngClass]="getStatusIcon(onboarding.status)" class="me-1"></i>
-                    {{ onboarding.status | titlecase }}
-                  </span>
-                </td>
-                <td>
-                  <div class="d-flex align-items-center">
-                    <div class="progress flex-grow-1 me-2" style="height: 8px; min-width: 80px;">
-                      <div 
-                        class="progress-bar"
-                        [class.bg-success]="getCompletedSteps(onboarding) === getTotalRequired(onboarding) && getTotalRequired(onboarding) > 0"
-                        [class.bg-warning]="getCompletedSteps(onboarding) > 0 && getCompletedSteps(onboarding) < getTotalRequired(onboarding)"
-                        [class.bg-secondary]="getCompletedSteps(onboarding) === 0"
-                        [style.width.%]="getTotalRequired(onboarding) > 0 ? (getCompletedSteps(onboarding) / getTotalRequired(onboarding)) * 100 : 0">
-                      </div>
-                    </div>
-                    <small class="text-muted">{{ getCompletedSteps(onboarding) }}/{{ getTotalRequired(onboarding) }}</small>
-                  </div>
-                </td>
-                <td>
-                  <small>{{ formatDate(onboarding.lastUploadedAt) }}</small>
-                </td>
-                <td>
-                  <small>{{ onboarding.approvedRequired }}/{{ onboarding.totalRequired }} required approved</small>
-                </td>
-                <td>
-                  <div class="btn-group" role="group">
-                    <button 
-                      class="btn btn-sm btn-outline-primary"
-                      (click)="viewDetails(onboarding.agent._id)"
-                      [disabled]="!onboarding.agent._id"
-                      title="Review Details">
-                      <i class="bi bi-eye"></i>
-                    </button>
-                    <button 
-                      class="btn btn-sm btn-outline-danger"
-                      (click)="deleteOnboarding(onboarding.agent._id, onboarding.agent.name || 'this user')"
-                      [disabled]="!onboarding.agent._id"
-                      title="Delete Onboarding">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr *ngIf="onboardings.length === 0">
-                <td colspan="7" class="text-center py-5 text-muted">
-                  <i class="bi bi-inbox" style="font-size: 3rem;"></i>
-                  <p class="mt-2 mb-0">No onboarding records found</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Pagination -->
-      <div class="card-footer bg-white" *ngIf="totalPages > 1">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div class="text-muted small">
-            Showing {{ (currentPage - 1) * pageSize + 1 }} to {{ Math.min(currentPage * pageSize, totalItems) }} of {{ totalItems }} entries
-          </div>
-          <nav aria-label="Page navigation">
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item" [class.disabled]="currentPage === 1">
-                <a class="page-link" (click)="previousPage()" tabindex="-1">
-                  <i class="bi bi-chevron-left"></i>
-                </a>
-              </li>
-              <li 
-                class="page-item" 
-                *ngFor="let page of getPaginationRange()"
-                [class.active]="page === currentPage">
-                <a class="page-link" (click)="goToPage(page)">{{ page }}</a>
-              </li>
-              <li class="page-item" [class.disabled]="currentPage === totalPages">
-                <a class="page-link" (click)="nextPage()">
-                  <i class="bi bi-chevron-right"></i>
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
-      </div>
-    </div>
-
+        </ng-template>
+        <ng-template dtCell="lastUploadedAt" let-o><span class="text-nowrap">{{ o.lastUploadedAt ? formatDate(o.lastUploadedAt) : '—' }}</span></ng-template>
+        <ng-template dtCell="approved" let-o><small>{{ o.approvedRequired }}/{{ o.totalRequired }} required approved</small></ng-template>
+        <ng-template #dtActions let-o>
+          <button class="btn btn-sm" [ngClass]="o.status === 'pending' ? 'btn-primary' : 'btn-outline-primary'" (click)="viewDetails(o.agent._id); $event.stopPropagation()"
+            [disabled]="!o.agent._id" aria-label="Review documents">
+            <i class="bi bi-eye me-1"></i>Review
+          </button>
+        </ng-template>
+      </app-data-table>
     </ng-container>
 
     <!-- APA Edit Requests -->
     <ng-container *ngIf="activeTab === 'edit-requests'">
-      <p class="text-muted">
+      <p class="text-muted aol-intro">
         Agents can ask to correct their submitted APA application. Approving unlocks the form for them;
         it locks automatically once they save, and they must request again to edit further. You can also re-lock it manually.
       </p>
@@ -290,104 +114,85 @@
         <button type="button" class="btn-close" (click)="editError = ''" aria-label="Close"></button>
       </div>
 
-      <div class="btn-group mb-3 flex-wrap" role="group">
+      <div class="aol-seg" role="group" aria-label="Edit request status">
         <button *ngFor="let f of [
             { v: 'pending', l: 'Pending' }, { v: 'approved', l: 'Unlocked' },
             { v: 'denied', l: 'Denied' }, { v: 'locked', l: 'Locked' }, { v: 'all', l: 'All' }]"
-          type="button" class="btn btn-sm"
-          [ngClass]="editStatusFilter === f.v ? 'btn-primary' : 'btn-outline-primary'"
-          (click)="onEditFilterChange(f.v)">
+          type="button" class="aol-seg-btn" [class.active]="editStatusFilter === f.v" (click)="onEditFilterChange(f.v)">
           {{ f.l }}<span *ngIf="f.v !== 'all' && editCounts[f.v]" class="ms-1">({{ editCounts[f.v] }})</span>
         </button>
       </div>
 
-      <div *ngIf="editLoading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-      </div>
-
-      <div *ngIf="!editLoading" class="card shadow-sm">
-        <div class="table-responsive">
-          <table class="table table-hover mb-0 align-middle">
-            <thead class="table-light">
-              <tr>
-                <th>Agent</th>
-                <th>Reason</th>
-                <th>Status</th>
-                <th>Requested</th>
-                <th class="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <ng-container *ngFor="let row of editRequests">
-                <tr>
-                  <td>
-                    <div class="fw-semibold">{{ row.agent.name || 'N/A' }}</div>
-                    <small class="text-muted">{{ row.agent.email }}</small>
-                  </td>
-                  <td style="max-width: 320px;">
-                    <div class="text-break">{{ row.editRequest.reason || '—' }}</div>
-                    <small class="text-muted d-block" *ngIf="row.editRequest.adminNote">Admin note: {{ row.editRequest.adminNote }}</small>
-                  </td>
-                  <td>
-                    <span [ngClass]="getEditBadgeClass(row.editRequest.status)">
-                      {{ row.editRequest.status === 'approved' ? 'Unlocked' : (row.editRequest.status | titlecase) }}
-                    </span>
-                    <small class="text-muted d-block" *ngIf="row.editRequest.lastEditedAt">Last edited {{ formatDate(row.editRequest.lastEditedAt) }}</small>
-                  </td>
-                  <td><small>{{ formatDate(row.editRequest.requestedAt) }}</small></td>
-                  <td class="text-end">
-                    <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
-                      <button *ngIf="row.editRequest.status === 'pending'" class="btn btn-sm btn-success"
-                              [disabled]="actionAppId === row.applicationId" (click)="approveEdit(row)">
-                        <i class="bi bi-unlock me-1"></i>Approve
-                      </button>
-                      <button *ngIf="row.editRequest.status === 'pending'" class="btn btn-sm btn-outline-danger"
-                              [disabled]="actionAppId === row.applicationId" (click)="openDeny(row)">
-                        <i class="bi bi-x-circle me-1"></i>Deny
-                      </button>
-                      <button *ngIf="row.editRequest.status === 'approved'" class="btn btn-sm btn-outline-secondary"
-                              [disabled]="actionAppId === row.applicationId" (click)="lockEdit(row)">
-                        <i class="bi bi-lock me-1"></i>Re-lock
-                      </button>
-                      <button *ngIf="row.editRequest.status === 'denied' || row.editRequest.status === 'locked'"
-                              class="btn btn-sm btn-outline-success"
-                              [disabled]="actionAppId === row.applicationId" (click)="approveEdit(row)">
-                        <i class="bi bi-unlock me-1"></i>Unlock
-                      </button>
-                      <button *ngIf="row.editHistory.length" class="btn btn-sm btn-outline-info" (click)="toggleHistory(row.applicationId)">
-                        <i class="bi bi-clock-history me-1"></i>Changes
-                      </button>
-                      <button *ngIf="row.agent._id" class="btn btn-sm btn-outline-primary" (click)="viewDetails(row.agent._id!)" title="Open Onboarding Review">
-                        <i class="bi bi-eye"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr *ngIf="expandedAppId === row.applicationId">
-                  <td colspan="5" class="bg-light">
-                    <div *ngFor="let h of row.editHistory" class="mb-3">
-                      <strong class="small">{{ formatDate(h.editedAt) }}</strong>
-                      <ul class="small mb-0">
-                        <li *ngFor="let c of h.changes"><code>{{ c.field }}</code>: {{ c.from || '(empty)' }} &rarr; {{ c.to || '(empty)' }}</li>
-                      </ul>
-                    </div>
-                  </td>
-                </tr>
-              </ng-container>
-              <tr *ngIf="editRequests.length === 0">
-                <td colspan="5" class="text-center py-5 text-muted">
-                  <i class="bi bi-inbox" style="font-size: 3rem;"></i>
-                  <p class="mt-2 mb-0">No edit requests found</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <app-data-table [columns]="editColumns" [data]="editRequests" [loading]="editLoading" rowKey="applicationId" storageKey="admin-apa-edits"
+          exportName="apa-edit-requests" noun="requests" searchPlaceholder="Search agent or reason"
+          emptyIcon="bi-pencil-square" emptyTitle="No edit requests"
+          emptyMessage="Nothing here for this filter. Requests appear when agents ask to correct a submitted APA application.">
+        <ng-template dtCell="agent" let-row>
+          <div class="aol-person">
+            <span class="aol-avatar" aria-hidden="true">{{ initials(row.agent.name) }}</span>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ row.agent.name || 'N/A' }}</div>
+              <div class="aol-sub text-truncate">{{ row.agent.email }}</div>
+            </div>
+          </div>
+        </ng-template>
+        <ng-template dtCell="reason" let-row>
+          <div class="aol-reason text-break">{{ row.editRequest.reason || '—' }}</div>
+          <small class="text-muted d-block" *ngIf="row.editRequest.adminNote">Admin note: {{ row.editRequest.adminNote }}</small>
+        </ng-template>
+        <ng-template dtCell="status" let-row>
+          <span [ngClass]="getEditBadgeClass(row.editRequest.status)">{{ row.editRequest.status === 'approved' ? 'Unlocked' : (row.editRequest.status | titlecase) }}</span>
+          <small class="text-muted d-block" *ngIf="row.editRequest.lastEditedAt">Last edited {{ formatDate(row.editRequest.lastEditedAt) }}</small>
+        </ng-template>
+        <ng-template dtCell="requestedAt" let-row><span class="text-nowrap">{{ formatDate(row.editRequest.requestedAt) }}</span></ng-template>
+        <ng-template #dtActions let-row>
+          <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+            <button *ngIf="row.editRequest.status === 'pending'" class="btn btn-sm btn-primary" [disabled]="actionAppId === row.applicationId" (click)="approveEdit(row)">
+              <i class="bi bi-unlock me-1"></i>Approve
+            </button>
+            <button *ngIf="row.editRequest.status === 'pending'" class="btn btn-sm btn-outline-danger" [disabled]="actionAppId === row.applicationId" (click)="openDeny(row)">
+              <i class="bi bi-x-circle me-1"></i>Deny
+            </button>
+            <button *ngIf="row.editRequest.status === 'approved'" class="btn btn-sm btn-outline-secondary" [disabled]="actionAppId === row.applicationId" (click)="lockEdit(row)">
+              <i class="bi bi-lock me-1"></i>Re-lock
+            </button>
+            <button *ngIf="row.editRequest.status === 'denied' || row.editRequest.status === 'locked'" class="btn btn-sm btn-outline-success" [disabled]="actionAppId === row.applicationId" (click)="approveEdit(row)">
+              <i class="bi bi-unlock me-1"></i>Unlock
+            </button>
+            <button *ngIf="row.editHistory.length" class="btn btn-sm btn-outline-secondary" (click)="historyRow = row">
+              <i class="bi bi-clock-history me-1"></i>Changes
+            </button>
+            <button *ngIf="row.agent._id" class="btn btn-sm btn-outline-primary" (click)="viewDetails(row.agent._id!)" title="Open onboarding review" aria-label="Open onboarding review">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </ng-template>
+      </app-data-table>
     </ng-container>
 
   </div>
 </div>
+
+<!-- Changes modal -->
+<div class="modal fade" [class.show]="!!historyRow" [style.display]="historyRow ? 'block' : 'none'" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Changes by {{ historyRow?.agent?.name }}</h5>
+        <button type="button" class="btn-close" (click)="historyRow = null" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div *ngFor="let h of historyRow?.editHistory" class="mb-3">
+          <strong class="small">{{ formatDate(h.editedAt) }}</strong>
+          <ul class="small mb-0">
+            <li *ngFor="let c of h.changes"><code>{{ c.field }}</code>: {{ c.from || '(empty)' }} &rarr; {{ c.to || '(empty)' }}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show" *ngIf="historyRow"></div>
 
 <!-- Deny modal -->
 <div class="modal fade" [class.show]="!!denyTarget" [style.display]="denyTarget ? 'block' : 'none'" tabindex="-1">
@@ -395,7 +200,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Deny Edit Request</h5>
-        <button type="button" class="btn-close" (click)="closeDeny()"></button>
+        <button type="button" class="btn-close" (click)="closeDeny()" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <p>Deny <strong>{{ denyTarget?.agent?.name }}</strong>'s request to edit their application?</p>

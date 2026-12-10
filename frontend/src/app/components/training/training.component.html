@@ -1,211 +1,172 @@
+<div class="container-fluid py-4 training-page">
+  <app-page-header title="Training Library" icon="bi-book-fill"
+    subtitle="Videos, documents and guides to get you up to speed and selling faster.">
+    <button class="btn btn-outline-secondary" type="button" (click)="loadMaterials()" aria-label="Refresh materials">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </app-page-header>
 
-<div class="container-fluid">
-  <div class="row">
-    <main class="col-12 px-md-4">
-      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2"><i class="bi bi-book-fill me-2"></i>{{ "Training Materials" }}</h1>
-      </div>
+  <app-empty-state *ngIf="error" tone="error" title="Couldn't load training materials" [message]="error">
+    <button class="btn btn-primary" type="button" (click)="loadMaterials()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+  </app-empty-state>
 
-      <!-- Alert Messages -->
-      <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-        <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
-      </div>
+  <div class="lib" *ngIf="!error">
+    <!-- Folder rail -->
+    <nav class="rail" aria-label="Folders">
+      <div class="eyebrow rail-title">Library</div>
+      <button type="button" class="rail-item" [class.active]="!currentFolder && selectedFolder === 'all'" (click)="navigateToRoot()">
+        <i class="bi bi-grid-3x3-gap"></i><span class="rail-label">All materials</span><span class="rail-count">{{ materials.length }}</span>
+      </button>
+      <ng-container *ngFor="let f of getRootFolders()">
+        <ng-container *ngTemplateOutlet="railItem; context: { $implicit: f, depth: 0 }"></ng-container>
+      </ng-container>
+      <ng-template #railItem let-f let-depth="depth">
+        <button type="button" class="rail-item" [class.active]="currentFolder?._id === f._id" [style.padding-left.rem]="0.85 + depth * 1" (click)="navigateToFolder(f)">
+          <i class="bi" [ngClass]="isFolderOpen(f) ? 'bi-folder2-open' : 'bi-folder'"></i><span class="rail-label">{{ f.name }}</span><span class="rail-count">{{ folderCount(f) }}</span>
+        </button>
+        <ng-container *ngIf="isFolderOpen(f)">
+          <ng-container *ngFor="let sub of getSubfolders(f._id)">
+            <ng-container *ngTemplateOutlet="railItem; context: { $implicit: sub, depth: depth + 1 }"></ng-container>
+          </ng-container>
+        </ng-container>
+      </ng-template>
+    </nav>
 
-      <!-- Filters -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="text" class="form-control" [placeholder]="'Search'" 
-                  [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select" [(ngModel)]="selectedCategory" (change)="onFilterChange()">
-                <option *ngFor="let cat of categories" [value]="cat">
-                  {{ cat === 'all' ? "All Categories" : cat }}
-                </option>
-              </select>
-            </div>
-            <div class="col-md-2">
-              <select class="form-select" [(ngModel)]="selectedType" (change)="onFilterChange()">
-                <option value="all">All Types</option>
-                <option value="video">Videos</option>
-                <option value="youtube">YouTube</option>
-                <option value="loom">Loom</option>
-                <option value="document">Documents</option>
-                <option value="link">Links</option>
-                <option value="article">Articles</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div class="col-md-2">
-              <select class="form-select" [(ngModel)]="selectedFolder" (change)="onFilterChange()">
-                <option value="all">All Folders</option>
-                <option value="none">No Folder</option>
-                <option *ngFor="let f of folders" [value]="f._id">{{ f.name }}</option>
-              </select>
-            </div>
-            <div class="col-md-1">
-              <button class="btn btn-outline-primary w-100" (click)="loadMaterials()" title="Refresh">
-                <i class="bi bi-arrow-clockwise"></i>
-              </button>
-            </div>
-          </div>
+    <div class="lib-main">
+      <!-- Search + filters -->
+      <div class="filter-bar">
+        <div class="input-group search-box">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" class="form-control" placeholder="Search the library" aria-label="Search materials"
+                 [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()">
         </div>
+        <select class="form-select cat-select" aria-label="Category" [(ngModel)]="selectedCategory" (change)="onFilterChange()">
+          <option *ngFor="let cat of categories" [value]="cat">{{ cat === 'all' ? 'All categories' : cat }}</option>
+        </select>
+      </div>
+      <div class="type-chips" role="group" aria-label="Type">
+        <button type="button" class="type-chip-btn" [class.active]="selectedType === 'all'" (click)="selectedType = 'all'; onFilterChange()">All</button>
+        <button type="button" *ngFor="let t of presentTypes" class="type-chip-btn text-capitalize" [class.active]="selectedType === t" (click)="selectedType = t; onFilterChange()">
+          <i class="bi" [ngClass]="getTypeIcon(t)"></i>{{ t }}
+        </button>
       </div>
 
-      <!-- Folder Breadcrumbs -->
-      <nav *ngIf="currentFolder" aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb">
+      <!-- Breadcrumbs -->
+      <nav *ngIf="currentFolder" aria-label="breadcrumb">
+        <ol class="breadcrumb mb-3">
           <li class="breadcrumb-item">
-            <a role="button" (click)="navigateToRoot()"><i class="bi bi-house me-1"></i>All Materials</a>
+            <a role="button" tabindex="0" (click)="navigateToRoot()" (keyup.enter)="navigateToRoot()"><i class="bi bi-house me-1"></i>All materials</a>
           </li>
-          <li *ngFor="let crumb of breadcrumbs; let last = last" 
-              class="breadcrumb-item" [class.active]="last">
-            <a *ngIf="!last" role="button" (click)="navigateToBreadcrumb(crumb)">{{ crumb.name }}</a>
+          <li *ngFor="let crumb of breadcrumbs; let last = last" class="breadcrumb-item" [class.active]="last">
+            <a *ngIf="!last" role="button" tabindex="0" (click)="navigateToBreadcrumb(crumb)" (keyup.enter)="navigateToBreadcrumb(crumb)">{{ crumb.name }}</a>
             <span *ngIf="last">{{ crumb.name }}</span>
           </li>
         </ol>
       </nav>
 
-      <!-- Folder Cards (when viewing root or inside a folder) -->
-      <div *ngIf="!currentFolder && getRootFolders().length > 0 && selectedFolder === 'all'" class="mb-4">
-        <h6 class="text-muted mb-3"><i class="bi bi-folder me-1"></i>Folders</h6>
-        <div class="row g-3 mb-3">
-          <div *ngFor="let folder of getRootFolders()" class="col-md-3 col-sm-6">
-            <div class="card shadow-sm folder-card" role="button" (click)="navigateToFolder(folder)">
-              <div class="card-body text-center py-3">
-                <img *ngIf="folder.thumbnail" [src]="getFileUrl(folder.thumbnail)"
-                     class="rounded mb-2" style="width: 64px; height: 64px; object-fit: cover;">
-                <i *ngIf="!folder.thumbnail" class="bi bi-folder-fill text-warning fs-2 d-block mb-2"></i>
-                <h6 class="mb-0">{{ folder.name }}</h6>
-                <small *ngIf="folder.description" class="text-muted">{{ folder.description }}</small>
-              </div>
-            </div>
+      <app-skeleton *ngIf="loading" variant="cards" [rows]="6"></app-skeleton>
+
+      <!-- Home rows -->
+      <ng-container *ngIf="showHome">
+        <section *ngIf="recentMaterials.length" class="shelf">
+          <h2 class="shelf-title">Continue where you left off</h2>
+          <div class="shelf-row">
+            <ng-container *ngFor="let material of recentMaterials">
+              <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material }"></ng-container>
+            </ng-container>
           </div>
-        </div>
-      </div>
-
-      <!-- Subfolders inside current folder -->
-      <div *ngIf="currentFolder && currentSubfolders.length > 0" class="mb-4">
-        <h6 class="text-muted mb-3"><i class="bi bi-folder me-1"></i>Subfolders</h6>
-        <div class="row g-3 mb-3">
-          <div *ngFor="let sub of currentSubfolders" class="col-md-3 col-sm-6">
-            <div class="card shadow-sm folder-card" role="button" (click)="navigateToFolder(sub)">
-              <div class="card-body text-center py-3">
-                <img *ngIf="sub.thumbnail" [src]="getFileUrl(sub.thumbnail)"
-                     class="rounded mb-2" style="width: 64px; height: 64px; object-fit: cover;">
-                <i *ngIf="!sub.thumbnail" class="bi bi-folder-fill text-info fs-2 d-block mb-2"></i>
-                <h6 class="mb-0">{{ sub.name }}</h6>
-                <small *ngIf="sub.description" class="text-muted">{{ sub.description }}</small>
-              </div>
-            </div>
+        </section>
+        <section *ngIf="newestMaterials.length" class="shelf">
+          <h2 class="shelf-title">Newly added</h2>
+          <div class="shelf-row">
+            <ng-container *ngFor="let material of newestMaterials">
+              <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material }"></ng-container>
+            </ng-container>
           </div>
+        </section>
+      </ng-container>
+
+      <!-- Folder cards for browsing at the root / current folder -->
+      <section *ngIf="!loading && !hasActiveFilters && (currentFolder ? currentSubfolders : getRootFolders()).length > 0" class="shelf">
+        <h2 class="shelf-title">{{ currentFolder ? 'Subfolders' : 'Folders' }}</h2>
+        <div class="folder-grid">
+          <button *ngFor="let folder of (currentFolder ? currentSubfolders : getRootFolders())" type="button" class="folder-card" (click)="navigateToFolder(folder)">
+            <span class="folder-thumb">
+              <img *ngIf="isFolderThumbOk(folder)" [src]="getFileUrl(folder.thumbnail)" alt="" (error)="markImageBroken(getFileUrl(folder.thumbnail))">
+              <i *ngIf="!isFolderThumbOk(folder)" class="bi bi-folder-fill"></i>
+            </span>
+            <span class="folder-text">
+              <span class="folder-name">{{ folder.name }}</span>
+              <span class="folder-desc">{{ folderCount(folder) }} item{{ folderCount(folder) === 1 ? '' : 's' }}<ng-container *ngIf="folder.description"> &middot; {{ folder.description }}</ng-container></span>
+            </span>
+            <i class="bi bi-chevron-right folder-go"></i>
+          </button>
         </div>
-      </div>
+      </section>
 
-      <!-- Loading State -->
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">{{ "Loading" }}</span>
+      <app-empty-state *ngIf="!loading && getDisplayMaterials().length === 0 && (hasActiveFilters || currentFolder || (isBrowsingRoot && getRootFolders().length === 0))"
+        icon="bi-journal-richtext"
+        [title]="hasActiveFilters ? 'No materials match your filters' : (currentFolder ? 'This folder is empty' : 'No training materials yet')"
+        [message]="hasActiveFilters ? 'Try a different search or clear a filter.' : 'New videos and guides will appear here as they are published.'">
+        <button *ngIf="hasActiveFilters" class="btn btn-outline-secondary" type="button" (click)="clearFilters()">Clear filters</button>
+      </app-empty-state>
+
+      <!-- All materials -->
+      <section *ngIf="!loading && getDisplayMaterials().length > 0" class="shelf">
+        <h2 class="shelf-title">{{ currentFolder ? currentFolder.name : (hasActiveFilters ? 'Results' : 'Materials') }}
+          <small class="text-muted">{{ getDisplayMaterials().length }}</small></h2>
+        <div class="materials-grid">
+          <ng-container *ngFor="let material of getDisplayMaterials()">
+            <ng-container *ngTemplateOutlet="mcard; context: { $implicit: material }"></ng-container>
+          </ng-container>
         </div>
-        <p class="mt-3 text-muted">{{ "Loading" }}</p>
-      </div>
-
-      <!-- Empty State -->
-      <div *ngIf="!loading && getDisplayMaterials().length === 0 && (!isBrowsingRoot || getRootFolders().length === 0)" class="text-center py-5">
-        <i class="bi bi-inbox display-1 text-muted d-block mb-3"></i>
-        <h4 class="text-muted">No Training Materials Found</h4>
-        <p class="text-muted">{{ searchTerm || selectedCategory !== 'all' || selectedType !== 'all' ? 'Try adjusting your filters' : 'No materials available yet' }}</p>
-      </div>
-
-      <!-- Materials Grid -->
-      <div *ngIf="!loading && getDisplayMaterials().length > 0" class="materials-grid">
-        <div *ngFor="let material of getDisplayMaterials()" class="material-card-wrapper">
-          <div class="card h-100 shadow-sm material-card">
-            <!-- Thumbnail Preview -->
-            <img *ngIf="getMaterialThumbnail(material)" 
-                 [src]="getMaterialThumbnail(material)" 
-                 class="card-img-top" 
-                 style="height: 160px; object-fit: cover;" 
-                 alt="{{ material.title }} thumbnail">
-            <div class="card-body">
-              <!-- Type Badge & Icon -->
-              <div class="d-flex justify-content-between align-items-start mb-3">
-                <div class="material-icon" *ngIf="!getMaterialThumbnail(material)">
-                  <i class="bi fs-1" [ngClass]="getTypeIcon(material.type)"></i>
-                </div>
-                <span class="badge text-capitalize" [ngClass]="getTypeBadgeClass(material.type)">
-                  {{ material.type }}
-                </span>
-              </div>
-              
-              <!-- Title & Description -->
-              <h5 class="card-title mb-2">{{ material.title }}</h5>
-              <div class="mb-3">
-                <p class="card-text text-muted small mb-0" [class.expanded]="isDescriptionExpanded(material)">{{ material.description }}</p>
-                <button *ngIf="material.description && material.description.length > 120" type="button"
-                  class="btn btn-link btn-sm p-0" (click)="toggleDescription(material)">
-                  {{ isDescriptionExpanded(material) ? 'Show less' : 'Read more' }}
-                </button>
-              </div>
-              
-              <!-- Metadata -->
-              <div class="mb-3">
-                <small class="text-muted d-block">
-                  <i class="bi bi-tag me-1"></i>{{ material.category || 'Uncategorized' }}
-                </small>
-                <small *ngIf="material.duration" class="text-muted d-block mt-1">
-                  <i class="bi bi-clock me-1"></i>{{ material.duration }}
-                </small>
-              </div>
-
-              <!-- Embeddable: play inline in the modal player -->
-              <button *ngIf="material.url && isEmbeddable(material)" type="button" (click)="openPlayer(material)" class="btn btn-primary w-100">
-                <i class="bi bi-play-circle me-2"></i>Watch / View
-              </button>
-              <!-- Documents: open in new tab -->
-              <a *ngIf="material.url && !isEmbeddable(material) && material.type === 'document'"
-                 [href]="material.url" target="_blank" rel="noopener" class="btn btn-primary w-100">
-                <i class="bi bi-file-earmark-text me-2"></i>Open Document
-              </a>
-              <!-- Non-embeddable links/articles/other: open in new tab -->
-              <a *ngIf="material.url && !isEmbeddable(material) && material.type !== 'document'"
-                 [href]="material.url" target="_blank" rel="noopener" class="btn btn-primary w-100">
-                <i class="bi bi-box-arrow-up-right me-2"></i>View Material
-              </a>
-
-              <!-- PDF Attachment Downloads -->
-              <div *ngFor="let att of getAllPdfAttachments(material)" class="mt-2">
-                <button type="button" (click)="viewPdfAttachment(att)"
-                   class="btn btn-outline-danger w-100 text-truncate">
-                  <i class="bi bi-file-earmark-pdf me-2"></i>{{ getAllPdfAttachments(material).length > 1 ? att.fileName : 'Download PDF' }}
-                </button>
-              </div>
-
-              <!-- Uploaded By -->
-              <div class="mt-3 text-center" *ngIf="material.uploadedBy">
-                <small class="text-muted">
-                  <i class="bi bi-person-circle me-1"></i>
-                  Uploaded by {{ material.uploadedBy.name }}
-                </small>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Results Count -->
-      <div *ngIf="!loading && getDisplayMaterials().length > 0" class="mt-4 text-center text-muted">
-        <small>Showing {{ getDisplayMaterials().length }} of {{ materials.length }} materials</small>
-      </div>
-    </main>
+      </section>
+    </div>
   </div>
 </div>
+
+<!-- One consistent media card -->
+<ng-template #mcard let-material>
+  <article class="card material-card">
+    <div class="material-media">
+      <img *ngIf="getMaterialThumbnail(material)" [src]="getMaterialThumbnail(material)" alt="" loading="lazy"
+           (error)="markImageBroken(getMaterialThumbnail(material))">
+      <i *ngIf="!getMaterialThumbnail(material)" class="bi" [ngClass]="getTypeIcon(material.type)"></i>
+      <span class="chip type-chip text-capitalize" [ngClass]="getTypeChipClass(material.type)">{{ material.type }}</span>
+      <span *ngIf="material.duration" class="dur"><i class="bi bi-clock me-1"></i>{{ material.duration }}</span>
+    </div>
+    <div class="card-body d-flex flex-column">
+      <h3 class="card-title" [title]="material.title">{{ material.title }}</h3>
+      <div class="mb-2">
+        <p class="card-text text-muted small mb-0" [class.expanded]="isDescriptionExpanded(material)">{{ material.description }}</p>
+        <button *ngIf="material.description && material.description.length > 120" type="button"
+          class="btn btn-link btn-sm p-0" (click)="toggleDescription(material)">
+          {{ isDescriptionExpanded(material) ? 'Show less' : 'Read more' }}
+        </button>
+      </div>
+      <div class="meta mt-auto">
+        <span><i class="bi bi-tag me-1"></i>{{ material.category || 'Uncategorized' }}</span>
+      </div>
+      <div class="actions">
+        <button *ngIf="material.url && isEmbeddable(material)" type="button" (click)="openPlayer(material)" class="btn btn-primary w-100">
+          <i class="bi bi-play-circle me-2"></i>Watch
+        </button>
+        <a *ngIf="material.url && !isEmbeddable(material) && material.type === 'document'"
+           [href]="material.url" target="_blank" rel="noopener" (click)="trackView(material)" class="btn btn-primary w-100">
+          <i class="bi bi-file-earmark-text me-2"></i>Open document
+        </a>
+        <a *ngIf="material.url && !isEmbeddable(material) && material.type !== 'document'"
+           [href]="material.url" target="_blank" rel="noopener" (click)="trackView(material)" class="btn btn-primary w-100">
+          <i class="bi bi-box-arrow-up-right me-2"></i>View
+        </a>
+        <button *ngFor="let att of getAllPdfAttachments(material)" type="button" (click)="viewPdfAttachment(att)"
+           class="btn btn-outline-secondary w-100 text-truncate">
+          <i class="bi bi-file-earmark-pdf me-2"></i>{{ getAllPdfAttachments(material).length > 1 ? att.fileName : 'PDF' }}
+        </button>
+      </div>
+    </div>
+  </article>
+</ng-template>
 
 <!-- Video / Embed Player Modal -->
 <div class="modal fade" [class.show]="activePlayer" [style.display]="activePlayer ? 'block' : 'none'" tabindex="-1">

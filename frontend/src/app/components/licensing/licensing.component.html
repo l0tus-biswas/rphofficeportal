@@ -1,45 +1,40 @@
-
 <div class="licensing-page">
   <div class="container-fluid py-4">
+    <app-page-header title="Licensing" icon="bi-patch-check"
+      [subtitle]="isManagerView ? 'Track licensing progress for you and your downline.' : 'Your path to getting licensed, step by step.'">
+    </app-page-header>
     <div class="row">
       <!-- Sidebar - Agent List (admins see everyone; uplines see themselves + their downline) -->
       <div *ngIf="isManagerView" class="col-lg-3 col-md-4 mb-4">
-        <div class="card shadow-sm">
-          <div class="card-header bg-primary text-white">
+        <div class="card agent-list-card">
+          <div class="card-header bg-white">
             <h5 class="mb-0"><i class="bi bi-people-fill me-2"></i>Agents</h5>
           </div>
           <div class="card-body p-0">
-            <!-- Filters -->
             <div class="p-3 border-bottom">
-              <select class="form-select form-select-sm" [(ngModel)]="filterIsLicensed" (change)="loadLicensingProgress()">
-                <option value="all">All Agents</option>
-                <option value="unlicensed">Unlicensed Only</option>
-                <option value="licensed">Licensed Only</option>
+              <select class="form-select form-select-sm" aria-label="Filter agents" [(ngModel)]="filterIsLicensed" (change)="loadLicensingProgress()">
+                <option value="all">All agents</option>
+                <option value="unlicensed">Unlicensed only</option>
+                <option value="licensed">Licensed only</option>
               </select>
             </div>
 
-            <!-- Agent List -->
-            <div class="list-group list-group-flush" style="max-height: 600px; overflow-y: auto;">
-              <div *ngIf="loading" class="p-3 text-center">
-                <div class="spinner-border spinner-border-sm" role="status"></div>
-                <p class="mb-0 mt-2 small">Loading...</p>
-              </div>
+            <div class="list-group list-group-flush agent-list">
+              <app-skeleton *ngIf="loading" variant="list" [rows]="5"></app-skeleton>
 
-              <div *ngIf="!loading && licensingProgress.length === 0" class="p-3 text-center text-muted">
-                No agents found
-              </div>
+              <app-empty-state *ngIf="!loading && licensingProgress.length === 0" [compact]="true" icon="bi-people"
+                title="No agents found" message="Try a different filter."></app-empty-state>
 
               <a *ngFor="let progress of licensingProgress"
                  href="javascript:void(0)"
                  class="list-group-item list-group-item-action"
                  [class.active]="selectedAgent?.agent._id === progress.agent._id"
                  (click)="selectAgent(progress)">
-                <div class="d-flex justify-content-between align-items-center">
-                  <div>
-                    <strong>{{ progress.agent.name }}</strong>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <div class="min-w-0">
+                    <strong class="d-block text-truncate">{{ progress.agent.name }}</strong>
                     <div class="small">
-                      <span *ngIf="!progress.isLicensed" 
-                            [class]="getDaysRemainingColor(progress.daysRemaining || 0)">
+                      <span *ngIf="!progress.isLicensed" [class]="getDaysRemainingColor(progress.daysRemaining || 0)">
                         <i class="bi bi-clock"></i> {{ progress.daysRemaining }} days
                       </span>
                       <span *ngIf="progress.isLicensed" class="text-success">
@@ -47,9 +42,7 @@
                       </span>
                     </div>
                   </div>
-                  <div>
-                    <span class="badge bg-secondary">{{ progress.completionPercentage }}%</span>
-                  </div>
+                  <span class="chip">{{ progress.completionPercentage }}%</span>
                 </div>
               </a>
             </div>
@@ -59,81 +52,83 @@
 
       <!-- Main Content - Licensing Details -->
       <div [class]="isManagerView ? 'col-lg-9 col-md-8' : 'col-12'">
-        <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-          <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
-        </div>
+        <app-empty-state *ngIf="error" tone="error" [compact]="true" title="Couldn't load licensing" [message]="error">
+          <button class="btn btn-primary" type="button" (click)="error = ''; ngOnInit()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+        </app-empty-state>
 
-        <div *ngIf="!loading && !selectedAgent && isManagerView" class="alert alert-info">
-          <i class="bi bi-info-circle me-2"></i>Select an agent from the list to view their licensing progress
-        </div>
+        <app-empty-state class="licensing-placeholder" *ngIf="!loading && !selectedAgent && isManagerView" icon="bi-person-lines-fill"
+          title="Select an agent" message="Pick someone from the list to see their licensing checklist and deadline."></app-empty-state>
 
-        <div *ngIf="!loading && !selectedAgent && !isManagerView && !error" class="alert alert-warning">
-          <i class="bi bi-exclamation-triangle me-2"></i>No licensing progress found. Please contact your administrator.
-        </div>
+        <app-empty-state class="licensing-placeholder" *ngIf="!loading && !selectedAgent && !isManagerView && !error" icon="bi-patch-question"
+          title="No licensing progress found" message="Your licensing record has not been set up yet. Please contact your administrator."></app-empty-state>
 
         <!-- Agent Details -->
-        <div *ngIf="selectedAgent" class="card shadow-sm mb-4">
-          <div class="card-header bg-primary text-white">
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <h4 class="mb-0">{{ selectedAgent.agent.name }}</h4>
-                <small>{{ selectedAgent.agent.email }}</small>
-              </div>
-              <div class="text-end">
-                <h2 class="mb-0" [class]="getDaysRemainingColor(selectedAgent.daysRemaining || 0)">
-                  <i class="bi bi-clock-fill"></i>
-                  {{ selectedAgent.daysRemaining }} days
-                </h2>
-                <small>{{ selectedAgent.isLicensed ? 'Licensed' : 'Until deadline' }}</small>
-              </div>
+        <div *ngIf="selectedAgent" class="mb-4">
+          <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+            <div class="min-w-0">
+              <h3 class="mb-0">{{ selectedAgent.agent.name }}</h3>
+              <div class="text-muted small">{{ selectedAgent.agent.email }}</div>
             </div>
+            <span *ngIf="selectedAgent.isLicensed" class="chip chip-success"><i class="bi bi-check-circle-fill"></i> Licensed</span>
           </div>
-          <div class="card-body">
-            <div class="row mb-3">
-              <div class="col-md-4">
-                <strong>Enrollment Date:</strong><br>
-                {{ formatDate(selectedAgent.enrollmentDate) }}
+          <div class="hero">
+            <div class="hero-main">
+              <div class="hero-pct" [attr.aria-label]="selectedAgent.completionPercentage + ' percent complete'">
+                <span class="hero-num">{{ selectedAgent.completionPercentage }}<small>%</small></span>
+                <span class="kpi-label">complete</span>
               </div>
-              <div class="col-md-4">
-                <strong>Deadline:</strong><br>
-                {{ formatDate(selectedAgent.licensingDeadline) }}
-              </div>
-              <div class="col-md-4">
-                <strong>Completion:</strong><br>
-                <div class="progress" style="height: 25px;">
-                  <div class="progress-bar" 
-                       [style.width.%]="selectedAgent.completionPercentage"
+              <div class="hero-bar">
+                <div class="progress" role="progressbar" [attr.aria-valuenow]="selectedAgent.completionPercentage" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar" [style.width.%]="selectedAgent.completionPercentage"
                        [class.bg-danger]="(selectedAgent.completionPercentage || 0) < 40"
                        [class.bg-warning]="(selectedAgent.completionPercentage || 0) >= 40 && (selectedAgent.completionPercentage || 0) < 80"
-                       [class.bg-success]="(selectedAgent.completionPercentage || 0) >= 80">
-                    {{ selectedAgent.completionPercentage }}%
-                  </div>
+                       [class.bg-success]="(selectedAgent.completionPercentage || 0) >= 80"></div>
+                </div>
+                <div class="hero-dates">
+                  <span><i class="bi bi-calendar-check me-1"></i>Enrolled {{ formatDate(selectedAgent.enrollmentDate) }}</span>
+                  <span><i class="bi bi-flag me-1"></i>Deadline {{ formatDate(selectedAgent.licensingDeadline) }}</span>
                 </div>
               </div>
+              <div class="hero-days" [class]="selectedAgent.isLicensed ? 'text-success' : getDaysRemainingColor(selectedAgent.daysRemaining || 0)">
+                <span class="hero-num">{{ selectedAgent.isLicensed ? 'Licensed' : selectedAgent.daysRemaining }}</span>
+                <span class="kpi-label" *ngIf="!selectedAgent.isLicensed">days until deadline</span>
+              </div>
             </div>
+            <ol class="stepper" aria-label="Licensing steps">
+              <li *ngFor="let st of steps; let i = index" class="stepper-item" [class.done]="isItemComplete(stepItem(st.key))" [class.next]="nextStepKey === st.key">
+                <button type="button" class="stepper-btn" (click)="goToStep(st.key)" [attr.aria-label]="st.label + ': ' + getChecklistItemStatus(stepItem(st.key))">
+                  <span class="stepper-dot"><i *ngIf="isItemComplete(stepItem(st.key))" class="bi bi-check-lg"></i><ng-container *ngIf="!isItemComplete(stepItem(st.key))">{{ i + 1 }}</ng-container></span>
+                  <span class="stepper-label">{{ st.label }}</span>
+                </button>
+              </li>
+            </ol>
+            <div *ngIf="nextStepKey && !selectedAgent.isLicensed" class="next-step">
+              <i class="bi bi-arrow-right-circle-fill"></i>
+              <span class="next-text"><strong>Next step:</strong> {{ nextStepLabel }}</span>
+              <button type="button" class="btn btn-gold btn-sm" (click)="goToStep(nextStepKey)">Go to step</button>
+            </div>
+          </div>
 
-            <div *ngIf="selectedAgent.isLicensed" class="alert alert-success">
-              <i class="bi bi-check-circle-fill me-2"></i>
-              <strong>Licensed!</strong>
-              <span *ngIf="!isSelfReportedLicense()">Obtained on {{ formatDate(selectedAgent.licenseObtainedDate) }}</span>
-              <span *ngIf="isSelfReportedLicense()">
-                Based on a self-reported / existing license<span *ngIf="selectedAgent.licenseTypes?.length"> ({{ selectedAgent.licenseTypes?.join(', ') }})</span>.
-                The checklist below is internal tracking only — steps marked <span class="badge bg-secondary">N/A</span> are not required.
-              </span>
-            </div>
+          <div *ngIf="selectedAgent.isLicensed" class="alert alert-success mt-3 mb-0">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>Licensed!</strong>
+            <span *ngIf="!isSelfReportedLicense()">Obtained on {{ formatDate(selectedAgent.licenseObtainedDate) }}</span>
+            <span *ngIf="isSelfReportedLicense()">
+              Based on a self-reported / existing license<span *ngIf="selectedAgent.licenseTypes?.length"> ({{ selectedAgent.licenseTypes?.join(', ') }})</span>.
+              The checklist below is internal tracking only — steps marked <span class="badge bg-secondary">N/A</span> are not required.
+            </span>
           </div>
         </div>
 
         <!-- Licensing Checklist -->
-        <div *ngIf="selectedAgent" class="card shadow-sm">
-          <div class="card-header bg-secondary text-white">
-            <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Licensing Checklist</h5>
+        <div *ngIf="selectedAgent" class="card">
+          <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Step-by-step checklist</h5>
           </div>
           <div class="card-body">
             <div class="list-group">
               <!-- 1. Pre-license Course -->
-              <div class="list-group-item" [class]="getChecklistItemClass(selectedAgent.checklist.preLicenseCourse)">
+              <div class="list-group-item step" id="step-preLicenseCourse" [class]="getChecklistItemClass(selectedAgent.checklist.preLicenseCourse) + ' step'">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <div class="form-check">
                     <input class="form-check-input" 
@@ -151,6 +146,10 @@
                     {{ getChecklistItemStatus(selectedAgent.checklist.preLicenseCourse) }}
                   </span>
                 </div>
+                <button type="button" class="step-toggle" (click)="toggleStep('preLicenseCourse')" [attr.aria-expanded]="isStepOpen('preLicenseCourse')">
+                  <i class="bi" [ngClass]="isStepOpen('preLicenseCourse') ? 'bi-chevron-up' : 'bi-chevron-down'"></i> {{ isStepOpen('preLicenseCourse') ? 'Hide details' : 'Details &amp; documents' }}
+                </button>
+                <div class="step-body" *ngIf="isStepOpen('preLicenseCourse')">
                 <div class="mb-2">
                   <label class="small fw-semibold d-block">Completed Date:</label>
                   <input *ngIf="canEditSelected()" type="date" class="form-control form-control-sm" style="max-width: 220px;"
@@ -177,10 +176,11 @@
                     </li>
                   </ul>
                 </div>
+                </div>
               </div>
 
               <!-- 2. State Exam Scheduling -->
-              <div class="list-group-item" [class]="getChecklistItemClass(selectedAgent.checklist.stateExam)">
+              <div class="list-group-item step" id="step-stateExam" [class]="getChecklistItemClass(selectedAgent.checklist.stateExam) + ' step'">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <div class="form-check">
                     <input class="form-check-input" 
@@ -197,6 +197,10 @@
                     {{ getChecklistItemStatus(selectedAgent.checklist.stateExam) }}
                   </span>
                 </div>
+                <button type="button" class="step-toggle" (click)="toggleStep('stateExam')" [attr.aria-expanded]="isStepOpen('stateExam')">
+                  <i class="bi" [ngClass]="isStepOpen('stateExam') ? 'bi-chevron-up' : 'bi-chevron-down'"></i> {{ isStepOpen('stateExam') ? 'Hide details' : 'Details &amp; documents' }}
+                </button>
+                <div class="step-body" *ngIf="isStepOpen('stateExam')">
                 <div class="row g-2 mb-2">
                   <div class="col-md-6">
                     <label class="small fw-semibold">Scheduled Date:</label>
@@ -311,10 +315,11 @@
                     </li>
                   </ul>
                 </div>
+                </div>
               </div>
 
               <!-- 3. Fingerprinting Appointment -->
-              <div class="list-group-item" [class]="getChecklistItemClass(selectedAgent.checklist.fingerprinting)">
+              <div class="list-group-item step" id="step-fingerprinting" [class]="getChecklistItemClass(selectedAgent.checklist.fingerprinting) + ' step'">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <div class="form-check">
                     <input class="form-check-input" 
@@ -331,6 +336,10 @@
                     {{ getChecklistItemStatus(selectedAgent.checklist.fingerprinting) }}
                   </span>
                 </div>
+                <button type="button" class="step-toggle" (click)="toggleStep('fingerprinting')" [attr.aria-expanded]="isStepOpen('fingerprinting')">
+                  <i class="bi" [ngClass]="isStepOpen('fingerprinting') ? 'bi-chevron-up' : 'bi-chevron-down'"></i> {{ isStepOpen('fingerprinting') ? 'Hide details' : 'Details &amp; documents' }}
+                </button>
+                <div class="step-body" *ngIf="isStepOpen('fingerprinting')">
                 <div class="row g-2 mb-2">
                   <div class="col-md-6">
                     <label class="small fw-semibold">Appointment Date:</label>
@@ -443,10 +452,11 @@
                     </li>
                   </ul>
                 </div>
+                </div>
               </div>
 
               <!-- 4. DICE Application -->
-              <div class="list-group-item" [class]="getChecklistItemClass(selectedAgent.checklist.diceApplication)">
+              <div class="list-group-item step" id="step-diceApplication" [class]="getChecklistItemClass(selectedAgent.checklist.diceApplication) + ' step'">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <div class="form-check">
                     <input class="form-check-input" 
@@ -463,6 +473,10 @@
                     {{ getChecklistItemStatus(selectedAgent.checklist.diceApplication) }}
                   </span>
                 </div>
+                <button type="button" class="step-toggle" (click)="toggleStep('diceApplication')" [attr.aria-expanded]="isStepOpen('diceApplication')">
+                  <i class="bi" [ngClass]="isStepOpen('diceApplication') ? 'bi-chevron-up' : 'bi-chevron-down'"></i> {{ isStepOpen('diceApplication') ? 'Hide details' : 'Details &amp; documents' }}
+                </button>
+                <div class="step-body" *ngIf="isStepOpen('diceApplication')">
                 <div class="mb-2">
                   <label class="small fw-semibold d-block">Submitted Date:</label>
                   <input *ngIf="canEditSelected()" type="date" class="form-control form-control-sm" style="max-width: 220px;"
@@ -489,10 +503,11 @@
                     </li>
                   </ul>
                 </div>
+                </div>
               </div>
 
               <!-- 5. State Appointment Approved -->
-              <div class="list-group-item" [class]="getChecklistItemClass(selectedAgent.checklist.stateAppointment)">
+              <div class="list-group-item step" id="step-stateAppointment" [class]="getChecklistItemClass(selectedAgent.checklist.stateAppointment) + ' step'">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <div class="form-check">
                     <input class="form-check-input" 
@@ -510,6 +525,10 @@
                     {{ getChecklistItemStatus(selectedAgent.checklist.stateAppointment) }}
                   </span>
                 </div>
+                <button type="button" class="step-toggle" (click)="toggleStep('stateAppointment')" [attr.aria-expanded]="isStepOpen('stateAppointment')">
+                  <i class="bi" [ngClass]="isStepOpen('stateAppointment') ? 'bi-chevron-up' : 'bi-chevron-down'"></i> {{ isStepOpen('stateAppointment') ? 'Hide details' : 'Details &amp; documents' }}
+                </button>
+                <div class="step-body" *ngIf="isStepOpen('stateAppointment')">
                 <div class="mb-2">
                   <label class="small fw-semibold d-block">Approved Date:</label>
                   <input *ngIf="canEditSelected()" type="date" class="form-control form-control-sm" style="max-width: 220px;"
@@ -535,6 +554,7 @@
                       <small class="text-muted">({{ formatDate(doc.uploadedAt) }})</small>
                     </li>
                   </ul>
+                </div>
                 </div>
               </div>
             </div>

@@ -1,20 +1,23 @@
-<div class="payment-page">
-  <div class="container py-5">
-    <div class="row justify-content-center">
-      <div class="col-lg-7">
-        
-        <div class="card shadow border-0">
-          <div class="card-body p-5">
+<div class="pub-flow">
+  <div class="pub-band">
+    <div class="pub-band-inner">
+      <div class="pub-band-top">
+        <div class="pub-mark">
+          <img *ngIf="branding.appLogo && !logoFailed" (error)="logoFailed = true" [src]="getLogoUrl()" [alt]="branding.appName" class="pub-logo">
+          <ng-container *ngIf="!branding.appLogo || logoFailed"><span class="pub-mark-icon"><i class="bi bi-shield-fill-check"></i></span><span class="pub-mark-name">{{ branding.appName }}</span></ng-container>
+        </div>
+        <span class="pub-secure"><i class="bi bi-lock-fill"></i>Secure payment</span>
+      </div>
+      <span class="pub-eyebrow">Final step</span>
+      <h1 class="pub-hero">Complete your payment</h1>
+      <p class="pub-hero-sub">Final step to activate your account.</p>
+    </div>
+  </div>
+  <main class="pub-flow-main"><div class="pub-wide"><div class="co-grid"><div class="co-main">
+<ol class="co-steps" aria-label="Progress" *ngIf="!isPendingSignature && !success"><li class="co-step done"><span class="co-step-dot"><i class="bi bi-check-lg"></i></span>Application</li><li class="co-step done"><span class="co-step-dot"><i class="bi bi-check-lg"></i></span>Signature</li><li class="co-step current" aria-current="step"><span class="co-step-dot">3</span>Payment</li><li class="co-step "><span class="co-step-dot">4</span>Account ready</li></ol>
+<div class="card pub-card">
+          <div class="card-body p-4 p-md-5">
             
-            <!-- Header -->
-            <div class="text-center mb-4">
-              <div *ngIf="branding.appLogo" class="mb-3">
-                <img [src]="getLogoUrl()" [alt]="branding.appName" style="max-height: 60px;">
-              </div>
-              <h1 class="h3 fw-bold text-primary">Complete Your Payment</h1>
-              <p class="text-muted">Final step to activate your account</p>
-            </div>
-
             <!-- Error Message -->
             <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
               <i class="bi bi-exclamation-triangle-fill me-2"></i>
@@ -25,7 +28,7 @@
             <!-- Pending Signature Notice -->
             <div *ngIf="isPendingSignature" class="text-center py-4">
               <div class="mb-4">
-                <i class="bi bi-pen-fill" style="font-size: 4rem; color: #ffc107;"></i>
+                <i class="bi bi-pen-fill" style="font-size: 4rem; color: var(--gold-500);"></i>
               </div>
               <h2 class="mb-3">Signature Required</h2>
               <p class="lead mb-2">Your application is waiting for your signature</p>
@@ -55,7 +58,7 @@
             <!-- Success Message -->
             <div *ngIf="success" class="text-center">
               <div class="mb-4">
-                <i class="bi bi-check-circle-fill" style="font-size: 5rem; color: #28a745;"></i>
+                <i class="bi bi-check-circle-fill" style="font-size: 5rem; color: var(--success);"></i>
               </div>
               <h2 class="text-success mb-3">Payment Successful!</h2>
               <p class="lead mb-2">Welcome to {{ branding.appName }}!</p>
@@ -79,39 +82,6 @@
             <!-- Payment Form -->
             <div *ngIf="!success && !error && !isPendingSignature" [formGroup]="paymentForm">
               
-              <!-- Fee Summary -->
-              <div class="card bg-light mb-4">
-                <div class="card-body">
-                  <h5 class="card-title mb-3">Payment Summary</h5>
-                  
-                  <div class="d-flex justify-content-between mb-2">
-                    <div>
-                      <strong>RHP Office Monthly Subscription</strong>
-                      <div class="text-muted small">Access to CRM, training materials, and support</div>
-                      <div class="text-muted small">Billed monthly</div>
-                    </div>
-                    <span>${{ monthlyFee }}.00/mo</span>
-                  </div>
-                  
-                  <hr>
-                  
-                  <div *ngIf="couponApplied" class="alert alert-info py-2 px-3 mt-2 mb-2">
-                    <i class="bi bi-tag-fill me-2"></i>
-                    Coupon <strong>{{ appliedCouponCode }}</strong> applied: -${{ couponDiscount.toFixed(2) }}
-                  </div>
-
-                  <div class="d-flex justify-content-between fw-bold h5">
-                    <span>Total due today</span>
-                    <span class="text-primary">${{ totalAmount.toFixed(2) }}</span>
-                  </div>
-                  
-                  <div class="text-muted small mt-2">
-                    <i class="bi bi-arrow-repeat me-1"></i>
-                    Then ${{ monthlyFee }}.00/month recurring
-                  </div>
-                </div>
-              </div>
-
               <!-- Coupon Code -->
               <div class="mb-4">
                 <label class="form-label">Add promotion code</label>
@@ -189,8 +159,24 @@
 
           </div>
         </div>
-
       </div>
-    </div>
-  </div>
+
+      <aside class="co-aside" *ngIf="!success && !error && !isPendingSignature">
+        <section class="co-summary" aria-label="Order summary">
+          <h2>Order summary</h2>
+          <div class="co-line">
+            <span><strong>RHP Office monthly subscription</strong><small>CRM, training materials and support. Billed monthly.</small></span>
+            <span>${{ monthlyFee }}.00</span>
+          </div>
+          <div class="co-line discount" *ngIf="couponApplied"><span><i class="bi bi-tag-fill me-1"></i>Coupon {{ appliedCouponCode }}</span><span>-${{ couponDiscount.toFixed(2) }}</span></div>
+          <div class="co-total"><span>Due today</span><span class="co-total-amt">${{ totalAmount.toFixed(2) }}</span></div>
+          <div class="co-note"><i class="bi bi-arrow-repeat me-1"></i>Then ${{ monthlyFee }}.00 per month. Cancel anytime.</div>
+        </section>
+        <ul class="co-trust" aria-label="Payment security">
+        <li><i class="bi bi-shield-lock-fill"></i><span><strong>Encrypted checkout.</strong> Card details go straight to Stripe and never touch our servers.</span></li>
+        <li><i class="bi bi-arrow-counterclockwise"></i><span><strong>Cancel anytime</strong> from your account billing page.</span></li>
+        <li><i class="bi bi-headset"></i><span><strong>Need help?</strong> Our support team is a message away.</span></li>
+      </ul>
+      </aside>
+    </div></div></main>
 </div>

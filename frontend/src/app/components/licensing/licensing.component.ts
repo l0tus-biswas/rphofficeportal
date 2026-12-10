@@ -47,6 +47,29 @@ export class LicensingComponent implements OnInit {
   editHistoryForm: { [key: string]: { date: string; outcome: string; notes: string } } = {};
   savingHistoryEdit: { [key: string]: boolean } = {};
 
+  steps = [
+    { key: 'preLicenseCourse', label: 'Pre-license course' },
+    { key: 'stateExam', label: 'State exam' },
+    { key: 'fingerprinting', label: 'Fingerprinting' },
+    { key: 'diceApplication', label: 'DICE application' },
+    { key: 'stateAppointment', label: 'State appointment' }
+  ];
+  private stepOpen: { [key: string]: boolean } = {};
+
+  get nextStepKey(): string {
+    const cl: any = this.selectedAgent?.checklist;
+    if (!cl) return '';
+    return this.steps.find(st => !this.isItemComplete(cl[st.key]))?.key || '';
+  }
+  stepItem(key: string): any { return (this.selectedAgent?.checklist as any)?.[key]; }
+  get nextStepLabel(): string { return this.steps.find(st => st.key === this.nextStepKey)?.label || ''; }
+  isStepOpen(key: string): boolean { return key in this.stepOpen ? this.stepOpen[key] : key === this.nextStepKey; }
+  toggleStep(key: string): void { this.stepOpen[key] = !this.isStepOpen(key); }
+  goToStep(key: string): void {
+    this.stepOpen[key] = true;
+    setTimeout(() => document.getElementById('step-' + key)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
   constructor(
     private licensingService: LicensingService,
     private authService: AuthService
@@ -148,6 +171,7 @@ export class LicensingComponent implements OnInit {
   }
 
   selectAgent(progress: LicensingProgress): void {
+    this.stepOpen = {};
     this.selectedAgent = progress;
     this.editingItem = null;
   }

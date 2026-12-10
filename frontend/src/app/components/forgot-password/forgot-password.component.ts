@@ -1,14 +1,17 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { PublicService } from '../../services/public.service';
+import { BrandingService, BrandingConfig } from '../../services/branding.service';
 
 @Component({
   selector: 'app-forgot-password',
   templateUrl: './forgot-password.component.html',
-  styleUrls: ['./forgot-password.component.css']
+  styleUrls: ['../apply/public-shell.css', './forgot-password.component.css']
 })
 export class ForgotPasswordComponent implements OnInit {
   forgotPasswordForm!: FormGroup;
+  branding: BrandingConfig = { appName: 'RHP Office', appLogo: null };
+  logoFailed = false;
   loading = false;
   success = false;
   error = '';
@@ -16,10 +19,13 @@ export class ForgotPasswordComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private publicService: PublicService
+    private publicService: PublicService,
+    private brandingService: BrandingService
   ) {}
 
   ngOnInit(): void {
+    this.branding = this.brandingService.getCurrentBranding();
+    this.brandingService.branding$.subscribe(b => this.branding = b);
     this.forgotPasswordForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]]
     });

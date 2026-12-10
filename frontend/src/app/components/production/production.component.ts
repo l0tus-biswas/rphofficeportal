@@ -1,4 +1,5 @@
 import { getAppTimezone } from '../../services/timezone.service';
+import { DtColumn } from '../../ui/data-table/data-table.component';
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ProductionService, ProductionSubmission, ProductionFilters, STATUS_VALUES, CustomFieldDef } from '../../services/production.service';
@@ -29,10 +30,61 @@ export class ProductionComponent implements OnInit {
   totalPages = 1;
   totalSubmissions = 0;
   
+  columns: DtColumn[] = [];
+
+  views = [
+    { key: 'all', label: 'All', icon: 'bi-collection' },
+    { key: 'In Force', label: 'In force', icon: 'bi-shield-check' },
+    { key: 'Pending', label: 'Pending', icon: 'bi-hourglass-split' },
+    { key: 'Submitted', label: 'Submitted', icon: 'bi-send' },
+    { key: 'Cancelled', label: 'Cancelled', icon: 'bi-x-circle' },
+    { key: 'attention', label: 'High priority', icon: 'bi-flag' }
+  ];
+
+  get activeView(): string {
+    const f = this.filters;
+    if (!f.status && !f.priority) return 'all';
+    if (f.status && !f.priority && this.views.some(v => v.key === f.status)) return f.status;
+    if (f.priority === 'High' && !f.status) return 'attention';
+    return '';
+  }
+
+  get inForceRate(): number | null {
+    const s = this.stats?.summary;
+    return s && s.totalSubmissions ? Math.round(((s.inForceCount || 0) / s.totalSubmissions) * 100) : null;
+  }
+
+  applyView(key: string): void {
+    this.filters.status = '';
+    this.filters.priority = '';
+    if (key === 'attention') this.filters.priority = 'High';
+    else if (key !== 'all') this.filters.status = key;
+    this.applyFilters();
+  }
+
+  private buildColumns(): void {
+    const cols: DtColumn[] = [
+      { key: 'date', label: 'Date', type: 'date', value: (r: any) => r.submissionDate },
+      ...(this.isAdmin ? [{ key: 'agent', label: 'Agent', value: (r: any) => r.agent?.name || '' } as DtColumn] : []),
+      { key: 'client', label: 'Client', value: (r: any) => r.clientName },
+      { key: 'product', label: 'Product', value: (r: any) => r.productSold },
+      { key: 'category', label: 'Category', value: (r: any) => r.productCategory, hidden: true },
+      { key: 'carrier', label: 'Carrier', value: (r: any) => r.carrier?.name || '' },
+      { key: 'premium', label: 'Premium', type: 'currency', value: (r: any) => r.premiumAmount },
+      { key: 'members', label: 'Members', type: 'number', value: (r: any) => r.numberOfMembers, hidden: true },
+      { key: 'priority', label: 'Priority', value: (r: any) => r.priority || '', hidden: true },
+      { key: 'status', label: 'Status', value: (r: any) => r.status },
+      { key: 'inForceDate', label: 'In-force date', type: 'date', value: (r: any) => r.inForceDate, hidden: true },
+      ...this.customFieldDefs.map(cf => ({ key: 'cf_' + cf.key, label: cf.label, hidden: true, value: (r: any) => this.getCustomFieldValue(r, cf.key) } as DtColumn)),
+      { key: 'notes', label: 'Notes', value: (r: any) => r.notes || '', hidden: true }
+    ];
+    this.columns = cols;
+  }
+
   // Filters
   filters: ProductionFilters = {
     page: 1,
-    limit: 20,
+    limit: 500,
     agentId: '',
     productSold: '',
     carrier: '',
@@ -42,6 +94,39 @@ export class ProductionComponent implements OnInit {
   
   // 8.5: Date preset active label
   activeDatePreset = '';
+  showAdvanced = false;
+  datePresets = [
+    { key: '30d', label: '30d' }, { key: '60d', label: '60d' }, { key: '90d', label: '90d' },
+    { key: '6mo', label: '6mo' }, { key: '12mo', label: '12mo' }, { key: 'all', label: 'All' }
+  ];
+
+  get activeFilterChips(): { key: string; label: string }[] {
+    const f = this.filters;
+    const chips: { key: string; label: string }[] = [];
+    if (f.productSold) chips.push({ key: 'productSold', label: f.productSold });
+    if (f.status) chips.push({ key: 'status', label: f.status });
+    if (f.priority) chips.push({ key: 'priority', label: 'Priority: ' + f.priority });
+    if (f.agentId) chips.push({ key: 'agentId', label: this.agents.find(a => a._id === f.agentId)?.name || 'Agent' });
+    if (f.carrier) chips.push({ key: 'carrier', label: this.carriers.find(c => c._id === f.carrier)?.name || 'Carrier' });
+    if (f.startDate || f.endDate) chips.push({ key: 'dates', label: (f.startDate || '…') + ' → ' + (f.endDate || '…') });
+    return chips;
+  }
+
+  removeFilter(key: string): void {
+    if (key === 'dates') { this.filters.startDate = undefined; this.filters.endDate = undefined; this.activeDatePreset = ''; }
+    else { (this.filters as any)[key] = ''; }
+    this.applyFilters();
+  }
+
+  getStatusChipClass(status: string): string {
+    const m: any = { 'Submitted': 'chip-info', 'Pending': 'chip-warning', 'In Force': 'chip-success', 'Cancelled': 'chip-danger' };
+    return m[status] || '';
+  }
+
+  getPriorityChipClass(priority: string): string {
+    const m: any = { 'Medium': 'chip-info', 'High': 'chip-warning', 'Urgent': 'chip-danger' };
+    return m[priority] || '';
+  }
 
   // Product types — loaded dynamically from API
   productTypes: string[] = [];
@@ -87,6 +172,7 @@ export class ProductionComponent implements OnInit {
   ngOnInit(): void {
     const user = this.authService.getCurrentUser();
     this.isAdmin = user?.role === 'admin';
+    this.buildColumns();
     
     this.loadProductTypes();
     this.loadCarriers();
@@ -214,7 +300,7 @@ export class ProductionComponent implements OnInit {
   }
 
   clearFilters(): void {
-    this.filters = { page: 1, limit: 20, agentId: '', productSold: '', carrier: '', status: '', priority: '' };
+    this.filters = { page: 1, limit: 500, agentId: '', productSold: '', carrier: '', status: '', priority: '' };
     this.activeDatePreset = '';
     this.loadSubmissions();
     this.loadStats();
@@ -465,7 +551,7 @@ export class ProductionComponent implements OnInit {
   // --- 8.2: Custom field configuration ---
   loadCustomFields(): void {
     this.productionService.getCustomFields().subscribe({
-      next: (res) => { this.customFieldDefs = res.fields; },
+      next: (res) => { this.customFieldDefs = res.fields; this.buildColumns(); },
       error: () => {}
     });
   }
@@ -497,7 +583,7 @@ export class ProductionComponent implements OnInit {
     this.customFieldsSaving = true;
     this.productionService.saveCustomFields(this.editingCustomFields).subscribe({
       next: (res: any) => {
-        this.customFieldDefs = res.fields || this.editingCustomFields;
+        this.customFieldDefs = res.fields || this.editingCustomFields; this.buildColumns();
         this.customFieldsSaving = false;
         this.showCustomFieldsConfig = false;
         this.success = 'Custom fields saved';

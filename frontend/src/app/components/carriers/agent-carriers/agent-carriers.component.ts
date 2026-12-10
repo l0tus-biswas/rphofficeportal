@@ -25,6 +25,32 @@ export class AgentCarriersComponent implements OnInit {
   // Agent's status map: carrierId -> AgentCarrierStatus
   myStatuses: { [carrierId: string]: AgentCarrierStatus } = {};
 
+  statusFilter = '';
+  searchTerm = '';
+
+  private get allCarriers(): Carrier[] {
+    const seen = new Map<string, Carrier>();
+    Object.values(this.carriersByCategory).forEach(list => list.forEach(c => seen.set(c._id || c.name, c)));
+    return [...seen.values()];
+  }
+
+  private statusBucket(carrier: Carrier): string {
+    const st = this.getStatus(carrier)?.status;
+    if (st === 'Appointed') return 'Appointed';
+    if (st === 'Pending' || st === 'Requested') return 'Pending';
+    return 'None';
+  }
+
+  countStatus(bucket: string): number { return this.allCarriers.filter(c => this.statusBucket(c) === bucket).length; }
+  toggleStatus(bucket: string): void { this.statusFilter = this.statusFilter === bucket ? '' : bucket; }
+
+  get visibleCarriers(): Carrier[] {
+    const q = this.searchTerm.trim().toLowerCase();
+    return (this.carriersByCategory[this.activeTab] || []).filter(c =>
+      (!this.statusFilter || this.statusBucket(c) === this.statusFilter) &&
+      (!q || c.name.toLowerCase().includes(q)));
+  }
+
   loading = true;
   error = '';
 
@@ -95,6 +121,12 @@ export class AgentCarriersComponent implements OnInit {
     if (status === 'Unappointed') return 'Unappointed';
     if (status === 'Pending' || status === 'Requested') return 'Pending / In Progress';
     return 'Not Set';
+  }
+
+  statusChipClass(status?: string): string {
+    if (status === 'Appointed') return 'chip-success';
+    if (status === 'Pending' || status === 'Requested') return 'chip-warning';
+    return '';
   }
 
   statusBadgeClass(status?: string): string {

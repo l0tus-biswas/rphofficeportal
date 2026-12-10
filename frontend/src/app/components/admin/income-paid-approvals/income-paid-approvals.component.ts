@@ -1,10 +1,12 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { ProductionService, IncomePaidEntry, ProductionSubmission } from '../../../services/production.service';
 
 @Component({
   selector: 'app-income-paid-approvals',
   templateUrl: './income-paid-approvals.component.html',
-  styleUrls: ['./income-paid-approvals.component.css']
+  styleUrls: ['./income-paid-approvals.component.css', '../admin-shared.css']
 })
 export class IncomePaidApprovalsComponent implements OnInit {
   error = '';
@@ -13,6 +15,12 @@ export class IncomePaidApprovalsComponent implements OnInit {
   entries: IncomePaidEntry[] = [];
   loading = false;
   statusFilter = 'pending';
+  statusTabs = [
+    { value: 'pending', label: 'Pending' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'rejected', label: 'Rejected' },
+    { value: '', label: 'All' }
+  ];
   fromDateFilter = '';
   toDateFilter = '';
 
@@ -20,8 +28,59 @@ export class IncomePaidApprovalsComponent implements OnInit {
 
   constructor(private productionService: ProductionService) {}
 
+  columns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, value: (e: any) => e.agent?.name || '' },
+    { key: 'policy', label: 'Client / policy', value: (e: any) => { const s = this.getEntrySubmission(e); return s ? `${s.clientName} ${s.productSold} ${s.carrier?.name || ''}` : ''; } },
+    { key: 'datePaidByCarrier', label: 'Paid by carrier', type: 'date' },
+    { key: 'amount', label: 'Amount', type: 'currency', align: 'end' },
+    { key: 'notes', label: 'Notes', value: (e: any) => e.notes || '' },
+    { key: 'status', label: 'Status' }
+  ];
+
+  stats = { pending: 0, approved: 0, rejected: 0, pendingAmount: 0, approvedAmount: 0 };
+
   ngOnInit(): void {
     this.loadEntries();
+    this.loadStats();
+  }
+
+  loadStats(): void {
+    this.productionService.getIncomePaidAdmin({}).subscribe({
+      next: (res) => {
+        const all = res.entries || [];
+        const sum = (st: string) => all.filter(e => e.status === st).reduce((a, e) => a + (e.amount || 0), 0);
+        this.stats = {
+          pending: all.filter(e => e.status === 'pending').length,
+          approved: all.filter(e => e.status === 'approved').length,
+          rejected: all.filter(e => e.status === 'rejected').length,
+          pendingAmount: sum('pending'), approvedAmount: sum('approved')
+        };
+      },
+      error: () => { /* stats are optional */ }
+    });
+  }
+
+  setStatus(v: string): void { this.statusFilter = v; this.onFilterChange(); }
+
+  bulkApprove(rows: any[], clear: () => void): void {
+    const pending = rows.filter(r => r.status === 'pending');
+    if (!pending.length) return;
+    if (!confirm(`Approve ${pending.length} income-paid entr${pending.length === 1 ? 'y' : 'ies'}?`)) return;
+    forkJoin(pending.map(r => this.productionService.approveIncomePaid(r._id))).subscribe({
+      next: () => { this.success = `${pending.length} entries approved.`; clear(); this.loadEntries(); this.loadStats(); setTimeout(() => this.success = '', 3000); },
+      error: (err) => { this.error = this.extractError(err, 'Failed to approve some entries'); this.loadEntries(); this.loadStats(); }
+    });
+  }
+
+  bulkReject(rows: any[], clear: () => void): void {
+    const pending = rows.filter(r => r.status === 'pending');
+    if (!pending.length) return;
+    const reason = prompt(`Reason for rejecting ${pending.length} entr${pending.length === 1 ? 'y' : 'ies'} (optional):`);
+    if (reason === null) return;
+    forkJoin(pending.map(r => this.productionService.rejectIncomePaid(r._id, reason))).subscribe({
+      next: () => { this.success = `${pending.length} entries rejected.`; clear(); this.loadEntries(); this.loadStats(); setTimeout(() => this.success = '', 3000); },
+      error: (err) => { this.error = this.extractError(err, 'Failed to reject some entries'); this.loadEntries(); this.loadStats(); }
+    });
   }
 
   loadEntries(): void {
@@ -52,6 +111,7 @@ export class IncomePaidApprovalsComponent implements OnInit {
     this.productionService.approveIncomePaid(entry._id).subscribe({
       next: () => {
         this.success = 'Income Paid approved.';
+        this.loadStats();
         if (this.selectedEntry?._id === entry._id) this.closeView();
         this.loadEntries();
         setTimeout(() => this.success = '', 3000);
@@ -65,6 +125,7 @@ export class IncomePaidApprovalsComponent implements OnInit {
     this.productionService.rejectIncomePaid(entry._id, reason).subscribe({
       next: () => {
         this.success = 'Income Paid rejected.';
+        this.loadStats();
         if (this.selectedEntry?._id === entry._id) this.closeView();
         this.loadEntries();
         setTimeout(() => this.success = '', 3000);
@@ -74,8 +135,8 @@ export class IncomePaidApprovalsComponent implements OnInit {
   }
 
   getStatusBadgeClass(status: string): string {
-    const classes: any = { pending: 'bg-warning text-dark', approved: 'bg-success', rejected: 'bg-danger' };
-    return classes[status] || 'bg-secondary';
+    const classes: any = { pending: 'chip-warning', approved: 'chip-success', rejected: 'chip-danger' };
+    return classes[status] || '';
   }
 
   /** Read-only linked-submission info for display in the queue table. */

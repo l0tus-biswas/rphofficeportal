@@ -1,23 +1,24 @@
 <div class="container-fluid py-4">
-  <h2 class="mb-1"><i class="bi bi-lightning-charge me-2"></i>Quotes &amp; Applications</h2>
-  <p class="text-muted mb-4">iPipeline tools for quoting, underwriting and submitting applications. Each opens in a new tab.</p>
+  <app-page-header title="Quotes &amp; Applications" icon="bi-lightning-charge"
+    subtitle="Quote, check underwriting and submit applications. Each tool opens in a new tab."></app-page-header>
 
-  <div *ngIf="loading" class="text-muted">Loading…</div>
-  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+  <app-skeleton *ngIf="loading" variant="cards" [rows]="3"></app-skeleton>
+  <app-empty-state *ngIf="error" tone="error" title="Couldn't load iPipeline tools" [message]="error"></app-empty-state>
 
-  <div class="row g-3">
-    <div class="col-12 col-md-6 col-xl-4" *ngFor="let tool of tools">
-      <a [href]="tool.url" target="_blank" rel="noopener noreferrer"
-         class="card h-100 text-decoration-none shadow-sm" [attr.data-testid]="'ipipeline-tool-' + tool.id">
-        <div class="card-body d-flex align-items-start">
-          <i class="bi {{ tool.icon }} fs-2 me-3 text-primary"></i>
-          <div>
-            <h5 class="card-title mb-1 text-dark">{{ tool.name }}
-              <i class="bi bi-box-arrow-up-right small ms-1 text-muted"></i></h5>
-            <p class="card-text text-muted mb-0">{{ tool.description }}</p>
-          </div>
+  <app-empty-state *ngIf="!loading && !error && tools.length === 0" icon="bi-lightning-charge"
+    title="No tools available" message="iPipeline tools haven't been enabled for your account yet. Contact your administrator."></app-empty-state>
+
+  <div class="tool-grid">
+    <a *ngFor="let tool of tools" [href]="tool.url" target="_blank" rel="noopener noreferrer"
+       class="card tool-card text-decoration-none" [attr.data-testid]="'ipipeline-tool-' + tool.id" [attr.aria-label]="'Open ' + tool.name + ' in a new tab'">
+      <div class="card-body d-flex flex-column gap-3">
+        <span class="tool-icon"><i class="bi {{ tool.icon }}"></i></span>
+        <div class="min-w-0">
+          <h2 class="card-title mb-1">{{ tool.name }}</h2>
+          <p class="card-text text-muted mb-0">{{ tool.description }}</p>
         </div>
-      </a>
-    </div>
+        <span class="tool-cta mt-auto">Open tool <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+      </div>
+    </a>
   </div>
 </div>

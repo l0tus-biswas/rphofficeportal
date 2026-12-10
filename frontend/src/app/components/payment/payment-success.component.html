@@ -1,48 +1,39 @@
-<div class="payment-success-container">
-  <!-- Loading State -->
-  <div *ngIf="loading" class="loading-section">
-    <div class="spinner"></div>
-    <h2>Verifying your payment...</h2>
-    <p>Please wait while we process your payment and create your account.</p>
-  </div>
+<main class="ps-page">
+  <div class="ps-card">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="pub-status" role="status">
+      <div class="pub-status-icon"><span class="spinner-border"></span></div>
+      <h1 class="ps-title">Verifying your payment</h1>
+      <p class="pub-sub mb-0">Please wait while we process your payment and create your account.</p>
+    </div>
 
-  <!-- Success State -->
-  <div *ngIf="success && !loading" class="success-section">
-    <div class="success-icon">✓</div>
-    <h1>Payment Successful!</h1>
-    
-    <div class="success-message">
-      <p class="main-message">Thank you for your payment. Your transaction has been completed successfully.</p>
-      
-      <div class="account-info" *ngIf="accountCreated">
-        <h3>🎉 Account Created!</h3>
-        <p>Your account has been created and activated.</p>
-        <p class="email-info">
-          <strong>Email:</strong> {{ email }}
-        </p>
-        <div class="info-box" *ngIf="setPasswordToken">
-          <p><strong>Next Step:</strong> Set your password to complete your account setup.</p>
-          <p>You'll be redirected to the password setup page automatically.</p>
-        </div>
-        <div class="info-box" *ngIf="!setPasswordToken">
-          <p><strong>Important:</strong> Login credentials have been sent to your email.</p>
-          <p>Please check your inbox (and spam folder) for your temporary password.</p>
-        </div>
+    <!-- Success State -->
+    <div *ngIf="success && !loading" class="pub-status">
+      <div class="pub-status-icon ok"><i class="bi bi-check2-circle"></i></div>
+      <h1 class="ps-title">Payment successful</h1>
+      <p class="pub-sub">Thank you. Your transaction has been completed successfully.</p>
+
+      <div class="ps-info" *ngIf="accountCreated">
+        <h2 class="ps-info-title"><i class="bi bi-person-check me-2"></i>Account created</h2>
+        <p class="mb-1">Your account has been created and activated.</p>
+        <p class="mb-2"><strong>Email:</strong> {{ email }}</p>
+        <p class="mb-0 small" *ngIf="setPasswordToken"><strong>Next step:</strong> set your password to complete setup. You'll be redirected automatically.</p>
+        <p class="mb-0 small" *ngIf="!setPasswordToken"><strong>Important:</strong> login credentials were sent to your email. Check your inbox (and spam folder) for your temporary password.</p>
       </div>
 
-      <div class="redirect-info">
-        <p>Redirecting to {{ setPasswordToken ? 'password setup' : 'login' }} page in <strong>{{ redirectCountdown }}</strong> seconds...</p>
-        <button class="btn-primary" (click)="navigateNext()">{{ setPasswordToken ? 'Set Password Now' : 'Go to Login Now' }}</button>
-        <button *ngIf="setPasswordToken" class="btn-secondary ms-2" (click)="navigateToLogin()">Skip to Login</button>
+      <p class="ps-redirect">Redirecting to {{ setPasswordToken ? 'password setup' : 'sign in' }} in <strong>{{ redirectCountdown }}</strong> seconds...</p>
+      <div class="d-grid gap-2">
+        <button class="btn btn-primary btn-lg" (click)="navigateNext()">{{ setPasswordToken ? 'Set password now' : 'Go to sign in now' }}</button>
+        <button *ngIf="setPasswordToken" class="btn btn-outline-secondary" (click)="navigateToLogin()">Skip to sign in</button>
       </div>
     </div>
-  </div>
 
-  <!-- Error State -->
-  <div *ngIf="error && !loading" class="error-section">
-    <div class="error-icon">✗</div>
-    <h1>Payment Verification Failed</h1>
-    <p class="error-message">{{ error }}</p>
-    <button class="btn-secondary" routerLink="/apply">Return to Application</button>
+    <!-- Error State -->
+    <div *ngIf="error && !loading" class="pub-status" role="alert">
+      <div class="pub-status-icon err"><i class="bi bi-x-circle"></i></div>
+      <h1 class="ps-title">Payment verification failed</h1>
+      <p class="pub-sub">{{ error }}</p>
+      <button class="btn btn-primary btn-lg w-100" routerLink="/apply">Return to application</button>
+    </div>
   </div>
-</div>
+</main>

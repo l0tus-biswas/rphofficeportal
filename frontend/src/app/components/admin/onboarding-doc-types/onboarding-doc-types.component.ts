@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { OnboardingHubService, OnboardingDocType } from '../../../services/onboarding-hub.service';
 
 @Component({
@@ -18,6 +20,30 @@ export class OnboardingDocTypesComponent implements OnInit {
   saving = false;
 
   form: Partial<OnboardingDocType> = this.blankForm();
+
+  columns: DtColumn[] = [
+    { key: 'name', label: 'Document type', locked: true, width: '15rem' },
+    { key: 'description', label: 'Description', value: (d: any) => d.description || '' },
+    { key: 'required', label: 'Required', align: 'center', value: (d: any) => (d.required ? 'Yes' : 'No') },
+    { key: 'agentCanUpload', label: 'Agent upload', align: 'center', value: (d: any) => (d.agentCanUpload ? 'Yes' : 'No') },
+    { key: 'agentCanDelete', label: 'Agent delete', align: 'center', value: (d: any) => (d.agentCanDelete ? 'Yes' : 'No') },
+    { key: 'isReadOnlyLink', label: 'Read-only link', align: 'center', value: (d: any) => (d.isReadOnlyLink ? 'Yes' : 'No') },
+    { key: 'isActive', label: 'Status', align: 'center', value: (d: any) => (d.isActive ? 'Active' : 'Inactive') }
+  ];
+
+  get requiredCount(): number { return this.docTypes.filter(d => d.required).length; }
+  get activeCount(): number { return this.docTypes.filter(d => d.isActive).length; }
+
+  /** Drag-to-reorder: renumber sortOrder 1..n and save only the rows whose position changed. */
+  onReorder(next: any[]): void {
+    const changed = next.map((d, i) => ({ d, order: i + 1 })).filter(x => x.d._id && x.d.sortOrder !== x.order);
+    this.docTypes = next.map((d, i) => ({ ...d, sortOrder: i + 1 }));
+    if (!changed.length) return;
+    forkJoin(changed.map(x => this.onboardingHubService.updateDocType(x.d._id!, { sortOrder: x.order }))).subscribe({
+      next: () => { this.success = 'Order saved'; setTimeout(() => this.success = '', 2500); },
+      error: () => { this.error = 'Failed to save the new order'; this.loadDocTypes(); }
+    });
+  }
 
   constructor(private onboardingHubService: OnboardingHubService) {}
 

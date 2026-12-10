@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AuthService } from '../../../services/auth.service';
 import { PromotionService } from '../../../services/promotion.service';
 import { environment } from '../../../../environments/environment';
@@ -12,6 +13,17 @@ import { environment } from '../../../../environments/environment';
   styleUrls: ['./user-management.component.css']
 })
 export class UserManagementComponent implements OnInit {
+  columns: DtColumn[] = [
+    { key: 'name', label: 'Name', locked: true, value: (u: any) => (u.name || '') + ' ' + (u.email || '') + ' ' + (u.phone || ''), width: '240px' },
+    { key: 'role', label: 'Role', value: (u: any) => u.role },
+    { key: 'upline', label: 'Upline', value: (u: any) => u.referredBy?.name || '' },
+    { key: 'referralCode', label: 'Referral code' },
+    { key: 'status', label: 'Status', value: (u: any) => (u.isActive ? 'Active' : 'Inactive') },
+    { key: 'createdAt', label: 'Joined', type: 'date' },
+    { key: 'email', label: 'Email', hidden: true },
+    { key: 'phone', label: 'Phone', hidden: true },
+    { key: 'level', label: 'Level', hidden: true, value: (u: any) => u.level || '' }
+  ];
   users: any[] = [];
   filteredUsers: any[] = [];
   loading = false;

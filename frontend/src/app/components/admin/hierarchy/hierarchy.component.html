@@ -1,165 +1,234 @@
+<div class="container-fluid px-md-4 py-4 hier">
+  <app-page-header title="Organization Hierarchy" icon="bi-diagram-3-fill"
+    subtitle="Explore the full upline and downline structure, and change admin or agent roles."
+    [crumbs]="[{label:'Admin'}, {label:'Hierarchy'}]">
+    <button *ngIf="view === 'tree'" class="btn btn-outline-secondary" (click)="expandAll()"><i class="bi bi-arrows-expand me-1"></i>Expand all</button>
+    <button *ngIf="view === 'tree'" class="btn btn-outline-secondary" (click)="collapseAll()"><i class="bi bi-arrows-collapse me-1"></i>Collapse all</button>
+    <button class="btn btn-primary" (click)="exportHierarchy()"><i class="bi bi-download me-1"></i>Export</button>
+  </app-page-header>
 
-<div class="container-fluid">
-  <div class="row">
-    <main class="col-12 px-md-4">
-      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2"><i class="bi bi-diagram-3-fill me-2"></i>Organization Hierarchy</h1>
-        <div class="btn-toolbar">
-          <button class="btn btn-sm btn-outline-primary me-2" (click)="expandAll()">
-            <i class="bi bi-arrows-expand me-1"></i>Expand All
+  <div *ngIf="error && hierarchy.length" class="alert alert-danger alert-dismissible fade show">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
+    <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
+  </div>
+
+  <div class="hier-kpis">
+    <div class="hier-kpi"><span class="hier-kpi-label">Total users</span><span class="hier-kpi-value">{{ totalUsers }}</span></div>
+    <div class="hier-kpi"><span class="hier-kpi-label">Admins</span><span class="hier-kpi-value">{{ totalAdmins }}</span></div>
+    <div class="hier-kpi"><span class="hier-kpi-label">Total agents</span><span class="hier-kpi-value">{{ totalAgents }}</span></div>
+    <div class="hier-kpi"><span class="hier-kpi-label">Licensed agents</span><span class="hier-kpi-value">{{ totalLicensed }}</span></div>
+    <div class="hier-kpi"><span class="hier-kpi-label">Recruits (unlicensed)</span><span class="hier-kpi-value">{{ totalUnlicensed }}</span></div>
+  </div>
+
+  <div class="card org">
+    <!-- Explorer toolbar -->
+    <div class="org-bar">
+      <div class="org-nav" role="group" aria-label="Navigate organisation">
+        <button type="button" class="org-icon-btn" (click)="focusOn(null)" title="Whole organisation" aria-label="Whole organisation"><i class="bi bi-house"></i></button>
+        <button type="button" class="org-icon-btn" (click)="goBack()" [disabled]="!canBack" aria-label="Back"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="org-icon-btn" (click)="goForward()" [disabled]="!canForward" aria-label="Forward"><i class="bi bi-chevron-right"></i></button>
+      </div>
+
+      <div class="org-search">
+        <i class="bi bi-search"></i>
+        <input type="text" [(ngModel)]="orgQuery" (focus)="searchOpen = true" (input)="searchOpen = true"
+               placeholder="Find anyone by name, email or referral code" aria-label="Find a person"
+               (keydown.escape)="searchOpen = false; orgQuery = ''">
+        <button *ngIf="orgQuery" type="button" class="org-clear" (click)="orgQuery = ''" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+        <div class="org-results" *ngIf="searchOpen && orgQuery">
+          <button type="button" class="org-result" *ngFor="let r of searchResults; trackBy: trackNode" (click)="focusOn(r)">
+            <span class="avatar sm" [ngClass]="tone(r)">{{ initials(r) }}</span>
+            <span class="org-result-text"><strong>{{ r.name }}</strong><small>{{ r.email }} · reports to {{ uplineOf(r) }}</small></span>
           </button>
-          <button class="btn btn-sm btn-outline-secondary me-2" (click)="collapseAll()">
-            <i class="bi bi-arrows-collapse me-1"></i>Collapse All
+          <div class="org-result-empty" *ngIf="searchResults.length === 0">No one matches “{{ orgQuery }}”</div>
+        </div>
+      </div>
+
+      <div class="seg" role="tablist" aria-label="View">
+        <button type="button" role="tab" [class.active]="view === 'org'" (click)="view = 'org'"><i class="bi bi-diagram-3"></i><span>Org chart</span></button>
+        <button type="button" role="tab" [class.active]="view === 'tree'" (click)="view = 'tree'"><i class="bi bi-list-nested"></i><span>Tree</span></button>
+      </div>
+    </div>
+
+    <!-- Loading skeleton: mirrors the chart -->
+    <div class="org-skel" *ngIf="loading" aria-busy="true" aria-label="Loading organisation">
+      <div class="sk-card" *ngFor="let i of [1,2]"><span class="sk-av"></span><div class="sk-ln"><span></span><span></span></div></div>
+      <div class="sk-card sk-main"><span class="sk-av lg"></span><div class="sk-ln"><span></span><span></span><span></span></div></div>
+      <div class="sk-rule"></div>
+      <div class="sk-grid"><div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]"><span class="sk-av"></span><div class="sk-ln"><span></span><span></span></div></div></div>
+    </div>
+
+    <app-empty-state *ngIf="!loading && error && hierarchy.length === 0" tone="error" title="Could not load the hierarchy" [message]="error">
+      <button class="btn btn-primary" (click)="loadHierarchy()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+    </app-empty-state>
+    <app-empty-state *ngIf="!loading && !error && hierarchy.length === 0" icon="bi-diagram-3" title="No hierarchy yet"
+      message="Once agents join through referral links, their upline structure will appear here.">
+    </app-empty-state>
+
+    <!-- ORG CHART -->
+    <div class="org-canvas" *ngIf="!loading && hierarchy.length > 0 && view === 'org'">
+      <!-- Upline chain -->
+      <ol class="org-chain">
+        <li *ngIf="focus && chain.length === 0">
+          <button type="button" class="org-chain-card org-root" (click)="focusOn(null)">
+            <span class="org-root-ico"><i class="bi bi-building"></i></span>
+            <span class="org-chain-text"><strong>Organization</strong><small>{{ totalUsers }} people</small></span>
+            <span class="org-count" title="People in the organisation"><i class="bi bi-people"></i>{{ totalUsers }}</span>
           </button>
-          <button class="btn btn-sm btn-success" (click)="exportHierarchy()">
-            <i class="bi bi-download me-1"></i>Export
+        </li>
+        <li *ngIf="hiddenChainCount > 0">
+          <button type="button" class="org-more" (click)="chainExpanded = true">
+            <span class="org-more-avatars"><span class="avatar xs" *ngFor="let a of chain.slice(0, 2)" [ngClass]="tone(a)">{{ initials(a) }}</span></span>
+            Show {{ hiddenChainCount }} more
           </button>
-        </div>
+        </li>
+        <li *ngFor="let a of shownChain; trackBy: trackNode">
+          <button type="button" class="org-chain-card" (click)="focusOn(a)">
+            <span class="avatar" [ngClass]="tone(a)">{{ initials(a) }}<i class="dot" [class.on]="a.isActive"></i></span>
+            <span class="org-chain-text"><strong>{{ a.name }}</strong><small>{{ subtitle(a) }}</small></span>
+            <span class="org-count" title="People in their downline"><i class="bi bi-people"></i>{{ downlineOf(a) }}</span>
+          </button>
+        </li>
+      </ol>
+
+      <!-- Focus card -->
+      <section class="org-focus" [class.is-home]="!focus">
+        <ng-container *ngIf="focus; else homeCard">
+          <div class="org-focus-main">
+            <span class="avatar xl" [ngClass]="tone(focus)">{{ initials(focus) }}<i class="dot" [class.on]="focus.isActive"></i></span>
+            <div class="org-focus-id">
+              <h2 class="org-name">{{ focus.name }}</h2>
+              <div class="org-meta">
+                <span class="chip" [ngClass]="getRoleBadgeClass(focus)">{{ getDisplayRole(focus) }}</span>
+                <span *ngIf="focus.role !== 'admin'" class="chip" [ngClass]="getLicenseBadgeClass(focus)">{{ getLicenseLabel(focus) }}</span>
+                <span class="chip" [ngClass]="focus.isActive ? 'chip-success' : 'chip-danger'">{{ focus.isActive ? 'Active' : 'Inactive' }}</span>
+                <span *ngIf="focus.role !== 'admin' && focus.level" class="chip chip-warning text-capitalize">{{ focus.level }}</span>
+              </div>
+              <a class="org-mail" [href]="'mailto:' + focus.email"><i class="bi bi-envelope"></i>{{ focus.email }}</a>
+              <div class="org-sub"><i class="bi bi-arrow-return-right"></i>Reports to <strong>{{ uplineOf(focus) }}</strong> · Joined {{ focus.createdAt | date:'MMM d, y' }}</div>
+            </div>
+            <div class="org-focus-actions">
+              <button *ngIf="focus.referralCode" type="button" class="btn btn-outline-secondary" (click)="copyCode(focus)">
+                <i class="bi" [ngClass]="copied ? 'bi-check2' : 'bi-clipboard'"></i>{{ copied ? 'Copied' : focus.referralCode }}
+              </button>
+              <ng-container *ngIf="editingRole !== focus._id">
+                <button type="button" class="btn btn-outline-secondary" (click)="startEditRole(focus)"><i class="bi bi-pencil"></i>Change role</button>
+              </ng-container>
+              <ng-container *ngIf="editingRole === focus._id">
+                <button type="button" class="btn" [ngClass]="focus.role === 'agent' ? 'btn-danger' : 'btn-primary'" (click)="toggleRole(focus)" [disabled]="savingRole">
+                  <span *ngIf="!savingRole">Make {{ focus.role === 'admin' ? 'Agent' : 'Admin' }}</span>
+                  <span *ngIf="savingRole" class="spinner-border spinner-border-sm"></span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" (click)="cancelEditRole()" aria-label="Cancel"><i class="bi bi-x-lg"></i></button>
+              </ng-container>
+            </div>
+          </div>
+          <dl class="org-stats">
+            <div><dt>Direct reports</dt><dd>{{ focus.children.length || 0 }}</dd></div>
+            <div><dt>Total downline</dt><dd>{{ downlineOf(focus) }}</dd></div>
+            <div><dt>Levels below</dt><dd>{{ depthBelow(focus) }}</dd></div>
+          </dl>
+        </ng-container>
+        <ng-template #homeCard>
+          <div class="org-focus-main">
+            <span class="org-root-ico xl"><i class="bi bi-building"></i></span>
+            <div class="org-focus-id">
+              <h2 class="org-name">Organization</h2>
+              <div class="org-sub">Everyone, from the top of the organisation down. Choose a person to explore their team.</div>
+            </div>
+          </div>
+          <dl class="org-stats">
+            <div><dt>Top-level</dt><dd>{{ hierarchy.length }}</dd></div>
+            <div><dt>People</dt><dd>{{ totalUsers }}</dd></div>
+            <div><dt>Licensed</dt><dd>{{ totalLicensed }}</dd></div>
+          </dl>
+        </ng-template>
+      </section>
+
+      <!-- Direct reports -->
+      <div class="org-divider" *ngIf="reports.length"><span>{{ focus ? 'Direct reports' : 'Top of the organisation' }} · {{ reports.length }}</span></div>
+      <div class="org-leaf" *ngIf="focus && reports.length === 0">
+        <i class="bi bi-person-check"></i> {{ focus.name }} has no direct reports yet.
       </div>
-
-      <!-- Error Alert -->
-      <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-        <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
+      <div class="org-grid">
+        <button type="button" class="org-person" *ngFor="let r of visibleReports; trackBy: trackNode" (click)="focusOn(r)">
+          <span class="avatar lg" [ngClass]="tone(r)">{{ initials(r) }}<i class="dot" [class.on]="r.isActive"></i></span>
+          <strong class="org-person-name">{{ r.name }}</strong>
+          <small class="org-person-sub">{{ subtitle(r) }}</small>
+          <span class="org-count" *ngIf="downlineOf(r) > 0" [title]="downlineOf(r) + ' in downline'"><i class="bi bi-people"></i>{{ downlineOf(r) }}</span>
+          <span class="org-leaf-tag" *ngIf="downlineOf(r) === 0">No reports</span>
+        </button>
       </div>
-
-      <!-- Statistics Cards -->
-      <div class="row mb-4 g-3">
-        <div class="col-lg col-md-4 col-sm-6">
-          <div class="card text-center shadow-sm">
-            <div class="card-body py-3">
-              <i class="bi bi-people-fill fs-2 text-primary"></i>
-              <h3 class="mt-1 mb-0">{{ totalUsers }}</h3>
-              <p class="text-muted mb-0 small">Total Users</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg col-md-4 col-sm-6">
-          <div class="card text-center shadow-sm">
-            <div class="card-body py-3">
-              <i class="bi bi-shield-fill-check fs-2 text-danger"></i>
-              <h3 class="mt-1 mb-0">{{ totalAdmins }}</h3>
-              <p class="text-muted mb-0 small">Admins</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg col-md-4 col-sm-6">
-          <div class="card text-center shadow-sm">
-            <div class="card-body py-3">
-              <i class="bi bi-person-badge-fill fs-2 text-primary"></i>
-              <h3 class="mt-1 mb-0">{{ totalAgents }}</h3>
-              <p class="text-muted mb-0 small">Total Agents</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg col-md-4 col-sm-6">
-          <div class="card text-center shadow-sm">
-            <div class="card-body py-3">
-              <i class="bi bi-award-fill fs-2 text-success"></i>
-              <h3 class="mt-1 mb-0">{{ totalLicensed }}</h3>
-              <p class="text-muted mb-0 small">Licensed Agents</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg col-md-4 col-sm-6">
-          <div class="card text-center shadow-sm">
-            <div class="card-body py-3">
-              <i class="bi bi-person-fill-exclamation fs-2 text-warning"></i>
-              <h3 class="mt-1 mb-0">{{ totalUnlicensed }}</h3>
-              <p class="text-muted mb-0 small">Recruits (Unlicensed)</p>
-            </div>
-          </div>
-        </div>
+      <div class="text-center" *ngIf="reports.length > reportLimit">
+        <button type="button" class="btn btn-outline-secondary" (click)="reportLimit = reportLimit + 24">Show {{ reports.length - reportLimit }} more</button>
       </div>
+    </div>
 
-      <!-- Search -->
-      <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="input-group">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="text" class="form-control" placeholder="Search by name, email, or referral code" 
-              [(ngModel)]="searchTerm">
-            <button class="btn btn-outline-secondary" (click)="searchTerm = ''" *ngIf="searchTerm">
-              <i class="bi bi-x-circle"></i>
-            </button>
-          </div>
-        </div>
+    <!-- TREE LIST -->
+    <div class="card-body" *ngIf="!loading && hierarchy.length > 0 && view === 'tree'">
+      <div class="input-group hier-search mb-3">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Filter the tree by name, email or referral code" aria-label="Filter tree" [(ngModel)]="searchTerm">
       </div>
-
-      <!-- Hierarchy Tree -->
-      <div class="card shadow-sm">
-        <div class="card-body">
-          <div *ngIf="loading" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-            <p class="mt-3 text-muted">Loading organization hierarchy...</p>
-          </div>
-
-          <div *ngIf="!loading && hierarchy.length === 0" class="text-center py-5 text-muted">
-            <i class="bi bi-diagram-3 display-1 d-block mb-3"></i>
-            <p>No hierarchy data available</p>
-          </div>
-
-          <div *ngIf="!loading && hierarchy.length > 0" class="hierarchy-tree">
+      <div *ngIf="!loading && hierarchy.length > 0" class="hierarchy-tree">
             <div *ngFor="let node of flattenedHierarchy" 
               [style.display]="shouldShowNode(node) ? 'block' : 'none'"
               class="tree-node" 
               [style.padding-left]="getIndentation(node.treeLevel || 0)">
               
               <div class="node-content" [class.has-children]="hasChildren(node)">
-                <button class="btn btn-sm btn-link text-decoration-none p-0 me-2" 
+                <button class="btn btn-sm btn-link text-decoration-none hier-toggle me-1" 
                   (click)="toggleNode(node)" 
-                  *ngIf="hasChildren(node)">
+                  *ngIf="hasChildren(node)" [attr.aria-label]="node.expanded ? 'Collapse' : 'Expand'" [attr.aria-expanded]="node.expanded">
                   <i class="bi" [ngClass]="node.expanded ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
                 </button>
                 <span *ngIf="!hasChildren(node)" class="me-2 ms-3"></span>
                 
                 <div class="node-info flex-grow-1">
                   <div class="d-flex align-items-center flex-wrap">
-                    <i class="bi fs-4 me-2" 
-                       [ngClass]="node.role === 'admin' ? 'bi-shield-fill text-danger' : (node.isLicensed ? 'bi-person-check-fill text-primary' : 'bi-person-fill text-secondary')"></i>
+                    <i class="bi fs-4 me-2 hier-ico" 
+                       [ngClass]="node.role === 'admin' ? 'bi-shield-fill hier-ico-admin' : (node.isLicensed ? 'bi-person-check-fill hier-ico-lic' : 'bi-person-fill')"></i>
                     <div class="flex-grow-1">
-                      <div class="fw-bold">{{ node.name }}</div>
+                      <div class="fw-semibold">{{ node.name }}</div>
                       <small class="text-muted">{{ node.email }}</small>
                     </div>
-                    <div class="ms-3 d-flex align-items-center flex-wrap gap-1">
+                    <div class="hier-badges d-flex align-items-center flex-wrap gap-1">
                       <!-- Role badge -->
-                      <span class="badge text-capitalize" [ngClass]="getRoleBadgeClass(node)">
+                      <span class="chip text-capitalize" [ngClass]="getRoleBadgeClass(node)">
                         {{ getDisplayRole(node) }}
                       </span>
                       <!-- Licensed badge (agents only) -->
-                      <span *ngIf="node.role !== 'admin'" class="badge" [ngClass]="getLicenseBadgeClass(node)">
+                      <span *ngIf="node.role !== 'admin'" class="chip" [ngClass]="getLicenseBadgeClass(node)">
                         {{ getLicenseLabel(node) }}
                       </span>
                       <!-- Active/Inactive badge -->
-                      <span class="badge" [ngClass]="node.isActive ? 'bg-success' : 'bg-danger'">
+                      <span class="chip" [ngClass]="node.isActive ? 'chip-success' : 'chip-danger'">
                         {{ node.isActive ? 'Active' : 'Inactive' }}
                       </span>
                       <!-- Level badge (agents) -->
-                      <span *ngIf="node.role !== 'admin' && node.level" class="badge bg-info text-capitalize">
+                      <span *ngIf="node.role !== 'admin' && node.level" class="chip chip-warning text-capitalize">
                         {{ node.level }}
                       </span>
                       <!-- Referral code -->
-                      <code *ngIf="node.referralCode" class="bg-light p-1 rounded small">
+                      <code *ngIf="node.referralCode" class="hier-code">
                         {{ node.referralCode }}
                       </code>
                       <!-- Role toggle button (§21.2) -->
                       <div *ngIf="editingRole !== node._id" class="ms-1">
-                        <button class="btn btn-outline-secondary btn-sm py-0 px-1" 
-                                (click)="startEditRole(node)" title="Change Role">
-                          <i class="bi bi-pencil-fill" style="font-size: 0.7rem;"></i>
+                        <button class="btn btn-outline-secondary btn-sm hier-edit" 
+                                (click)="startEditRole(node)" title="Change role" aria-label="Change role">
+                          <i class="bi bi-pencil"></i>
                         </button>
                       </div>
                       <div *ngIf="editingRole === node._id" class="ms-1 d-flex gap-1">
-                        <button class="btn btn-sm py-0 px-2" 
+                        <button class="btn btn-sm" 
                                 [ngClass]="node.role === 'agent' ? 'btn-danger' : 'btn-primary'"
                                 (click)="toggleRole(node)" 
                                 [disabled]="savingRole">
                           <span *ngIf="!savingRole">Make {{ node.role === 'admin' ? 'Agent' : 'Admin' }}</span>
                           <span *ngIf="savingRole" class="spinner-border spinner-border-sm"></span>
                         </button>
-                        <button class="btn btn-outline-secondary btn-sm py-0 px-1" (click)="cancelEditRole()">
+                        <button class="btn btn-outline-secondary btn-sm" (click)="cancelEditRole()" aria-label="Cancel">
                           <i class="bi bi-x"></i>
                         </button>
                       </div>
@@ -175,8 +244,6 @@
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </main>
+    </div>
   </div>
 </div>

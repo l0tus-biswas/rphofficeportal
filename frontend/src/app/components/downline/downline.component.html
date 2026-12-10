@@ -1,148 +1,52 @@
-
-<div class="container-fluid">
+<div class="container-fluid py-4 downline-page">
   <div class="row">
-    <main class="col-12 px-md-4">
-      <!-- Header -->
-      <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <div>
-          <h1 class="h2"><i class="bi bi-diagram-3-fill me-2"></i>My Downline</h1>
-          <p *ngIf="user?.referredBy" class="text-muted mb-0">
-            <i class="bi bi-person-check me-1"></i>Referred by: <strong>{{ user?.referredBy?.name }}</strong>
-            <button class="btn btn-sm btn-outline-info ms-2" (click)="showReferrerInfo()" title="View Contact Info">
-              <i class="bi bi-info-circle"></i>
-            </button>
-          </p>
-        </div>
-        <div class="btn-toolbar">
-          <div class="btn-group me-2">
-            <button class="btn btn-sm btn-outline-secondary" (click)="expandAll()">
-              <i class="bi bi-arrows-expand me-1"></i>Expand All
-            </button>
-            <button class="btn btn-sm btn-outline-secondary" (click)="collapseAll()">
-              <i class="bi bi-arrows-collapse me-1"></i>Collapse All
-            </button>
-          </div>
-          <button class="btn btn-sm btn-outline-primary" (click)="loadDownline()">
-            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-          </button>
-        </div>
-      </div>
+    <main class="col-12">
+      <app-page-header title="Team" icon="bi-diagram-3-fill"
+        [subtitle]="user?.referredBy ? 'Your organization, level by level. You were referred by ' + user?.referredBy?.name + '.' : 'Your organization, level by level. Expand any member to see who they recruited.'">
+        <button *ngIf="user?.referredBy" class="btn btn-outline-secondary" type="button" (click)="showReferrerInfo()"><i class="bi bi-person-check me-1"></i>My referrer</button>
+        <button class="btn btn-outline-secondary" type="button" (click)="loadDownline()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+      </app-page-header>
 
-      <!-- Error Alert -->
+      <nav class="team-tabs" aria-label="Team sections">
+        <a routerLink="/my-team" routerLinkActive="active" class="team-tab"><i class="bi bi-people"></i>All members</a>
+        <a routerLink="/recruits" routerLinkActive="active" class="team-tab"><i class="bi bi-person-plus"></i>My recruits</a>
+        <a routerLink="/downline" routerLinkActive="active" class="team-tab"><i class="bi bi-diagram-3"></i>Org chart</a>
+      </nav>
+
       <div *ngIf="error" class="alert alert-danger alert-dismissible fade show">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
         <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
       </div>
 
-      <!-- Stats Summary -->
-      <div class="row mb-4">
-        <div class="col-md-3 col-sm-6 mb-3">
-          <div class="card stats-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-center">
-                <div>
-                  <p class="card-text text-muted mb-1">Total Members</p>
-                  <h3 class="card-title mb-0">{{ stats.totalMembers }}</h3>
-                </div>
-                <i class="bi bi-people-fill stats-icon text-primary"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-          <div class="card stats-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-center">
-                <div>
-                  <p class="card-text text-muted mb-1">Active</p>
-                  <h3 class="card-title mb-0 text-success">{{ stats.totalActive }}</h3>
-                </div>
-                <i class="bi bi-check-circle-fill stats-icon text-success"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-          <div class="card stats-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-center">
-                <div>
-                  <p class="card-text text-muted mb-1">Inactive</p>
-                  <h3 class="card-title mb-0 text-secondary">{{ stats.totalInactive }}</h3>
-                </div>
-                <i class="bi bi-x-circle-fill stats-icon text-secondary"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-          <div class="card stats-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-center">
-                <div>
-                  <p class="card-text text-muted mb-1">Levels</p>
-                  <h3 class="card-title mb-0 text-info">{{ stats.levels }}</h3>
-                </div>
-                <i class="bi bi-layers-fill stats-icon text-info"></i>
-              </div>
-            </div>
-          </div>
+      <div class="summary mb-4">
+        <div class="kpi kpi-accent"><span class="kpi-label">Total members</span><span class="kpi-value">{{ stats.totalMembers }}</span></div>
+        <div class="kpi"><span class="kpi-label">Active</span><span class="kpi-value">{{ stats.totalActive }}</span></div>
+        <div class="kpi"><span class="kpi-label">Inactive</span><span class="kpi-value">{{ stats.totalInactive }}</span></div>
+        <div class="kpi"><span class="kpi-label">Levels deep</span><span class="kpi-value">{{ stats.levels }}</span></div>
+        <div *ngFor="let levelStat of getLevelStatsArray()" class="kpi kpi-level" [style.border-top-color]="getLevelColor(levelStat.level)">
+          <span class="kpi-label">Level {{ levelStat.level }}</span><span class="kpi-value">{{ levelStat.stats.total }}</span>
+          <span class="kpi-hint">{{ levelStat.stats.active }} active &middot; {{ levelStat.stats.inactive }} inactive</span>
         </div>
       </div>
 
-      <!-- Level Stats -->
-      <div *ngIf="getLevelStatsArray().length > 0" class="card shadow-sm mb-4">
-        <div class="card-header bg-light">
-          <h5 class="mb-0"><i class="bi bi-bar-chart-fill me-2"></i>Level Breakdown</h5>
-        </div>
-        <div class="card-body">
-          <div class="row">
-            <div class="col-md-4 col-sm-6 mb-3" *ngFor="let levelStat of getLevelStatsArray()">
-              <div class="level-stat-card" [style.border-left-color]="getLevelColor(levelStat.level)">
-                <div class="level-stat-header">
-                  <span class="level-badge" [style.background-color]="getLevelColor(levelStat.level)">
-                    Level {{ levelStat.level }}
-                  </span>
-                </div>
-                <div class="level-stat-body">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="text-muted">Total:</span>
-                    <strong>{{ levelStat.stats.total }}</strong>
-                  </div>
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="text-success">Active:</span>
-                    <strong class="text-success">{{ levelStat.stats.active }}</strong>
-                  </div>
-                  <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-secondary">Inactive:</span>
-                    <strong class="text-secondary">{{ levelStat.stats.inactive }}</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <app-skeleton *ngIf="loading" variant="list" [rows]="5"></app-skeleton>
 
-      <!-- Loading State -->
-      <div *ngIf="loading" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="mt-3 text-muted">Loading downline tree...</p>
-      </div>
-
-      <!-- Empty State -->
-      <div *ngIf="!loading && !downlineTree" class="text-center py-5">
-        <i class="bi bi-diagram-3 display-1 text-muted d-block mb-3"></i>
-        <h4 class="text-muted">No Downline Yet</h4>
-        <p class="text-muted">Start recruiting to build your downline network</p>
-      </div>
+      <app-empty-state *ngIf="!loading && !downlineTree && !error" icon="bi-diagram-3" title="No downline yet"
+        message="Once you recruit agents, your organization tree builds out here.">
+        <a class="btn btn-primary" routerLink="/recruits"><i class="bi bi-person-plus me-1"></i>See recruits</a>
+      </app-empty-state>
+      <app-empty-state *ngIf="!loading && !downlineTree && error" tone="error" title="Couldn't load your downline" [message]="error">
+        <button class="btn btn-primary" type="button" (click)="loadDownline()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
+      </app-empty-state>
 
       <!-- Tree Visualization -->
-      <div *ngIf="!loading && downlineTree" class="card shadow-sm">
-        <div class="card-header bg-light">
-          <h5 class="mb-0"><i class="bi bi-diagram-3 me-2"></i>Organization Tree</h5>
+      <div *ngIf="!loading && downlineTree" class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h2 class="h6 mb-0">Organization tree</h2>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Tree controls">
+            <button class="btn btn-outline-secondary" type="button" (click)="expandAll()"><i class="bi bi-arrows-expand me-1"></i>Expand all</button>
+            <button class="btn btn-outline-secondary" type="button" (click)="collapseAll()"><i class="bi bi-arrows-collapse me-1"></i>Collapse all</button>
+          </div>
         </div>
         <div class="card-body p-4">
           <div class="tree-container">
@@ -165,6 +69,7 @@
         <button 
           *ngIf="node.children && node.children.length > 0" 
           class="btn btn-sm btn-link expand-btn p-0 me-2"
+          [attr.aria-label]="node.expanded ? 'Collapse' : 'Expand'"
           (click)="toggleNode(node)">
           <i class="bi" [ngClass]="node.expanded ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
         </button>
@@ -181,7 +86,7 @@
               </div>
             </div>
             <div class="text-end">
-              <span class="badge" [ngClass]="getStatusBadgeClass(node.isActive)">
+              <span class="chip" [ngClass]="node.isActive ? 'chip-success' : ''">
                 {{ getStatusText(node.isActive) }}
               </span>
               <div class="mt-1">
@@ -222,7 +127,7 @@
         <h5 class="modal-title">
           <i class="bi bi-person-circle me-2"></i>Referrer Contact Information
         </h5>
-        <button type="button" class="btn-close" (click)="closeReferrerInfo()"></button>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeReferrerInfo()"></button>
       </div>
       <div class="modal-body">
         <div *ngIf="user?.referredBy">

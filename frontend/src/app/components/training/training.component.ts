@@ -168,7 +168,45 @@ export class TrainingComponent implements OnInit {
     return this.filteredMaterials;
   }
 
+  // ── Learning-library helpers ──
+  private readonly recentKey = 'rhp.training.recent';
+  recentIds: string[] = (() => { try { return JSON.parse(localStorage.getItem('rhp.training.recent') || '[]'); } catch { return []; } })();
+
+  trackView(material: any): void {
+    this.recentIds = [material._id, ...this.recentIds.filter(id => id !== material._id)].slice(0, 12);
+    try { localStorage.setItem(this.recentKey, JSON.stringify(this.recentIds)); } catch { /* storage unavailable */ }
+  }
+
+  get recentMaterials(): any[] {
+    return this.recentIds.map(id => this.materials.find(m => m._id === id)).filter(m => !!m).slice(0, 6);
+  }
+
+  get newestMaterials(): any[] {
+    const seen = new Set(this.recentMaterials.map(m => m._id));
+    return [...this.materials].filter(m => m.createdAt && !seen.has(m._id))
+      .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 6);
+  }
+
+  /** True when a library home (continue / new rows) should show. */
+  get showHome(): boolean { return this.isBrowsingRoot && !this.loading && !this.error && this.materials.length > 0; }
+
+  get presentTypes(): string[] {
+    const set = new Set(this.materials.map(m => m.type).filter(t => !!t));
+    return this.types.filter(t => t !== 'all' && set.has(t));
+  }
+
+  folderCount(folder: any): number {
+    return this.materials.filter(m => (m.folder?._id || m.folder) === folder._id).length;
+  }
+
+  isFolderOpen(folder: any): boolean { return this.breadcrumbs.some(b => b._id === folder._id); }
+
+  get hasActiveFilters(): boolean { return !!this.searchTerm || this.selectedCategory !== 'all' || this.selectedType !== 'all'; }
+
+  clearFilters(): void { this.searchTerm = ''; this.selectedCategory = 'all'; this.selectedType = 'all'; this.onFilterChange(); }
+
   openPlayer(material: any): void {
+    this.trackView(material);
     this.activePlayer = material;
     this.playerUrl = this.resolveEmbedUrl(material.url);
 
@@ -296,6 +334,26 @@ export class TrainingComponent implements OnInit {
 
   /** Returns the best thumbnail URL for a material: uploaded thumbnail > YouTube auto-thumbnail > null */
   getMaterialThumbnail(material: any): string | null {
+    const u = this.rawThumbnail(material);
+    return u && !this.brokenImages.has(u) ? u : null;
+  }
+
+  brokenImages = new Set<string>();
+
+  markImageBroken(url: string | null | undefined): void {
+    if (url) { this.brokenImages.add(url); }
+  }
+
+  isFolderThumbOk(folder: any): boolean {
+    return !!folder?.thumbnail && !this.brokenImages.has(this.getFileUrl(folder.thumbnail));
+  }
+
+  getTypeChipClass(type: string): string {
+    const c: any = { video: 'chip-danger', youtube: 'chip-danger', loom: 'chip-danger', document: 'chip-info', article: 'chip-success', link: 'chip-warning' };
+    return c[type] || '';
+  }
+
+  private rawThumbnail(material: any): string | null {
     // If a manually uploaded thumbnail exists, use it
     if (material.thumbnail) {
       return this.getFileUrl(material.thumbnail);

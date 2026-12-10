@@ -1,14 +1,32 @@
-.monitoring-card {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-.monitoring-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.12) !important;
-}
-.spin {
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+.monitoring-card { transition: border-color .15s; }
+.monitoring-card:hover { border-color: var(--gold-500); }
+.mon-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--gold-50); color: var(--gold-600); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+.section-title { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-500); font-weight: 600; margin-bottom: .75rem; }
+.kpi-text { font-size: 1.5rem; }
+.kv-box { background: var(--gray-50); border: 1px solid var(--border-color); border-radius: 12px; padding: .6rem .85rem; }
+.cred-box { border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.sm-banner { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.15rem 1.4rem; border-radius: var(--card-radius); border: 1px solid var(--border-color); margin-bottom: 1.25rem; background: #fff; }
+.sm-banner.ok { background: var(--success-light); border-color: var(--success); }
+.sm-banner.bad { background: var(--danger-light); border-color: var(--danger); }
+.sm-banner-icon { font-size: 1.9rem; line-height: 1; }
+.sm-banner.ok .sm-banner-icon { color: var(--success); }
+.sm-banner.bad .sm-banner-icon { color: var(--danger); }
+.sm-banner-title { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; color: var(--navy-900); }
+.sm-banner-sub { font-size: .88rem; color: var(--gray-600, var(--gray-500)); }
+.sm-banner-meta { font-size: .78rem; color: var(--gray-500); text-align: right; }
+.sm-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .9rem; margin-bottom: 2rem; }
+.sm-tile { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; }
+.sm-tile-head { display: flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--gray-500); }
+.sm-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gray-300); flex: none; }
+.sm-dot.ok { background: var(--success); box-shadow: 0 0 0 3px var(--gray-100); }
+.sm-dot.bad { background: var(--danger); box-shadow: 0 0 0 3px var(--gray-100); }
+.sm-tile-value { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.2; color: var(--navy-900); margin-top: .35rem; font-variant-numeric: tabular-nums; }
+.sm-tile-hint { font-size: .78rem; color: var(--gray-500); }
+.sm-dl { margin: 0; }
+.sm-dl > div { display: flex; gap: 1rem; padding: .7rem 1.25rem; border-bottom: 1px solid var(--border-color); }
+.sm-dl dt { flex: 0 0 170px; font-weight: 600; color: var(--gray-500); }
+.sm-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .sm-dl > div { flex-direction: column; gap: .15rem; } .sm-dl dt { flex-basis: auto; } .sm-banner-meta { text-align: left; } }

@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { CarrierService, AgentCarrierStatus, Carrier } from '../../../services/carrier.service';
 
 type AppointmentStatus = 'Appointed' | 'Unappointed' | 'Pending';
@@ -6,7 +8,7 @@ type AppointmentStatus = 'Appointed' | 'Unappointed' | 'Pending';
 @Component({
   selector: 'app-carrier-appointments',
   templateUrl: './carrier-appointments.component.html',
-  styleUrls: ['./carrier-appointments.component.css']
+  styleUrls: ['./carrier-appointments.component.css', '../admin-shared.css']
 })
 export class CarrierAppointmentsComponent implements OnInit {
   // ---- Manual tracking (agent-centric) ----
@@ -36,6 +38,37 @@ export class CarrierAppointmentsComponent implements OnInit {
   addingNote = false;
 
   readonly STATUS_OPTIONS: AppointmentStatus[] = ['Appointed', 'Pending', 'Unappointed'];
+
+  activeTab: 'queue' | 'agents' = 'queue';
+
+  reqColumns: DtColumn[] = [
+    { key: 'agent', label: 'Agent', locked: true, width: '210px', value: (r: any) => (r.agent?.name || '') + ' ' + (r.agent?.email || '') },
+    { key: 'carrier', label: 'Carrier', value: (r: any) => (r.carrier?.name || '') + ' ' + (r.carrier?.category || '') },
+    { key: 'status', label: 'Status', value: (r: any) => r.status === 'Requested' ? 'Pending' : r.status },
+    { key: 'requestedAt', label: 'Requested', type: 'datetime' },
+    { key: 'appointedAt', label: 'Appointed', type: 'datetime', hidden: true },
+    { key: 'notes', label: 'Notes', value: (r: any) => r.notes?.length || 0 }
+  ];
+  carrierColumns: DtColumn[] = [
+    { key: 'name', label: 'Carrier', locked: true },
+    { key: 'category', label: 'Category', value: (c: any) => (c.category || []).join(', ') },
+    { key: 'current', label: 'Current status', value: (c: any) => this.currentStatus(c) },
+    { key: 'set', label: 'Set status', sortable: false, exportable: false }
+  ];
+
+  get pendingCount(): number { return this.requests.filter(r => r.status === 'Pending' || r.status === 'Requested').length; }
+  get appointedCount(): number { return this.requests.filter(r => r.status === 'Appointed').length; }
+  get unappointedCount(): number { return this.requests.filter(r => r.status === 'Unappointed').length; }
+
+  bulkAppoint(rows: any[], clear: () => void): void {
+    const targets = rows.filter(r => r.status === 'Pending' || r.status === 'Requested' || r.status === 'Unappointed');
+    if (!targets.length) { clear(); return; }
+    if (!confirm(`Appoint ${targets.length} agent${targets.length === 1 ? '' : 's'}?`)) return;
+    forkJoin(targets.map(r => this.carrierService.appointCarrier(r._id))).subscribe({
+      next: () => { this.success = `${targets.length} appointment${targets.length === 1 ? '' : 's'} confirmed`; clear(); this.loadRequests(); if (this.selectedAgentId) this.onAgentSelected(); setTimeout(() => this.success = '', 4000); },
+      error: (err) => { this.error = err.error?.message || 'Failed to appoint some agents'; this.loadRequests(); }
+    });
+  }
 
   constructor(private carrierService: CarrierService) {}
 
@@ -100,10 +133,9 @@ export class CarrierAppointmentsComponent implements OnInit {
   }
 
   statusBadgeClass(status: string): string {
-    if (status === 'Appointed') return 'bg-success';
-    if (status === 'Unappointed') return 'bg-secondary';
-    if (status === 'Pending' || status === 'Requested') return 'bg-warning text-dark';
-    return 'bg-light text-muted border';
+    if (status === 'Appointed') return 'chip-success';
+    if (status === 'Pending' || status === 'Requested') return 'chip-warning';
+    return '';
   }
 
   setStatus(carrier: Carrier, status: AppointmentStatus): void {
@@ -148,7 +180,7 @@ export class CarrierAppointmentsComponent implements OnInit {
 
   applyFilter(): void {
     this.filteredRequests = this.filterStatus
-      ? this.requests.filter(r => r.status === this.filterStatus)
+      ? this.requests.filter(r => r.status === this.filterStatus || (this.filterStatus === 'Pending' && r.status === 'Requested'))
       : [...this.requests];
   }
 
