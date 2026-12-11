@@ -8,3 +8,13 @@
 .tool-card:hover .tool-cta { color: var(--gold-600); }
 .min-w-0 { min-width: 0; }
 @media (max-width: 767.98px) { .tool-grid { grid-template-columns: 1fr; } }
+.tool-card { cursor: pointer; background: var(--bs-card-bg, #fff); }
+.tool-viewer { display: flex; flex-direction: column; }
+.tool-frame { width: 100%; height: calc(100vh - 150px); min-height: 480px; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: 12px; background: #fff; }
+.viewer-title { font-weight: 600; color: var(--navy-900); }
+.viewer-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-bar .btn { flex-shrink: 0; }
+@supports (height: 100dvh) { .tool-frame { height: calc(100dvh - 150px); } }
+@media (max-width: 767.98px) {
+  .tool-frame { height: calc(100dvh - 130px); min-height: 420px; border-radius: 8px; }
+}
