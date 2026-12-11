@@ -171,8 +171,18 @@ if (process.env.NODE_ENV === 'production') {
 
 // Serve static files from Angular app FIRST
 app.use(express.static(path.join(__dirname, '../frontend/dist/rhpoffice-frontend'), {
-  maxAge: '1d',
-  etag: false
+  maxAge: '1y',
+  etag: true,
+  setHeaders: (res, filePath) => {
+    // index.html (and other non-hashed entry files) must always be revalidated so a
+    // new deploy is picked up immediately; hashed bundles (main.<hash>.js etc.) are immutable.
+    if (/\.(html|webmanifest)$/i.test(filePath) || /ngsw\.json$|manifest\.json$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (!/[.-][0-9a-zA-Z]{8,}\.(js|css|woff2?|ttf)$/.test(filePath)) {
+      // Non-hashed assets (images, favicon, etc.): short cache
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
+  }
 }));
 
 // Serve uploads folder — branding/welcome assets are public, everything else requires auth
@@ -391,6 +401,7 @@ app.get('*', (req, res) => {
   
   // Check if frontend is built
   if (require('fs').existsSync(indexPath)) {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(indexPath);
   } else {
     res.status(503).json({
