@@ -1,24 +1,39 @@
-<div class="container-fluid py-4">
-  <app-page-header title="Quotes &amp; Applications" icon="bi-lightning-charge"
-    subtitle="Quote, check underwriting and submit applications. Each tool opens in a new tab."></app-page-header>
+<div class="container-fluid" [class.py-4]="!activeTool" [class.py-2]="activeTool">
+  <app-page-header *ngIf="!activeTool" title="Quotes &amp; Applications" icon="bi-lightning-charge"
+    subtitle="Quote, check underwriting and submit applications. Each tool opens right here in the portal."></app-page-header>
 
-  <app-skeleton *ngIf="loading" variant="cards" [rows]="3"></app-skeleton>
-  <app-empty-state *ngIf="error" tone="error" title="Couldn't load iPipeline tools" [message]="error"></app-empty-state>
+  <ng-container *ngIf="!activeTool">
+    <app-skeleton *ngIf="loading" variant="cards" [rows]="3"></app-skeleton>
+    <app-empty-state *ngIf="error" tone="error" title="Couldn't load iPipeline tools" [message]="error"></app-empty-state>
 
-  <app-empty-state *ngIf="!loading && !error && tools.length === 0" icon="bi-lightning-charge"
-    title="No tools available" message="iPipeline tools haven't been enabled for your account yet. Contact your administrator."></app-empty-state>
+    <app-empty-state *ngIf="!loading && !error && tools.length === 0" icon="bi-lightning-charge"
+      title="No tools available" message="iPipeline tools haven't been enabled for your account yet. Contact your administrator."></app-empty-state>
 
-  <div class="tool-grid">
-    <a *ngFor="let tool of tools" [href]="tool.url" target="_blank" rel="noopener noreferrer"
-       class="card tool-card text-decoration-none" [attr.data-testid]="'ipipeline-tool-' + tool.id" [attr.aria-label]="'Open ' + tool.name + ' in a new tab'">
-      <div class="card-body d-flex flex-column gap-3">
-        <span class="tool-icon"><i class="bi {{ tool.icon }}"></i></span>
-        <div class="min-w-0">
-          <h2 class="card-title mb-1">{{ tool.name }}</h2>
-          <p class="card-text text-muted mb-0">{{ tool.description }}</p>
+    <div class="tool-grid">
+      <button type="button" *ngFor="let tool of tools" (click)="openTool(tool)"
+         class="card tool-card text-start w-100" [attr.data-testid]="'ipipeline-tool-' + tool.id" [attr.aria-label]="'Open ' + tool.name">
+        <div class="card-body d-flex flex-column gap-3">
+          <span class="tool-icon"><i class="bi {{ tool.icon }}"></i></span>
+          <div class="min-w-0">
+            <h2 class="card-title mb-1">{{ tool.name }}</h2>
+            <p class="card-text text-muted mb-0">{{ tool.description }}</p>
+          </div>
+          <span class="tool-cta mt-auto">Open tool <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
         </div>
-        <span class="tool-cta mt-auto">Open tool <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
-      </div>
-    </a>
+      </button>
+    </div>
+  </ng-container>
+
+  <div *ngIf="activeTool" class="tool-viewer">
+    <div class="viewer-bar d-flex align-items-center gap-3 mb-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="closeTool()" data-testid="ipipeline-back">
+        <i class="bi bi-arrow-left"></i> Back to tools
+      </button>
+      <span class="viewer-title">{{ activeTool.name }}</span>
+    </div>
+    <iframe class="tool-frame" [src]="activeUrl" [title]="activeTool.name"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="clipboard-write"
+      data-testid="ipipeline-frame"></iframe>
   </div>
 </div>

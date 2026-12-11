@@ -69,12 +69,13 @@ test.describe('F60 iPipeline', () => {
     for (const [id, name, url] of TOOLS) {
       const card = page.getByTestId(`ipipeline-tool-${id}`);
       await expect(card).toContainText(name);
-      await expect(card).toHaveAttribute('target', '_blank');
-      await expect(card).toHaveAttribute('href', url);
-      const [popup] = await Promise.all([page.waitForEvent('popup'), card.click()]);
-      await popup.waitForLoadState();
-      expect(popup.url()).toBe(url);
-      await popup.close();
+      await expect(card).not.toHaveAttribute('href', /.*/);
+      const popups: unknown[] = [];
+      page.on('popup', p => popups.push(p));
+      await card.click();
+      await expect(page.getByTestId('ipipeline-frame')).toHaveAttribute('src', url);
+      expect(popups).toHaveLength(0);
+      await page.getByTestId('ipipeline-back').click();
     }
   });
 

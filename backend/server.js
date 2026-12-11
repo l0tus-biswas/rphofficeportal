@@ -119,7 +119,7 @@ app.use(helmet({
       // authenticated request and render them from an in-memory blob: URL
       // (a plain <iframe src>/<object data> can't send an Authorization
       // header, so a same-origin URL alone isn't an option here).
-      frameSrc: ["'self'", "blob:", "https://js.stripe.com", "https://hooks.stripe.com", "https://www.youtube.com", "https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://www.loom.com"],
+      frameSrc: ["'self'", "blob:", "https://js.stripe.com", "https://hooks.stripe.com", "https://www.youtube.com", "https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://www.loom.com", "https://*.ipipeline.com"],
       objectSrc: ["'self'", "blob:"],
       baseUri: ["'self'"]
     }
