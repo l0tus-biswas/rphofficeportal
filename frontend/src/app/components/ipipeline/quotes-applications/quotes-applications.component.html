@@ -30,8 +30,22 @@
         <i class="bi bi-arrow-left"></i> Back to tools
       </button>
       <span class="viewer-title">{{ activeTool.name }}</span>
+      <div class="ms-auto d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="reloadTool()" data-testid="ipipeline-reload"
+          title="Shows 'Page Expired'? Restart this tool with a fresh session">
+          <i class="bi bi-arrow-clockwise"></i> Restart
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openInNewTab()" data-testid="ipipeline-newtab"
+          title="If the tool keeps expiring here, open it in its own tab">
+          <i class="bi bi-box-arrow-up-right"></i> Open in new tab
+        </button>
+      </div>
     </div>
-    <iframe class="tool-frame" [src]="activeUrl" [title]="activeTool.name"
+    <div class="small text-muted mb-2" data-testid="ipipeline-hint">
+      Seeing "Page Expired"? Click <strong>Restart</strong>. If it keeps happening, your browser is blocking
+      cookies for the embedded tool &mdash; use <strong>Open in new tab</strong>, or allow third-party cookies for this site.
+    </div>
+    <iframe *ngIf="activeUrl" class="tool-frame" [src]="activeUrl" [title]="activeTool.name"
       referrerpolicy="strict-origin-when-cross-origin"
       allow="clipboard-write"
       data-testid="ipipeline-frame"></iframe>
