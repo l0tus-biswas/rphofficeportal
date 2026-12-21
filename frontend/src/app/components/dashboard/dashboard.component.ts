@@ -221,7 +221,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   getAnnouncementImageUrl(imagePath: string): string {
     if (!imagePath) return '';
-    return imagePath.startsWith('http') ? imagePath : `${environment.baseUrl}${imagePath}`;
+    return imagePath.startsWith('http') ? imagePath : `${environment.assetBase}${imagePath}`;
   }
 
   loadWelcomeMessage(): void {

@@ -101,6 +101,16 @@ const statusMonitor = require('express-status-monitor')({
 });
 app.use(statusMonitor);
 
+// Uploaded images (/uploads/...) are normally same-origin ('self'). Also allow the configured public
+// origin and its www/apex twin so a page served from one hostname can still show images linked to the other.
+const extraImgOrigins = (() => {
+  try {
+    const u = new URL(process.env.APP_URL || '');
+    const twin = u.hostname.startsWith('www.') ? u.hostname.slice(4) : 'www.' + u.hostname;
+    return [u.origin, `${u.protocol}//${twin}${u.port ? ':' + u.port : ''}`];
+  } catch (e) { return []; }
+})();
+
 // Middleware
 app.use(helmet({
   contentSecurityPolicy: {
@@ -112,7 +122,7 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://translate.googleapis.com", "https://www.gstatic.com"],
       styleSrcElem: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://translate.googleapis.com", "https://www.gstatic.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-      imgSrc: ["'self'", "data:", "blob:", "https://img.youtube.com", "https://i.ytimg.com", "https://translate.google.com", "https://translate.googleapis.com", "https://www.google.com", "https://fonts.gstatic.com", "https://www.gstatic.com", "https://files.cdn.printful.com", "https://*.printful.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https://img.youtube.com", "https://i.ytimg.com", "https://translate.google.com", "https://translate.googleapis.com", "https://www.google.com", "https://fonts.gstatic.com", "https://www.gstatic.com", "https://files.cdn.printful.com", "https://*.printful.com", ...extraImgOrigins],
       connectSrc: ["'self'", process.env.APP_URL || "http://localhost:4200", "ws:", "wss:", "https://api.stripe.com", "https://js.stripe.com", "https://translate.googleapis.com", "https://translate-pa.googleapis.com"],
       // blob: is needed because document viewers (onboarding docs, carrier
       // documents, signed APA agreements) fetch protected files via an

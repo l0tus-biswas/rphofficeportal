@@ -136,7 +136,7 @@ export class CardCanvasComponent implements AfterViewInit, OnDestroy {
   assetUrl(p: string): string {
     if (!p) return '';
     if (/^(https?:|data:)/i.test(p)) return p;
-    const origin = (environment.apiUrl || '').replace(/\/api\/?$/, '');
+    const origin = environment.assetBase;
     return p.startsWith('/') ? origin + p : origin + '/' + p;
   }
 

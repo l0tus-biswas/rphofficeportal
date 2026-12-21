@@ -31,7 +31,7 @@ export class BrandingComponent implements OnInit {
         this.appName = response.appName || 'RHP Office';
         this.loadedName = this.appName.trim();
         if (response.appLogo) {
-          this.appLogo = `${environment.baseUrl}${response.appLogo}`;
+          this.appLogo = `${environment.assetBase}${response.appLogo}`;
         }
       },
       error: (error) => {

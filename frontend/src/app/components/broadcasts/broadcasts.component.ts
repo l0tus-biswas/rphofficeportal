@@ -166,6 +166,6 @@ export class BroadcastsComponent implements OnInit {
   getImageUrl(imagePath: string): string {
     if (!imagePath) return '';
     if (imagePath.startsWith('http')) return imagePath;
-    return `${environment.baseUrl}${imagePath}`;
+    return `${environment.assetBase}${imagePath}`;
   }
 }

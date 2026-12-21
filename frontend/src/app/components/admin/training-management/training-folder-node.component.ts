@@ -37,6 +37,6 @@ export class TrainingFolderNodeComponent {
 
   getThumbnailUrl(thumbPath: string): string {
     if (!thumbPath) return '';
-    return `${environment.baseUrl}${thumbPath}`;
+    return `${environment.assetBase}${thumbPath}`;
   }
 }
