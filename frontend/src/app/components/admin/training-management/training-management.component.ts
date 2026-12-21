@@ -424,7 +424,7 @@ export class TrainingManagementComponent implements OnInit {
 
   getThumbnailUrl(thumbPath: string): string {
     if (!thumbPath) return '';
-    return `${environment.baseUrl}${thumbPath}`;
+    return `${environment.assetBase}${thumbPath}`;
   }
 
   // ========== MATERIALS ==========
@@ -843,7 +843,7 @@ export class TrainingManagementComponent implements OnInit {
   getFileUrl(path: string): string {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `${environment.baseUrl}${path}`;
+    return `${environment.assetBase}${path}`;
   }
 
   // training-pdfs are protected (unlike thumbnails) — a raw <a href> can't

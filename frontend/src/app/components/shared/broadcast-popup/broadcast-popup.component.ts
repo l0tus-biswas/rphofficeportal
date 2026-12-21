@@ -85,6 +85,6 @@ export class BroadcastPopupComponent implements OnInit, OnDestroy {
   getImageUrl(imagePath: string | undefined): string {
     if (!imagePath) return '';
     if (imagePath.startsWith('http')) return imagePath;
-    return `${environment.baseUrl}${imagePath}`;
+    return `${environment.assetBase}${imagePath}`;
   }
 }

@@ -303,7 +303,7 @@ export class TrainingComponent implements OnInit {
   getFileUrl(path: string): string {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    return `${environment.baseUrl}${path}`;
+    return `${environment.assetBase}${path}`;
   }
 
   /** Combines the legacy single pdfAttachment (if any) with the pdfAttachments array for display. */

@@ -31,7 +31,7 @@ export class BrandingService {
       next: (response) => {
         this.brandingSubject.next({
           appName: response.appName || 'RHP Office',
-          appLogo: response.appLogo ? `${environment.apiUrl.replace('/api', '')}${response.appLogo}` : null
+          appLogo: response.appLogo ? `${environment.assetBase}${response.appLogo}` : null
         });
       },
       error: (error) => {
