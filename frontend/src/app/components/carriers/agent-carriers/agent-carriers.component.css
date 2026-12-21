@@ -125,7 +125,7 @@
 
 /* Summary + filters */
 .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-.kpi { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.kpi { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .kpi:hover, .kpi.sel { border-color: var(--gold-500); box-shadow: var(--card-shadow); }
 .kpi.sel { background: var(--gold-50); }
 .kpi:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }

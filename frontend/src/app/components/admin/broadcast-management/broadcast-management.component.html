@@ -65,9 +65,9 @@
   <div *ngIf="totalPages > 1" class="d-flex justify-content-center py-3">
     <nav aria-label="Broadcast pages">
       <ul class="pagination pagination-sm mb-0">
-        <li class="page-item" [class.disabled]="page <= 1"><a class="page-link" (click)="prevPage()">Prev</a></li>
+        <li class="page-item" [class.disabled]="page <= 1"><a class="page-link" (click)="prevPage()" appKbClick>Prev</a></li>
         <li class="page-item disabled"><span class="page-link">{{ page }} / {{ totalPages }}</span></li>
-        <li class="page-item" [class.disabled]="page >= totalPages"><a class="page-link" (click)="nextPage()">Next</a></li>
+        <li class="page-item" [class.disabled]="page >= totalPages"><a class="page-link" (click)="nextPage()" appKbClick>Next</a></li>
       </ul>
     </nav>
   </div>

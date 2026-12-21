@@ -23,18 +23,18 @@
 
       <!-- Tabs -->
       <ul class="nav nav-tabs mb-4" role="tablist">
-        <li class="nav-item">
-          <a class="nav-link" [class.active]="activeTab === 'materials'" (click)="activeTab = 'materials'" role="tab" [attr.aria-selected]="activeTab === 'materials'">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" [class.active]="activeTab === 'materials'" (click)="activeTab = 'materials'" role="tab" [attr.aria-selected]="activeTab === 'materials'" appKbClick>
             <i class="bi bi-collection me-1"></i>Materials
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" [class.active]="activeTab === 'categories'" (click)="activeTab = 'categories'" role="tab" [attr.aria-selected]="activeTab === 'categories'">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" [class.active]="activeTab === 'categories'" (click)="activeTab = 'categories'" role="tab" [attr.aria-selected]="activeTab === 'categories'" appKbClick>
             <i class="bi bi-tags me-1"></i>Categories
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" [class.active]="activeTab === 'folders'" (click)="activeTab = 'folders'" role="tab" [attr.aria-selected]="activeTab === 'folders'">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" [class.active]="activeTab === 'folders'" (click)="activeTab = 'folders'" role="tab" [attr.aria-selected]="activeTab === 'folders'" appKbClick>
             <i class="bi bi-folder me-1"></i>Folders
           </a>
         </li>

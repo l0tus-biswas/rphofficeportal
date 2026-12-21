@@ -1,5 +1,5 @@
 .apa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.apa-kpi { text-align: left; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.25rem;
+.apa-kpi { text-align: left; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.25rem;
   display: flex; flex-direction: column; gap: .15rem; cursor: pointer; transition: border-color .15s, box-shadow .15s; min-height: 44px; }
 .apa-kpi:hover { border-color: var(--gold-500); }
 .apa-kpi.attention { background: var(--gold-50); border-color: var(--gold-500); }
@@ -14,7 +14,7 @@
 .apa-setting-text p { color: var(--gray-500); font-size: .85rem; }
 .apa-setting .form-switch { display: flex; align-items: center; gap: .5rem; flex: none; }
 .apa-setting .form-switch .form-check-input { margin: 0; float: none; width: 2.6em; height: 1.4em; }
-.apa-acc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: #fff; border: 0;
+.apa-acc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--surface); border: 0;
   padding: 1rem 1.25rem; text-align: left; color: var(--navy-900); border-radius: var(--card-radius); min-height: 44px; }
 .apa-acc-head:hover { background: var(--gray-50); }
 .apa-acc-head:focus-visible { outline: 2px solid var(--gold-600); outline-offset: -2px; }
@@ -43,10 +43,10 @@
 .apa-pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .9rem 1.25rem; border-top: 1px solid var(--border-color); }
 
 .apa-person { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.apa-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--navy-900); color: var(--gold-50); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 600; }
+.apa-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #f9f6f0; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 600; }
 .apa-gold { color: var(--gold-600); }
 .apa-scrim { position: fixed; inset: 0; background: rgba(23, 43, 66, .45); z-index: 1040; }
-.apa-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: #fff; z-index: 1045; display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(23, 43, 66, .18); animation: apaSlide .2s ease-out; }
+.apa-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: var(--surface); z-index: 1045; display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(23, 43, 66, .18); animation: apaSlide .2s ease-out; }
 .apa-drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); }
 .apa-drawer-body { padding: 1.5rem; overflow-y: auto; flex: 1; }
 @keyframes apaSlide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }

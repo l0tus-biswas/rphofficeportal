@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { CarrierService, AgentCarrierStatus, Carrier } from '../../../services/carrier.service';
@@ -11,6 +12,7 @@ type AppointmentStatus = 'Appointed' | 'Unappointed' | 'Pending';
   styleUrls: ['./carrier-appointments.component.css', '../admin-shared.css']
 })
 export class CarrierAppointmentsComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   // ---- Manual tracking (agent-centric) ----
   agents: { _id: string; name: string; email: string }[] = [];
   agentSearch = '';
@@ -60,10 +62,10 @@ export class CarrierAppointmentsComponent implements OnInit {
   get appointedCount(): number { return this.requests.filter(r => r.status === 'Appointed').length; }
   get unappointedCount(): number { return this.requests.filter(r => r.status === 'Unappointed').length; }
 
-  bulkAppoint(rows: any[], clear: () => void): void {
+  async bulkAppoint(rows: any[], clear: () => void): Promise<void> {
     const targets = rows.filter(r => r.status === 'Pending' || r.status === 'Requested' || r.status === 'Unappointed');
     if (!targets.length) { clear(); return; }
-    if (!confirm(`Appoint ${targets.length} agent${targets.length === 1 ? '' : 's'}?`)) return;
+    if (!(await this.confirmSvc.ask(`Appoint ${targets.length} agent${targets.length === 1 ? '' : 's'}?`))) return;
     forkJoin(targets.map(r => this.carrierService.appointCarrier(r._id))).subscribe({
       next: () => { this.success = `${targets.length} appointment${targets.length === 1 ? '' : 's'} confirmed`; clear(); this.loadRequests(); if (this.selectedAgentId) this.onAgentSelected(); setTimeout(() => this.success = '', 4000); },
       error: (err) => { this.error = err.error?.message || 'Failed to appoint some agents'; this.loadRequests(); }
@@ -204,9 +206,9 @@ export class CarrierAppointmentsComponent implements OnInit {
     });
   }
 
-  unappoint(request: AgentCarrierStatus): void {
+  async unappoint(request: AgentCarrierStatus): Promise<void> {
     if (!request._id) return;
-    if (!confirm(`Unappoint ${(request.agent as any)?.name} from ${(request.carrier as any)?.name}?`)) return;
+    if (!(await this.confirmSvc.ask(`Unappoint ${(request.agent as any)?.name} from ${(request.carrier as any)?.name}?`))) return;
     this.unappointingId = request._id;
     this.error = '';
 

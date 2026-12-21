@@ -11,7 +11,7 @@
 
     <div class="tool-grid">
       <button type="button" *ngFor="let tool of tools" (click)="openTool(tool)"
-         class="card tool-card text-start w-100" [attr.data-testid]="'ipipeline-tool-' + tool.id" [attr.aria-label]="'Open ' + tool.name">
+         class="card tool-card text-start w-100" [attr.data-testid]="'ipipeline-tool-' + tool.id">
         <div class="card-body d-flex flex-column gap-3">
           <span class="tool-icon"><i class="bi {{ tool.icon }}"></i></span>
           <div class="min-w-0">

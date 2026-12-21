@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { BroadcastService, Broadcast } from '../../../services/broadcast.service';
@@ -12,6 +13,7 @@ import { isEmptyRichText } from '../../../pipes/rich-text.pipe';
   styleUrls: ['./broadcast-management.component.css', '../admin-shared.css']
 })
 export class BroadcastManagementComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   broadcasts: Broadcast[] = [];
   loading = false;
   page = 1;
@@ -64,9 +66,9 @@ export class BroadcastManagementComponent implements OnInit {
     });
   }
 
-  bulkDelete(rows: any[], clear: () => void): void {
+  async bulkDelete(rows: any[], clear: () => void): Promise<void> {
     if (!rows.length) return;
-    if (!confirm(`Delete ${rows.length} broadcast${rows.length === 1 ? '' : 's'}? This also removes all related notifications.`)) return;
+    if (!(await this.confirmSvc.ask(`Delete ${rows.length} broadcast${rows.length === 1 ? '' : 's'}? This also removes all related notifications.`))) return;
     forkJoin(rows.map(r => this.broadcastService.deleteBroadcast(r._id))).subscribe({
       next: () => { this.success = `${rows.length} broadcast${rows.length === 1 ? '' : 's'} deleted.`; clear(); this.loadBroadcasts(); setTimeout(() => this.success = '', 3000); },
       error: () => { this.error = 'Failed to delete some broadcasts.'; this.loadBroadcasts(); }
@@ -197,8 +199,8 @@ export class BroadcastManagementComponent implements OnInit {
     }
   }
 
-  deleteBroadcast(broadcast: Broadcast): void {
-    if (!confirm(`Delete broadcast "${broadcast.title}"? This will also remove all related notifications.`)) return;
+  async deleteBroadcast(broadcast: Broadcast): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Delete broadcast "${broadcast.title}"? This will also remove all related notifications.`))) return;
     this.broadcastService.deleteBroadcast(broadcast._id).subscribe({
       next: () => {
         this.success = 'Broadcast deleted.';
@@ -221,8 +223,8 @@ export class BroadcastManagementComponent implements OnInit {
     });
   }
 
-  resend(broadcast: Broadcast): void {
-    if (!confirm('Resend this broadcast to users who haven\'t received it yet?')) return;
+  async resend(broadcast: Broadcast): Promise<void> {
+    if (!(await this.confirmSvc.ask('Resend this broadcast to users who haven\'t received it yet?'))) return;
     this.broadcastService.resendBroadcast(broadcast._id).subscribe({
       next: (res: any) => {
         this.success = res?.message || res?.data?.message || 'Resent!';
@@ -269,8 +271,8 @@ export class BroadcastManagementComponent implements OnInit {
     }
   }
 
-  removeImage(broadcast: Broadcast): void {
-    if (!confirm('Remove the image from this broadcast?')) return;
+  async removeImage(broadcast: Broadcast): Promise<void> {
+    if (!(await this.confirmSvc.ask('Remove the image from this broadcast?'))) return;
     this.broadcastService.removeBroadcastImage(broadcast._id).subscribe({
       next: () => {
         this.imagePreview = null;

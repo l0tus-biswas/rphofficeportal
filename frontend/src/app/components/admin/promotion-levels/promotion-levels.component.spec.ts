@@ -1,6 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { PageHeaderComponent } from '../../../ui/page-header.component';
+import { EmptyStateComponent } from '../../../ui/empty-state.component';
+import { SkeletonComponent } from '../../../ui/skeleton.component';
+import { DragDropModule } from '@angular/cdk/drag-drop';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+import { DataTableComponent } from '../../../ui/data-table/data-table.component';
+import { DtCellDirective } from '../../../ui/data-table/dt-cell.directive';
+import { UiPrefsService } from '../../../services/ui-prefs.service';
 import { PromotionLevelsComponent } from './promotion-levels.component';
 import { PromotionService } from '../../../services/promotion.service';
 
@@ -23,9 +33,10 @@ describe('PromotionLevelsComponent', () => {
       ['getAdminLevels', 'updateLevel', 'createLevel', 'deleteLevel', 'reorderLevels']);
     svc.getAdminLevels.and.returnValue(of({ levels: [mk('agent', 1), mk('director', 2)] }));
     TestBed.configureTestingModule({
-      declarations: [PromotionLevelsComponent],
-      imports: [FormsModule],
-      providers: [{ provide: PromotionService, useValue: svc }]
+      declarations: [PromotionLevelsComponent, PageHeaderComponent, EmptyStateComponent, SkeletonComponent, DataTableComponent, DtCellDirective],
+      imports: [FormsModule, DragDropModule],
+      schemas: [NO_ERRORS_SCHEMA], // PageHeader renders routerLink
+      providers: [{ provide: PromotionService, useValue: svc }, { provide: UiPrefsService, useValue: { get: () => null, set() {}, remove() {}, loaded$: new BehaviorSubject(0) } }]
     });
     fixture = TestBed.createComponent(PromotionLevelsComponent);
     comp = fixture.componentInstance;
@@ -36,10 +47,10 @@ describe('PromotionLevelsComponent', () => {
     expect(comp.levels.map(l => comp.formatLevel(l.name))).toEqual(['Agent', 'Director']);
   });
 
-  it('keeps the list visible and shows an error when delete fails', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('keeps the list visible and shows an error when delete fails', async () => {
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
     svc.deleteLevel.and.returnValue(throwError(() => ({ error: { message: 'Level in use' } })));
-    comp.deleteLevel(comp.levels[0]);
+    await comp.deleteLevel(comp.levels[0]);
     fixture.detectChanges();
     expect(el().querySelector('.alert-danger')!.textContent).toContain('Level in use');
     expect(comp.levels.length).toBe(2);

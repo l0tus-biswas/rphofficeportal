@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ToastService, ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApaService } from '../../../services/apa.service';
 
@@ -8,6 +9,8 @@ import { ApaService } from '../../../services/apa.service';
   styleUrls: ['./admin-apa-detail.component.css']
 })
 export class AdminApaDetailComponent implements OnInit {
+  private toastSvc = inject(ToastService);
+  private confirmSvc = inject(ConfirmService);
   application: any = null;
   loading = false;
   error = '';
@@ -57,8 +60,8 @@ export class AdminApaDetailComponent implements OnInit {
     });
   }
 
-  approveApplication(): void {
-    if (!confirm('Are you sure you want to approve this application?')) {
+  async approveApplication(): Promise<void> {
+    if (!(await this.confirmSvc.ask('Are you sure you want to approve this application?'))) {
       return;
     }
     
@@ -104,9 +107,9 @@ export class AdminApaDetailComponent implements OnInit {
     this.showRejectModal = false;
   }
 
-  confirmReject(): void {
+  async confirmReject(): Promise<void> {
     if (!this.rejectionReason.trim()) {
-      alert('Please provide a rejection reason');
+      this.toastSvc.warning('Please provide a rejection reason');
       return;
     }
     
@@ -137,8 +140,8 @@ export class AdminApaDetailComponent implements OnInit {
     });
   }
 
-  resendSignatureRequest(): void {
-    if (!confirm('Resend the signature request to the applicant? This will send a new email with signing instructions.')) {
+  async resendSignatureRequest(): Promise<void> {
+    if (!(await this.confirmSvc.ask('Resend the signature request to the applicant? This will send a new email with signing instructions.'))) {
       return;
     }
 

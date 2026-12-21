@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommissionService, CommissionStatement } from '../../../services/commission.service';
 import { environment } from '../../../../environments/environment';
@@ -12,6 +13,7 @@ import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
   styleUrls: ['./commission-statements.component.css', '../admin-shared.css']
 })
 export class CommissionStatementsComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   statements: CommissionStatement[] = [];
   agents: any[] = [];
   loading = true;
@@ -83,9 +85,9 @@ export class CommissionStatementsComponent implements OnInit {
   }
   get kpiWithNotes(): number { return this.statements.filter((s: any) => (s.notes || []).length > 0).length; }
 
-  bulkDelete(rows: any[], clear: () => void): void {
+  async bulkDelete(rows: any[], clear: () => void): Promise<void> {
     if (!rows.length) return;
-    if (!confirm(`Delete ${rows.length} commission statement${rows.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    if (!(await this.confirmSvc.ask(`Delete ${rows.length} commission statement${rows.length === 1 ? '' : 's'}? This cannot be undone.`))) return;
     forkJoin(rows.map(r => this.commissionService.deleteStatement(r._id))).subscribe({
       next: () => { this.success = `${rows.length} statement${rows.length === 1 ? '' : 's'} deleted`; clear(); this.loadStatements(); setTimeout(() => this.success = '', 3000); },
       error: () => { this.error = 'Failed to delete some statements'; this.loadStatements(); }
@@ -258,9 +260,9 @@ export class CommissionStatementsComponent implements OnInit {
     });
   }
 
-  deleteStatement(id: string | undefined): void {
+  async deleteStatement(id: string | undefined): Promise<void> {
     if (!id) return;
-    if (!confirm('Delete this commission statement?')) return;
+    if (!(await this.confirmSvc.ask('Delete this commission statement?'))) return;
 
     this.commissionService.deleteStatement(id).subscribe({
       next: () => {
@@ -306,9 +308,9 @@ export class CommissionStatementsComponent implements OnInit {
     });
   }
 
-  deleteNote(noteId: string): void {
+  async deleteNote(noteId: string): Promise<void> {
     if (!this.selectedStatement?._id || !noteId) return;
-    if (!confirm('Delete this note?')) return;
+    if (!(await this.confirmSvc.ask('Delete this note?'))) return;
     this.commissionService.deleteNote(this.selectedStatement._id, noteId).subscribe({
       next: (res) => {
         if (this.selectedStatement) {

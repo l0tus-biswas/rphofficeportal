@@ -25,7 +25,8 @@
     <button class="btn btn-primary" (click)="loadApplications()"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button>
   </app-empty-state>
 
-  <app-data-table *ngIf="!error" [columns]="columns" [data]="filteredApplications" [loading]="loading" rowKey="_id"
+  <app-data-table *ngIf="!error" [columns]="columns" [data]="applications" [loading]="loading" rowKey="_id"
+      [serverSide]="true" [serverTotal]="total" [serverPage]="page" (queryChange)="onTableQuery($event)"
       storageKey="admin-apa" exportName="apa-applications" noun="applications" searchPlaceholder="Search name, email or recruiter"
       [clickableRows]="true" (rowClick)="viewApplication($event._id)"
       emptyIcon="bi-file-earmark-text" emptyTitle="No applications in this stage" emptyMessage="Pick another stage above, or clear the filter to see every application.">

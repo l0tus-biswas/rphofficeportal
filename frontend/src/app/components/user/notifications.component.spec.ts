@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { NotificationsComponent } from './notifications.component';
 
@@ -7,7 +8,7 @@ describe('NotificationsComponent broadcast composer', () => {
 
   beforeEach(() => {
     svc = jasmine.createSpyObj('NotificationService', ['broadcast']);
-    cmp = new NotificationsComponent(svc, {} as any, {} as any);
+    cmp = TestBed.runInInjectionContext(() => new NotificationsComponent(svc, {} as any, {} as any));
   });
 
   it('disables send when the editor is empty (Quill empty markup or whitespace)', () => {

@@ -2,18 +2,18 @@
 .apd-actions-main { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .apd-btns { display: flex; gap: .6rem; flex-wrap: wrap; }
 .apd-note { margin: 1rem 0 0; padding-top: .85rem; border-top: 1px solid var(--border-color); color: var(--gray-500); font-size: .85rem; }
-.apd-ch { background: #fff; border-bottom: 1px solid var(--border-color); padding: 1rem 1.25rem; }
+.apd-ch { background: var(--surface); border-bottom: 1px solid var(--border-color); padding: 1rem 1.25rem; }
 .apd-ch h5 { font-family: var(--font-display); font-weight: 400 !important; font-size: 1.3rem; color: var(--navy-900); }
 .apd-kv th { width: 42%; color: var(--gray-500); font-weight: 500; font-size: .85rem; }
 .apd-kv td { word-break: break-word; }
 .apd-box { background: var(--gray-50); border-radius: 12px; padding: 1rem; height: 100%; }
 .apd-box strong { font-size: .88rem; font-weight: 600; color: var(--navy-900); }
-.apd-expl { background: #fff; border-radius: 8px; padding: .6rem .75rem; border: 1px solid var(--border-color); }
+.apd-expl { background: var(--surface); border-radius: 8px; padding: .6rem .75rem; border: 1px solid var(--border-color); }
 .modal.show { background-color: rgba(0, 0, 0, 0.5); }
 
 .apd-hero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem 2rem; padding: 1.25rem 1.5rem; }
 .apd-hero-id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
-.apd-avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--navy-900); color: var(--gold-50); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.4rem; }
+.apd-avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--brand); color: #f9f6f0; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.4rem; }
 .apd-hero-name { font-family: var(--font-display); font-size: 1.5rem; color: var(--navy-900); line-height: 1.2; }
 .apd-hero-sub { color: var(--gray-500); font-size: .88rem; }
 .apd-facts { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 0; }

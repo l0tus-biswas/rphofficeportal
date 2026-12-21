@@ -18,7 +18,7 @@
     <button type="button" class="btn-close" (click)="error = ''" aria-label="Close"></button>
   </div>
 
-  <app-data-table [columns]="columns" [data]="filteredUsers" [loading]="loading" storageKey="admin-users" exportName="users"
+  <app-data-table [initialQuery]="initialSearch" [columns]="columns" [data]="filteredUsers" [loading]="loading" storageKey="admin-users" exportName="users"
       noun="users" searchPlaceholder="Search name, email, phone or code" [selectable]="true" [pageSize]="10"
       emptyIcon="bi-people" emptyTitle="No users match" emptyMessage="Try a different search term or clear the filters to see everyone.">
 

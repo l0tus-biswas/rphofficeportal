@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../../ui/feedback.service';
 import { getAppTimezone } from '../../../services/timezone.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../services/auth.service';
 import { OnboardingHubService, OnboardingDocType, OnboardingDocument } from '../../../services/onboarding-hub.service';
 import { DocumentHubService, DocRequest } from '../../../services/document-hub.service';
@@ -22,6 +23,7 @@ interface DirectDepositEntry {
   styleUrls: ['./onboarding-hub.component.css']
 })
 export class OnboardingHubComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   docCards: DocCard[] = [];
   loading = true;
   error = '';
@@ -181,9 +183,9 @@ export class OnboardingHubComponent implements OnInit {
     });
   }
 
-  deleteDocument(card: DocCard): void {
+  async deleteDocument(card: DocCard): Promise<void> {
     if (!card.document?._id) return;
-    if (!confirm(`Remove your ${card.docType.name} document?`)) return;
+    if (!(await this.confirmSvc.ask(`Remove your ${card.docType.name} document?`))) return;
 
     this.deletingDocId = card.document._id;
     this.onboardingHubService.deleteDocument(card.document._id).subscribe({

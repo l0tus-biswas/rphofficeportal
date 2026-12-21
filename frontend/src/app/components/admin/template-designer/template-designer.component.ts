@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { BusinessCardsService } from '../../../services/business-cards.service';
 import { CARD_ICON_GLYPHS } from '../../shared/card-canvas/card-icons';
 
@@ -13,6 +14,7 @@ import { CARD_ICON_GLYPHS } from '../../shared/card-canvas/card-icons';
   styleUrls: ['./template-designer.component.css']
 })
 export class TemplateDesignerComponent {
+  private confirmSvc = inject(ConfirmService);
   @Input() templates: any[] = [];
   @Output() templatesChange = new EventEmitter<any[]>();
 
@@ -121,8 +123,8 @@ export class TemplateDesignerComponent {
     this.emit();
   }
 
-  deleteTemplate(i: number): void {
-    if (!confirm('Delete this template? This cannot be undone.')) return;
+  async deleteTemplate(i: number): Promise<void> {
+    if (!(await this.confirmSvc.ask('Delete this template? This cannot be undone.'))) return;
     this.templates.splice(i, 1);
     this.tplIndex = Math.max(0, Math.min(this.tplIndex, this.templates.length - 1));
     this.sideIndex = 0; this.selectedKey = null;

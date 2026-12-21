@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../../../ui/feedback.service';
 import { getAppTimezone } from '../../../../services/timezone.service';
-import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OnboardingHubService, AdminOnboardingAgentDetail, OnboardingDocument } from '../../../../services/onboarding-hub.service';
 import { ApaEditService, AdminApaEditRequestRow } from '../../../../services/apa-edit.service';
@@ -10,6 +11,7 @@ import { ApaEditService, AdminApaEditRequestRow } from '../../../../services/apa
   styleUrls: ['./admin-onboarding-detail.component.css']
 })
 export class AdminOnboardingDetailComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   userId = '';
   detail: AdminOnboardingAgentDetail | null = null;
   
@@ -65,9 +67,9 @@ export class AdminOnboardingDetailComponent implements OnInit {
     });
   }
 
-  changeEditAccess(action: 'approve' | 'deny' | 'lock'): void {
+  async changeEditAccess(action: 'approve' | 'deny' | 'lock'): Promise<void> {
     if (!this.editReq) return;
-    if (action === 'lock' && !confirm('Lock this application? The agent will no longer be able to edit it.')) return;
+    if (action === 'lock' && !(await this.confirmSvc.ask('Lock this application? The agent will no longer be able to edit it.'))) return;
     const id = this.editReq.applicationId;
     const call = action === 'approve' ? this.apaEditService.approve(id, this.editNote)
       : action === 'deny' ? this.apaEditService.deny(id, this.editNote)

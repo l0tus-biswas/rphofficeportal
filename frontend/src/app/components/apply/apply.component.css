@@ -92,7 +92,7 @@
 }
 
 .language-toggle .btn-light.active {
-  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--gold-600) 100%);
   border: none;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
@@ -100,7 +100,7 @@
 
 .language-toggle .btn-outline-secondary {
   border: 1px solid var(--gray-200);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--gray-500);
 }
 
@@ -126,7 +126,7 @@
 
 .progress-pill .progress-bar {
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(90deg, var(--brand-2) 0%, var(--gold-600) 100%);
   transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -176,7 +176,7 @@
   border: 1px solid var(--gray-200);
   border-radius: 16px;
   padding: 1rem;
-  background: #ffffff;
+  background: var(--surface);
   text-align: center;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -212,7 +212,7 @@
 }
 
 .step-node.active .step-circle {
-  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--gold-600) 100%);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
 }
@@ -254,7 +254,7 @@
 }
 
 .summary-step.active .summary-icon {
-  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--gold-600) 100%);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
 }
@@ -314,7 +314,7 @@
 
 /* Button enhancements */
 .btn-primary {
-  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--gold-600) 100%);
   border: none;
   border-radius: 12px;
   padding: 0.75rem 1.5rem;
@@ -336,7 +336,7 @@
 }
 
 .btn-outline-primary:hover {
-  background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--gold-600) 100%);
   border-color: transparent;
   transform: translateY(-1px);
 }
@@ -373,7 +373,7 @@
   top: 0.25rem;
   bottom: 0.25rem;
   width: 4px;
-  background: linear-gradient(180deg, var(--navy-700) 0%, var(--gold-600) 100%);
+  background: linear-gradient(180deg, var(--brand-2) 0%, var(--gold-600) 100%);
   border-radius: 2px;
 }
 
@@ -592,7 +592,7 @@ select.form-select {
   border: 0; border-radius: 0; margin-bottom: 2rem; padding: 2.5rem 0 3rem; backdrop-filter: none; box-shadow: none; color: #fff;
   background:
     radial-gradient(800px 360px at 90% -20%, rgba(182,154,98,.28), transparent 60%),
-    linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
+    linear-gradient(160deg, var(--brand) 0%, var(--brand) 100%);
 }
 .apply-header__copy h1 {
   font-family: var(--font-display); font-weight: 400; letter-spacing: -.03em; line-height: 1.05; font-size: clamp(2.1rem, 4vw, 3.1rem);
@@ -606,11 +606,11 @@ select.form-select {
 .language-toggle .btn-light.active { background: var(--gold-500); color: var(--navy-900); box-shadow: none; }
 .language-toggle .btn-outline-secondary { background: transparent; border-color: rgba(255,255,255,.3); color: #fff; }
 .language-toggle .btn-outline-secondary:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.5); color: #fff; }
-.header-progress { background: #fff; border: 0; box-shadow: none; color: var(--navy-900); }
+.header-progress { background: var(--surface); border: 0; box-shadow: none; color: var(--navy-900); }
 .header-progress .text-muted { color: var(--gray-500) !important; }
 .progress-pill .progress-bar { background: var(--gold-500); }
 .card, .section-card, .summary-card, .help-card, .doc-card {
-  border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: none; background: #fff; backdrop-filter: none;
+  border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: none; background: var(--surface); backdrop-filter: none;
 }
 .section-card:hover { box-shadow: none; }
 .recruiter-pill { background: var(--gold-50); border: 1px solid var(--border-color); }

@@ -15,6 +15,16 @@
   <meta name="language" content="English">
   <meta name="revisit-after" content="7 days">
   <meta name="theme-color" content="#0b1d3a">
+  <script>
+    /* Apply the saved theme before first paint so dark mode never flashes white. */
+    (function () {
+      try {
+        var m = localStorage.getItem("rhp.theme") || "system";
+        var dark = m === "dark" || (m === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) { document.documentElement.setAttribute("data-theme", "dark"); document.documentElement.setAttribute("data-bs-theme", "dark"); }
+      } catch (e) {}
+    })();
+  </script>
   
   <!-- Open Graph / Facebook Meta Tags -->
   <meta property="og:type" content="website">

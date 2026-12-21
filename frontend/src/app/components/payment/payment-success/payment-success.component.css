@@ -1,4 +1,4 @@
 .ps-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; background: var(--gray-50); }
-.ps-card { width: 100%; max-width: 480px; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2.5rem 2rem; }
+.ps-card { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2.5rem 2rem; }
 .ps-title { font-size: 2rem !important; margin: 0 0 .5rem !important; }
 .ps-wait { color: var(--gray-500); font-size: .9rem; }

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { CarrierService, Carrier, CarrierDocument, isDocumentPreviewable, getDocumentMimeType, getDocumentIcon, normalizeRichText } from '../../../services/carrier.service';
@@ -11,6 +12,7 @@ const MAX_DOCUMENT_SIZE_BYTES = 3 * 1024 * 1024;
   styleUrls: ['./carriers.component.css', '../admin-shared.css']
 })
 export class CarriersComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   carriers: Carrier[] = [];
   filteredCarriers: Carrier[] = [];
   filterCategory = '';
@@ -232,9 +234,9 @@ export class CarriersComponent implements OnInit {
     });
   }
 
-  deleteDocument(doc: CarrierDocument): void {
+  async deleteDocument(doc: CarrierDocument): Promise<void> {
     if (!this.currentCarrier._id || !doc._id) return;
-    if (!confirm(`Delete "${doc.name}"? This cannot be undone.`)) return;
+    if (!(await this.confirmSvc.ask(`Delete "${doc.name}"? This cannot be undone.`))) return;
 
     this.carrierService.deleteCarrierDocument(this.currentCarrier._id, doc._id).subscribe({
       next: () => {
@@ -341,9 +343,9 @@ export class CarriersComponent implements OnInit {
     });
   }
 
-  deleteCarrier(id: string | undefined): void {
+  async deleteCarrier(id: string | undefined): Promise<void> {
     if (!id) { this.error = 'Invalid carrier ID'; return; }
-    if (!confirm('Are you sure you want to delete this carrier? This will mark it as inactive.')) return;
+    if (!(await this.confirmSvc.ask('Are you sure you want to delete this carrier? This will mark it as inactive.'))) return;
 
     this.carrierService.deleteCarrier(id).subscribe({
       next: () => {

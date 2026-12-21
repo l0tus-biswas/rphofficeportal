@@ -1,5 +1,5 @@
 .ps-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; background: var(--gray-50); }
-.ps-card { width: 100%; max-width: 480px; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2.5rem 2rem; }
+.ps-card { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2.5rem 2rem; }
 .ps-title { font-size: 2rem !important; margin: 0 0 .5rem !important; }
 .ps-info { text-align: left; background: var(--gray-50); border: 1px solid var(--border-color); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.25rem; font-size: .92rem; }
 .ps-info-title { font-family: var(--font-sans, inherit) !important; font-size: 1rem !important; font-weight: 600 !important; margin: 0 0 .5rem !important; }

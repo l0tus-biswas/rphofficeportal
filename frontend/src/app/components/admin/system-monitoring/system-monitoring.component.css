@@ -8,7 +8,7 @@
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-.sm-banner { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.15rem 1.4rem; border-radius: var(--card-radius); border: 1px solid var(--border-color); margin-bottom: 1.25rem; background: #fff; }
+.sm-banner { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.15rem 1.4rem; border-radius: var(--card-radius); border: 1px solid var(--border-color); margin-bottom: 1.25rem; background: var(--surface); }
 .sm-banner.ok { background: var(--success-light); border-color: var(--success); }
 .sm-banner.bad { background: var(--danger-light); border-color: var(--danger); }
 .sm-banner-icon { font-size: 1.9rem; line-height: 1; }
@@ -18,7 +18,7 @@
 .sm-banner-sub { font-size: .88rem; color: var(--gray-600, var(--gray-500)); }
 .sm-banner-meta { font-size: .78rem; color: var(--gray-500); text-align: right; }
 .sm-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .9rem; margin-bottom: 2rem; }
-.sm-tile { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; }
+.sm-tile { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; }
 .sm-tile-head { display: flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--gray-500); }
 .sm-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gray-300); flex: none; }
 .sm-dot.ok { background: var(--success); box-shadow: 0 0 0 3px var(--gray-100); }

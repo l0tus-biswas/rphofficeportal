@@ -39,6 +39,10 @@ export interface ProductionFilters {
   scope?: string;
   page?: number;
   limit?: number;
+  /** Free-text search, sort field and direction (server-side table). */
+  q?: string;
+  sort?: string;
+  dir?: 'asc' | 'desc';
 }
 
 export interface ProductionResponse {
@@ -248,6 +252,8 @@ export class ProductionService {
     if (filters?.endDate) params = params.set('endDate', filters.endDate);
     if (filters?.page) params = params.set('page', filters.page.toString());
     if (filters?.limit) params = params.set('limit', filters.limit.toString());
+    if (filters?.q) params = params.set('q', filters.q);
+    if (filters?.sort) params = params.set('sort', filters.sort).set('dir', filters.dir || 'desc');
     
     return this.http.get<ProductionResponse>(this.apiUrl, { params });
   }

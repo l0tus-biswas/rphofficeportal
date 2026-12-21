@@ -6,19 +6,19 @@
 
       <!-- Tab Navigation -->
       <ul class="nav nav-tabs seg-tabs" role="tablist">
-        <li class="nav-item">
-          <a class="nav-link" [class.active]="activeTab === 'notifications'" (click)="switchTab('notifications')" role="button">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" [class.active]="activeTab === 'notifications'" (click)="switchTab('notifications')" role="tab" [attr.aria-selected]="activeTab === 'notifications'" appKbClick>
             <i class="bi bi-bell-fill me-1"></i>Notifications
             <span *ngIf="unreadCount > 0" class="chip chip-danger ms-1 unread-pill">{{ unreadCount }}</span>
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" [class.active]="activeTab === 'preferences'" (click)="switchTab('preferences')" role="button">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" [class.active]="activeTab === 'preferences'" (click)="switchTab('preferences')" role="tab" [attr.aria-selected]="activeTab === 'preferences'" appKbClick>
             <i class="bi bi-gear-fill me-1"></i>Preferences
           </a>
         </li>
-        <li class="nav-item" *ngIf="authService.isAdmin()">
-          <a class="nav-link" [class.active]="activeTab === 'broadcast'" (click)="switchTab('broadcast')" role="button">
+        <li class="nav-item" role="presentation" *ngIf="authService.isAdmin()">
+          <a class="nav-link" [class.active]="activeTab === 'broadcast'" (click)="switchTab('broadcast')" role="tab" [attr.aria-selected]="activeTab === 'broadcast'" appKbClick>
             <i class="bi bi-megaphone-fill me-1"></i>Broadcast
           </a>
         </li>
@@ -71,8 +71,8 @@
             </div>
             <div *ngFor="let g of groupedNotifications" class="day-group">
               <div class="day-label">{{ g.label }}</div>
-              <div *ngFor="let notification of g.items" class="notification-item" [class.unread]="!notification.isRead"
-                [class.selected]="selectedIds.has(notification._id)" (click)="markAsRead(notification)">
+              <div *ngFor="let notification of g.items" class="notification-item" role="group" [class.unread]="!notification.isRead"
+                [class.selected]="selectedIds.has(notification._id)" (click)="markAsRead(notification)" appKbClick>
                 <input type="checkbox" class="form-check-input row-check" [checked]="selectedIds.has(notification._id)"
                   (click)="toggleSelected(notification, $event)" [attr.aria-label]="'Select ' + notification.title">
                 <div class="notification-icon" [class]="'text-' + getNotificationColor(notification.type)">
@@ -85,7 +85,7 @@
                   </div>
                   <p style="white-space: pre-line;">{{ notification.message | stripHtml }}</p>
                 </div>
-                <span class="unread-dot" *ngIf="!notification.isRead" aria-label="Unread"></span>
+                <span class="unread-dot" *ngIf="!notification.isRead" role="img" aria-label="Unread"></span>
                 <div class="notification-actions">
                   <button class="btn btn-sm btn-outline-danger" (click)="deleteNotification(notification, $event)" title="Delete" aria-label="Delete notification">
                     <i class="bi bi-trash"></i>

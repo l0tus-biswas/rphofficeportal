@@ -46,7 +46,7 @@ import { Component, Input } from '@angular/core';
     .sk-head { background: var(--gray-50); padding-block: .85rem; }
     .sk-head .sk-bar { height: 10px; width: 50%; flex: 1; }
     .sk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
-    .sk-card { padding: 1.25rem; border: 1px solid var(--border-color); border-radius: var(--card-radius); background: #fff; display: grid; gap: .9rem; }
+    .sk-card { padding: 1.25rem; border: 1px solid var(--border-color); border-radius: var(--card-radius); background: var(--surface); display: grid; gap: .9rem; }
     .sk-big { height: 34px; width: 38%; }
     .sk-list { display: grid; }
     .sk-item { display: flex; gap: 1rem; align-items: center; padding: .9rem 1.25rem; border-bottom: 1px solid var(--gray-100); }

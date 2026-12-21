@@ -1,7 +1,7 @@
 :host { display: block; }
 :host:not(:empty) section { margin-bottom: 1.5rem; }
 .muted { color: var(--gray-500); }
-.dcard { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden; }
+.dcard { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden; }
 .dcard-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); }
 .dcard-title { display: flex; align-items: center; gap: .55rem; margin: 0; font-family: var(--font-base) !important; font-size: .95rem !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--navy-900) !important; }
 .dcard-title i { color: var(--gold-600); }
@@ -13,7 +13,7 @@
 .big { font-family: var(--font-display); font-size: 2.2rem; line-height: 1.1; color: var(--navy-900); }
 .next-name { font-size: 1.1rem; font-weight: 600; color: var(--navy-900); padding-bottom: .25rem; }
 .next-name .muted { font-weight: 500; }
-.ready-note { display: flex; gap: .65rem; align-items: flex-start; margin-top: 1rem; padding: .8rem 1rem; border-radius: 12px; background: var(--success-light); color: #0c5c42; font-size: .88rem; }
+.ready-note { display: flex; gap: .65rem; align-items: flex-start; margin-top: 1rem; padding: .8rem 1rem; border-radius: 12px; background: var(--success-light); color: var(--on-success); font-size: .88rem; }
 .ready-note i { margin-top: .15rem; }
 
 /* Level journey */
@@ -23,30 +23,30 @@
 /* one continuous rail, running from the first dot's centre to the last */
 .rail { position: absolute; top: 15px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); height: 4px; border-radius: 999px; background: var(--gray-200); }
 .rail-fill { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); border-radius: 999px;
-  background: linear-gradient(90deg, var(--navy-700), var(--gold-500)); transform-origin: left; animation: railgrow 1.4s cubic-bezier(.22,.8,.3,1) .15s both; }
+  background: linear-gradient(90deg, var(--brand-2), var(--gold-500)); transform-origin: left; animation: railgrow 1.4s cubic-bezier(.22,.8,.3,1) .15s both; }
 .rail-fill::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
   background: linear-gradient(90deg, transparent 0, rgba(255,255,255,.55) 50%, transparent 100%); background-size: 200% 100%; animation: railshine 3.2s ease-in-out 1.6s infinite; }
 @keyframes railgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes railshine { from { background-position: 200% 0; } to { background-position: -100% 0; } }
 
 .rung { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem; padding: 0 .35rem; scroll-snap-align: center; cursor: default; }
-.rung-dot { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 3px solid var(--gray-300);
+.rung-dot { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); border: 3px solid var(--gray-300);
   color: #fff; font-size: .8rem; transition: transform .2s ease, box-shadow .2s ease; }
 .rung:hover .rung-dot { transform: translateY(-2px) scale(1.08); }
 /* names reserve two lines so every percentage sits on the same baseline */
 .rung-name { font-size: .78rem; font-weight: 600; line-height: 1.25; min-height: 2.5em; display: flex; align-items: flex-start; justify-content: center; margin-top: .35rem; color: var(--gray-500); text-wrap: balance; }
-.rung-pct { font-size: .74rem; font-weight: 600; color: var(--gray-400); padding: .1rem .55rem; border-radius: 999px; background: var(--gray-50); }
+.rung-pct { font-size: .74rem; font-weight: 600; color: var(--gray-500); padding: .1rem .55rem; border-radius: 999px; background: var(--gray-50); }
 
-.rung.completed .rung-dot { background: var(--navy-700); border-color: var(--navy-700); animation: dotpop .5s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--i) * .09s) both; }
+.rung.completed .rung-dot { background: var(--brand-2); border-color: var(--navy-700); animation: dotpop .5s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--i) * .09s) both; }
 .rung.completed .rung-name { color: var(--navy-900); }
 .rung.current .rung-dot { background: var(--gold-500); border-color: var(--gold-500); width: 40px; height: 40px; margin: -3px 0 -3px; font-size: .95rem; animation: dotpop .6s cubic-bezier(.3,1.6,.5,1) calc(.15s + var(--i) * .09s) both, ping 2.4s ease-out 1.2s infinite; }
 .rung.current .rung-name { color: var(--navy-900); }
 .rung.current .rung-pct { background: var(--gold-50); color: var(--gold-600); }
-.rung.next-pending .rung-dot { border-color: var(--navy-700); border-style: dashed; background: #fff; animation: spin 14s linear infinite; }
+.rung.next-pending .rung-dot { border-color: var(--navy-700); border-style: dashed; background: var(--surface); animation: spin 14s linear infinite; }
 .rung.next-pending .rung-name { color: var(--navy-900); }
 .rung.next-pending .rung-pct { background: var(--primary-light); color: var(--navy-700); }
 .rung.next-ready .rung-dot { background: var(--success); border-color: var(--success); animation: ping-green 2s ease-out infinite; }
-.rung.next-ready .rung-name { color: #0c5c42; }
+.rung.next-ready .rung-name { color: var(--on-success); }
 .rung.future .rung-dot { animation: dotfade .5s ease calc(.3s + var(--i) * .06s) both; }
 
 @keyframes dotpop { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -78,9 +78,9 @@
 .m-row em { font-style: normal; font-weight: 400; color: var(--gray-500); }
 .m-meta { font-size: .74rem; color: var(--gray-500); margin-top: .35rem; }
 .pbar { height: 8px; border-radius: 999px; background: var(--gray-200); overflow: hidden; }
-.pbar > span { display: block; height: 100%; border-radius: 999px; background: var(--navy-700); transition: width .5s ease; }
+.pbar > span { display: block; height: 100%; border-radius: 999px; background: var(--brand-2); transition: width .5s ease; }
 .pbar > .tone-success { background: var(--success); }
-.pbar > .tone-primary { background: var(--navy-700); }
+.pbar > .tone-primary { background: var(--brand-2); }
 .pbar > .tone-warning { background: var(--gold-500); }
 .pbar > .tone-danger { background: var(--danger); }
 .ranks { list-style: none; margin: 0; padding: 0; font-size: .82rem; color: var(--gray-600); }

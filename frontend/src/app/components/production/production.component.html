@@ -91,6 +91,7 @@
     <!-- Submissions -->
     <div class="card table-card">
       <app-data-table [columns]="columns" [data]="submissions" [loading]="loading" rowKey="_id" storageKey="production-submissions"
+        [serverSide]="true" [serverTotal]="totalSubmissions" [serverPage]="(filters.page || 1) - 1" (queryChange)="onTableQuery($event)"
         exportName="production" noun="submissions" [pageSize]="10" [clickableRows]="true" (rowClick)="editSubmission($event)"
         searchPlaceholder="Search client, product, carrier…" emptyIcon="bi-graph-up-arrow"
         [emptyTitle]="activeFilterChips.length ? 'No submissions match these filters' : 'No production logged yet'"

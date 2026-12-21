@@ -23,6 +23,7 @@
               <div 
                 class="progress-bar" 
                 role="progressbar" 
+                aria-label="Onboarding upload progress"
                 [style.width.%]="progress"
                 [attr.aria-valuenow]="progress"
                 aria-valuemin="0" 
@@ -226,6 +227,7 @@
                         </div>
                         <button 
                           class="btn btn-sm btn-outline-primary"
+                          [attr.aria-label]="'Go to step ' + (i + 1)"
                           (click)="currentStep = i"
                           type="button">
                           <i class="bi bi-arrow-right"></i>

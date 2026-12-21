@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { TrainingService } from '../../../services/training.service';
@@ -10,6 +11,7 @@ import { environment } from '../../../../environments/environment';
   styleUrls: ['./training-management.component.css', '../admin-shared.css']
 })
 export class TrainingManagementComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   // === Materials ===
   materials: any[] = [];
   filteredMaterials: any[] = [];
@@ -198,8 +200,8 @@ export class TrainingManagementComponent implements OnInit {
     });
   }
 
-  deleteCategory(category: any): void {
-    if (!confirm(`Delete category "${category.name}"? Materials in this category will be moved to "General".`)) return;
+  async deleteCategory(category: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Delete category "${category.name}"? Materials in this category will be moved to "General".`))) return;
     this.trainingService.deleteCategory(category._id).subscribe({
       next: () => {
         this.success = 'Category deleted';
@@ -365,8 +367,8 @@ export class TrainingManagementComponent implements OnInit {
     setTimeout(() => this.success = '', 3000);
   }
 
-  deleteFolder(folder: any): void {
-    if (!confirm(`Delete folder "${folder.name}"? Contents will be moved to its parent folder.`)) return;
+  async deleteFolder(folder: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Delete folder "${folder.name}"? Contents will be moved to its parent folder.`))) return;
     this.trainingService.deleteFolder(folder._id).subscribe({
       next: () => {
         this.success = 'Folder deleted';
@@ -402,8 +404,8 @@ export class TrainingManagementComponent implements OnInit {
     }
   }
 
-  removeThumbnail(folder: any): void {
-    if (!confirm('Remove the thumbnail image from this folder?')) return;
+  async removeThumbnail(folder: any): Promise<void> {
+    if (!(await this.confirmSvc.ask('Remove the thumbnail image from this folder?'))) return;
     this.thumbnailUploading = true;
     this.trainingService.removeFolderThumbnail(folder._id).subscribe({
       next: () => {
@@ -560,8 +562,8 @@ export class TrainingManagementComponent implements OnInit {
     });
   }
 
-  removePdfAttachment(material: any, attachment: any): void {
-    if (!confirm(`Remove "${attachment.fileName}" from "${material.title}"?`)) return;
+  async removePdfAttachment(material: any, attachment: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Remove "${attachment.fileName}" from "${material.title}"?`))) return;
     this.trainingService.removePdfAttachment(material._id, attachment._id).subscribe({
       next: () => {
         this.success = 'PDF attachment removed';
@@ -575,8 +577,8 @@ export class TrainingManagementComponent implements OnInit {
   }
 
   /** Removes the legacy single pdfAttachment field (materials created before multi-attachment support). */
-  removeLegacyPdf(material: any): void {
-    if (!confirm(`Remove the PDF attachment from "${material.title}"?`)) return;
+  async removeLegacyPdf(material: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Remove the PDF attachment from "${material.title}"?`))) return;
     this.trainingService.removePdf(material._id).subscribe({
       next: () => {
         this.success = 'PDF attachment removed';
@@ -610,8 +612,8 @@ export class TrainingManagementComponent implements OnInit {
     }
   }
 
-  removeMaterialThumbnail(material: any): void {
-    if (!confirm('Remove the thumbnail image from this material?')) return;
+  async removeMaterialThumbnail(material: any): Promise<void> {
+    if (!(await this.confirmSvc.ask('Remove the thumbnail image from this material?'))) return;
     this.trainingService.removeMaterialThumbnail(material._id).subscribe({
       next: () => {
         this.success = 'Thumbnail removed.';
@@ -708,8 +710,8 @@ export class TrainingManagementComponent implements OnInit {
     });
   }
 
-  deleteMaterial(material: any): void {
-    if (!confirm(`Are you sure you want to delete "${material.title}"?`)) {
+  async deleteMaterial(material: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Are you sure you want to delete "${material.title}"?`))) {
       return;
     }
 
