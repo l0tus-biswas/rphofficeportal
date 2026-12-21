@@ -24,12 +24,19 @@
       </button>
       <div class="topbar-title">{{ pageTitle }}</div>
       <div class="topbar-spacer"></div>
-      <a routerLink="/notifications" class="topbar-btn position-relative" aria-label="Notifications" title="Notifications">
+      <button type="button" class="topbar-btn topbar-search" (click)="openPalette()" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl+K)">
+        <i class="bi bi-search" aria-hidden="true"></i><span class="topbar-search-label">Search</span><kbd class="d-none d-md-inline" aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button type="button" class="topbar-btn" (click)="theme.toggle()" [attr.aria-label]="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'" [attr.aria-pressed]="theme.isDark" [title]="theme.isDark ? 'Light mode' : 'Dark mode'">
+        <i class="bi" [ngClass]="theme.isDark ? 'bi-sun' : 'bi-moon-stars'"></i>
+      </button>
+      <a routerLink="/notifications" class="topbar-btn position-relative" [attr.aria-label]="'Notifications' + (unreadCount > 0 ? ', ' + (unreadCount > 99 ? '99+' : unreadCount) + ' unread' : '')" title="Notifications">
         <i class="bi bi-bell"></i>
         <span *ngIf="unreadCount > 0" class="topbar-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
       </a>
       <div class="dropdown">
-        <button type="button" class="topbar-user" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+        <button type="button" class="topbar-user" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="visually-hidden">Account menu:</span>
           <span class="topbar-avatar">{{ initials }}</span>
           <span class="topbar-user-meta d-none d-md-flex">
             <span class="topbar-user-name">{{ (currentUser$ | async)?.name }}</span>
@@ -53,3 +60,6 @@
   <!-- Broadcast Popup -->
   <app-broadcast-popup></app-broadcast-popup>
 </div>
+
+<app-command-palette></app-command-palette>
+<app-feedback-host></app-feedback-host>

@@ -1,5 +1,5 @@
 .aol-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: .85rem; margin-bottom: 1.5rem; }
-.aol-kpi { text-align: left; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: .9rem 1.1rem;
+.aol-kpi { text-align: left; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: .9rem 1.1rem;
   display: flex; flex-direction: column; gap: .1rem; cursor: pointer; transition: border-color .15s; min-height: 44px; }
 .aol-kpi:hover { border-color: var(--gold-500); }
 .aol-kpi.active { border-color: var(--navy-900); box-shadow: 0 0 0 1px var(--navy-900); }
@@ -25,20 +25,20 @@ tbody tr:hover { background-color: var(--gray-50); }
 .page-link { cursor: pointer; }
 .aol-intro { max-width: 80ch; font-size: .9rem; }
 .aol-seg { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
-.aol-seg-btn { border: 1px solid var(--border-color); background: #fff; color: var(--gray-600); border-radius: 999px; padding: .4rem .95rem; font-size: .85rem; font-weight: 600; min-height: 40px; }
+.aol-seg-btn { border: 1px solid var(--border-color); background: var(--surface); color: var(--gray-600); border-radius: 999px; padding: .4rem .95rem; font-size: .85rem; font-weight: 600; min-height: 40px; }
 .aol-seg-btn:hover { border-color: var(--gold-500); }
-.aol-seg-btn.active { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+.aol-seg-btn.active { background: var(--brand); border-color: var(--navy-900); color: #fff; }
 .aol-seg-btn:focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
 .aol-reason { max-width: 320px; }
 .aol-hist { background: var(--gray-50); }
 
 .aol-queue { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
-.aol-q { display: flex; align-items: center; gap: 1rem; text-align: left; background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1.1rem 1.25rem; min-height: 44px; transition: border-color .15s, box-shadow .15s; }
+.aol-q { display: flex; align-items: center; gap: 1rem; text-align: left; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1.1rem 1.25rem; min-height: 44px; transition: border-color .15s, box-shadow .15s; }
 .aol-q:hover { border-color: var(--gold-500); }
 .aol-q.hot { background: var(--gold-50); border-color: var(--gold-500); }
 .aol-q.active { box-shadow: 0 0 0 1px var(--navy-900); border-color: var(--navy-900); }
 .aol-q:focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
-.aol-q-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--navy-900); color: var(--gold-50); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.aol-q-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--brand); color: #f9f6f0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; }
 .aol-q-text { display: flex; align-items: baseline; gap: .6rem; flex: 1; min-width: 0; flex-wrap: wrap; }
 .aol-q-value { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; color: var(--navy-900); }
 .aol-q-label { color: var(--gray-700); font-size: .9rem; }
@@ -47,5 +47,5 @@ tbody tr:hover { background-color: var(--gray-50); }
 .aol-tabs .nav-link { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gray-500); font-weight: 600; min-height: 44px; white-space: nowrap; border-radius: 0; }
 .aol-tabs .nav-link.active { color: var(--navy-900); border-bottom-color: var(--gold-500); }
 .aol-person { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.aol-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--navy-900); color: var(--gold-50); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 600; }
+.aol-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #f9f6f0; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 600; }
 .modal.show { background-color: rgba(0, 0, 0, .5); }

@@ -1,6 +1,7 @@
+import { ConfirmService } from '../../ui/feedback.service';
 import { getAppTimezone } from '../../services/timezone.service';
 import { DtColumn } from '../../ui/data-table/data-table.component';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { DocumentHubService, DocFolder, DocHubFile, DocRequest, DocRequestResponse } from '../../services/document-hub.service';
@@ -15,6 +16,7 @@ import { firstValueFrom, Observable } from 'rxjs';
   styleUrls: ['./document-hub.component.css']
 })
 export class DocumentHubComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   isAdmin = false;
   loading = true;
   error = '';
@@ -251,8 +253,8 @@ export class DocumentHubComponent implements OnInit {
     });
   }
 
-  deleteFile(file: DocHubFile): void {
-    if (!confirm(`Delete "${file.name}"? This cannot be undone.`)) return;
+  async deleteFile(file: DocHubFile): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Delete "${file.name}"? This cannot be undone.`))) return;
     this.docHubService.deleteFile(file._id!).subscribe({
       next: () => {
         this.success = 'File deleted';
@@ -322,8 +324,8 @@ export class DocumentHubComponent implements OnInit {
     });
   }
 
-  deleteFolder(folder: DocFolder): void {
-    if (!confirm(`Delete folder "${folder.name}"? Contents will be moved to the parent folder.`)) return;
+  async deleteFolder(folder: DocFolder): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Delete folder "${folder.name}"? Contents will be moved to the parent folder.`))) return;
     this.docHubService.deleteFolder(folder._id!).subscribe({
       next: () => {
         this.success = 'Folder deleted';
@@ -452,8 +454,8 @@ export class DocumentHubComponent implements OnInit {
     });
   }
 
-  deleteRequest(req: DocRequest): void {
-    if (!confirm(`Remove request "${req.title}"?`)) return;
+  async deleteRequest(req: DocRequest): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Remove request "${req.title}"?`))) return;
     this.docHubService.deleteRequest(req._id!).subscribe({
       next: () => { this.success = 'Request removed'; this.loadRequests(); setTimeout(() => this.success = '', 3000); },
       error: () => { this.error = 'Failed to remove request'; }

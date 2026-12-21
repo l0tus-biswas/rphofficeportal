@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../ui/feedback.service';
 import { getAppTimezone } from '../../services/timezone.service';
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotificationService, Notification } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
@@ -19,6 +20,7 @@ interface PreferenceEntry {
   styleUrls: ['./notifications.component.css']
 })
 export class NotificationsComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   notifications: Notification[] = [];
   loading: boolean = false;
   page: number = 1;
@@ -208,9 +210,9 @@ export class NotificationsComponent implements OnInit {
     });
   }
 
-  deleteNotification(notification: Notification, event: Event): void {
+  async deleteNotification(notification: Notification, event: Event): Promise<void> {
     event.stopPropagation();
-    if (confirm('Delete this notification?')) {
+    if ((await this.confirmSvc.ask('Delete this notification?'))) {
       this.notificationService.deleteNotification(notification._id).subscribe({
         next: () => {
           this.notifications = this.notifications.filter(n => n._id !== notification._id);
@@ -223,8 +225,8 @@ export class NotificationsComponent implements OnInit {
     }
   }
 
-  deleteAllRead(): void {
-    if (confirm('Delete all read notifications?')) {
+  async deleteAllRead(): Promise<void> {
+    if ((await this.confirmSvc.ask('Delete all read notifications?'))) {
       this.notificationService.deleteAllRead().subscribe({
         next: () => {
           this.notifications = this.notifications.filter(n => !n.isRead);

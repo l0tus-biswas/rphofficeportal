@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApaService } from '../../../services/apa.service';
-import { DtColumn } from '../../../ui/data-table/data-table.component';
+import { DtColumn, DtQuery } from '../../../ui/data-table/data-table.component';
 
 @Component({
   selector: 'app-admin-apa-list',
@@ -9,6 +10,7 @@ import { DtColumn } from '../../../ui/data-table/data-table.component';
   styleUrls: ['./admin-apa-list.component.css']
 })
 export class AdminApaListComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   applications: any[] = [];
   loading = false;
   error = '';
@@ -43,7 +45,7 @@ export class AdminApaListComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadApplications();
+    // The data table requests the first page itself (with the user's saved page size).
     this.loadAutoApproveSetting();
     this.loadTemplateInfo();
   }
@@ -71,13 +73,17 @@ export class AdminApaListComponent implements OnInit {
   loadApplications(): void {
     this.loading = true;
     this.error = '';
-    this.apaService.getApplications({ page: 1, limit: 500 } as any).subscribe({
+    const stage = this.stages.find(s => s.key === this.statusFilter);
+    this.apaService.getApplications({
+      page: this.page + 1, limit: this.pageSize, search: this.search,
+      status: stage ? stage.statuses.join(',') : 'all',
+      sort: this.sortField, dir: this.sortDir
+    } as any).subscribe({
       next: (response) => {
         this.loading = false;
         this.applications = response.applications || [];
         this.total = response.pagination?.total ?? this.applications.length;
         this.statusCounts = response.statusCounts || {};
-        this.applyFilters();
       },
       error: (error) => {
         this.loading = false;
@@ -95,14 +101,13 @@ export class AdminApaListComponent implements OnInit {
     { key: 'active', label: 'Active', hint: 'Approved agents', statuses: ['active'], tone: '' },
     { key: 'rejected', label: 'Rejected', hint: 'Declined applications', statuses: ['rejected'], tone: '' }
   ];
-  filteredApplications: any[] = [];
   settingsOpen = false;
 
   columns: DtColumn[] = [
-    { key: 'applicant', label: 'Applicant', locked: true, value: (a: any) => `${a.personalInfo?.legalFirstName || ''} ${a.personalInfo?.legalLastName || ''} ${a.personalInfo?.email || ''}`.trim() },
-    { key: 'recruiter', label: 'Recruiter', value: (a: any) => a.recruitingInfo?.recruiterFullName || '' },
-    { key: 'status', label: 'Status', value: (a: any) => this.getStatusLabel(a.status) },
-    { key: 'submittedAt', label: 'Submitted', type: 'date' }
+    { key: 'applicant', label: 'Applicant', locked: true, sortField: 'personalInfo.legalLastName', value: (a: any) => `${a.personalInfo?.legalFirstName || ''} ${a.personalInfo?.legalLastName || ''} ${a.personalInfo?.email || ''}`.trim() },
+    { key: 'recruiter', label: 'Recruiter', sortField: 'recruitingInfo.recruiterFullName', value: (a: any) => a.recruitingInfo?.recruiterFullName || '' },
+    { key: 'status', label: 'Status', sortField: 'status', value: (a: any) => this.getStatusLabel(a.status) },
+    { key: 'submittedAt', label: 'Submitted', type: 'date', sortField: 'submittedAt' }
   ];
 
   stageCount(stage: { statuses: string[] }): number {
@@ -114,11 +119,23 @@ export class AdminApaListComponent implements OnInit {
     this.applyFilters();
   }
 
+  // Server-side paging state (driven by the data table)
+  page = 0;
+  pageSize = 10;
+  search = '';
+  sortField = '';
+  sortDir: 'asc' | 'desc' = 'desc';
+
+  onTableQuery(q: DtQuery): void {
+    this.page = q.page; this.pageSize = q.pageSize; this.search = q.query;
+    this.sortField = q.sortField; this.sortDir = q.sortDir;
+    this.loadApplications();
+  }
+
+  /** Stage tiles filter on the server and jump back to page 1. */
   applyFilters(): void {
-    const stage = this.stages.find(s => s.key === this.statusFilter);
-    this.filteredApplications = stage
-      ? this.applications.filter(a => stage.statuses.includes(a.status))
-      : this.applications;
+    this.page = 0;
+    this.loadApplications();
   }
 
   initials(app: any): string {
@@ -211,8 +228,8 @@ export class AdminApaListComponent implements OnInit {
     });
   }
 
-  revertTemplate(): void {
-    if (!confirm('Revert to the original default APA template? This will undo any custom template.')) return;
+  async revertTemplate(): Promise<void> {
+    if (!(await this.confirmSvc.ask('Revert to the original default APA template? This will undo any custom template.'))) return;
     this.templateUploading = true;
     this.apaService.revertTemplate().subscribe({
       next: (res) => {

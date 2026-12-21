@@ -86,12 +86,12 @@
 /* ── Inbox redesign ── */
 .seg-tabs { border: 0; gap: .35rem; margin-bottom: 1.25rem !important; flex-wrap: nowrap; overflow-x: auto; }
 .seg-tabs .nav-link { border: 1px solid var(--border-color); border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; color: var(--gray-600); font-weight: 500; white-space: nowrap; cursor: pointer; }
-.seg-tabs .nav-link.active { background: var(--navy-900); color: #fff; border-color: var(--navy-900); }
+.seg-tabs .nav-link.active { background: var(--brand); color: #fff; border-color: var(--navy-900); }
 .inbox-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .filter-chips { display: flex; gap: .4rem; flex-wrap: wrap; }
-.fchip { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: 0 .9rem; border: 1px solid var(--border-color); border-radius: 999px; background: #fff; color: var(--gray-600); font-size: .85rem; font-weight: 500; }
+.fchip { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: 0 .9rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface); color: var(--gray-600); font-size: .85rem; font-weight: 500; }
 .fchip:hover { background: var(--gray-50); }
-.fchip.active { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+.fchip.active { background: var(--brand); border-color: var(--navy-900); color: #fff; }
 .fchip:focus-visible { outline: 2px solid var(--gold-600); outline-offset: 2px; }
 .fcount { font-size: .72rem; opacity: .75; }
 .inbox-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -100,7 +100,7 @@
 .inbox-card { box-shadow: none; border: 1px solid var(--border-color); overflow: hidden; }
 .select-row { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1.25rem; border-bottom: 1px solid var(--gray-100); background: var(--gray-50); font-size: .82rem; color: var(--gray-600); }
 .check-wrap { display: inline-flex; align-items: center; gap: .6rem; margin: 0; cursor: pointer; }
-.day-label { padding: .6rem 1.25rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--gray-500); background: #fff; border-bottom: 1px solid var(--gray-100); }
+.day-label { padding: .6rem 1.25rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--gray-500); background: var(--surface); border-bottom: 1px solid var(--gray-100); }
 .notification-item { padding: 1rem 1.25rem; gap: .9rem; align-items: flex-start; border-left: 3px solid transparent; }
 .notification-item.unread { border-left-color: var(--gold-500); }
 .notification-item.selected { background: var(--info-light); }

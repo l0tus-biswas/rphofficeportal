@@ -14,7 +14,7 @@
   display: inline-flex; align-items: center; justify-content: center; font-weight: 600; text-transform: uppercase; }
 .um-sub { color: var(--gray-500); font-size: .78rem; }
 .um-upline { display: inline-flex; align-items: center; gap: .35rem; max-width: 160px; font-size: .85rem; }
-.um-upline i { color: var(--gray-400); }
+.um-upline i { color: var(--gray-500); }
 .um-code { background: var(--gray-100); color: var(--navy-800); padding: .15rem .45rem; border-radius: 6px; font-size: .8rem; }
 .um-actions { display: inline-flex; gap: .4rem; align-items: center; justify-content: flex-end; }
 .um .btn-sm { min-height: 36px; }
@@ -30,7 +30,7 @@
 .um .chip { white-space: nowrap; }
 
 /* Actions column stays visible while the rest scrolls */
-.um .table th:last-child, .um .table td:last-child { position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -10px 0 14px -10px rgba(23,43,66,.2); }
+.um .table th:last-child, .um .table td:last-child { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -10px 0 14px -10px rgba(23,43,66,.2); }
 .um .table th:last-child { background: var(--gray-50); }
 .um .table tbody tr:hover td:last-child { background: var(--gray-50); }
 .um .table th, .um .table td { padding-inline: .9rem !important; }

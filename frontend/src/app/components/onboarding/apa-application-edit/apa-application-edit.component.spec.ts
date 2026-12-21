@@ -1,7 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of, throwError } from 'rxjs';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { PageHeaderComponent } from '../../../ui/page-header.component';
+import { EmptyStateComponent } from '../../../ui/empty-state.component';
+import { SkeletonComponent } from '../../../ui/skeleton.component';
 import { ApaApplicationEditComponent } from './apa-application-edit.component';
 import { ApaEditService } from '../../../services/apa-edit.service';
 
@@ -48,8 +53,9 @@ describe('ApaApplicationEditComponent', () => {
     router = jasmine.createSpyObj('Router', ['navigate']);
     spyOn(window, 'scrollTo');
     TestBed.configureTestingModule({
-      declarations: [ApaApplicationEditComponent],
+      declarations: [ApaApplicationEditComponent, PageHeaderComponent, EmptyStateComponent, SkeletonComponent],
       imports: [ReactiveFormsModule],
+      schemas: [NO_ERRORS_SCHEMA], // PageHeader renders routerLink; the spec stubs Router
       providers: [
         { provide: ApaEditService, useValue: svc },
         { provide: Router, useValue: router }
@@ -84,87 +90,87 @@ describe('ApaApplicationEditComponent', () => {
       expect(v.referralCode).toBe('AGT1');
     });
 
-    it('blocks save on an invalid zip and names the field', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('blocks save on an invalid zip and names the field', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       comp.form.patchValue({ homeZipCode: '741101' });
-      comp.save();
+      await comp.save();
       expect(svc.saveApplication).not.toHaveBeenCalled();
       expect(comp.error).toContain('Home Zip');
     });
 
-    it('does not require an explanation for an answer that was already Yes', () => {
+    it('does not require an explanation for an answer that was already Yes', async () => {
       // original snapshot is taken at populate(); re-create with a pre-existing Yes and no explanation
       const app = makeApp();
       app.complianceQuestions.felonyConviction = { answer: true, explanation: '' };
       create(app);
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       svc.saveApplication.and.returnValue(of({ changed: 0 }));
-      comp.save();
+      await comp.save();
       expect(comp.error).toBe('');
       expect(svc.saveApplication).toHaveBeenCalledTimes(1);
     });
 
-    it('requires an explanation when a compliance answer is newly switched to Yes', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('requires an explanation when a compliance answer is newly switched to Yes', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       comp.setBool('felonyConviction', true);
       comp.form.patchValue({ felonyConvictionExplanation: 'too short' });
-      comp.save();
+      await comp.save();
       expect(svc.saveApplication).not.toHaveBeenCalled();
       expect(comp.error).toContain('newly selected "Yes"');
 
       comp.form.patchValue({ felonyConvictionExplanation: 'a long enough explanation' });
       svc.saveApplication.and.returnValue(of({ changed: 1 }));
-      comp.save();
+      await comp.save();
       expect(svc.saveApplication).toHaveBeenCalledTimes(1);
     });
 
-    it('requires financial explanations only for newly switched Yes answers', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('requires financial explanations only for newly switched Yes answers', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       comp.setBool('unsatisfiedLiens', true);
-      comp.save();
+      await comp.save();
       expect(comp.error).toContain('financial background');
       expect(svc.saveApplication).not.toHaveBeenCalled();
     });
 
-    it('requires bankruptcy chapter/status only when bankruptcy is newly filed', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('requires bankruptcy chapter/status only when bankruptcy is newly filed', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       comp.setBool('bankruptcyFiled', true);
-      comp.save();
+      await comp.save();
       expect(comp.error).toContain('bankruptcy chapter and status');
       comp.form.patchValue({ bankruptcyChapter: '7', bankruptcyStatus: 'Discharged' });
       svc.saveApplication.and.returnValue(of({ changed: 1 }));
-      comp.save();
+      await comp.save();
       expect(svc.saveApplication).toHaveBeenCalledTimes(1);
     });
 
-    it('requires the mailing address only when the different-mailing box is newly ticked', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('requires the mailing address only when the different-mailing box is newly ticked', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       comp.setBool('hasDifferentMailing', true);
-      comp.save();
+      await comp.save();
       expect(comp.error).toContain('mailing address');
       expect(svc.saveApplication).not.toHaveBeenCalled();
     });
 
-    it('requires licensing details only when currently-licensed is newly Yes', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('requires licensing details only when currently-licensed is newly Yes', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       comp.setBool('currentlyLicensed', true);
-      comp.save();
+      await comp.save();
       expect(comp.error).toContain('licensing details');
       expect(svc.saveApplication).not.toHaveBeenCalled();
     });
 
-    it('does nothing when the confirm dialog is declined', () => {
-      spyOn(window, 'confirm').and.returnValue(false);
-      comp.save();
+    it('does nothing when the confirm dialog is declined', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(false);
+      await comp.save();
       expect(svc.saveApplication).not.toHaveBeenCalled();
       expect(comp.saving).toBeFalse();
       expect(comp.saved).toBeFalse();
     });
 
-    it('saves once when confirmed, omits recruitingInfo, then locks the page', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('saves once when confirmed, omits recruitingInfo, then locks the page', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       svc.saveApplication.and.returnValue(of({ changed: 2 }));
-      comp.save();
+      await comp.save();
       expect(svc.saveApplication).toHaveBeenCalledTimes(1);
       const payload = svc.saveApplication.calls.mostRecent().args[0];
       expect('recruitingInfo' in payload).toBeFalse();
@@ -175,10 +181,10 @@ describe('ApaApplicationEditComponent', () => {
       expect(comp.success.toLowerCase()).toContain('locked');
     });
 
-    it('sets unlocked=false when the server answers 403', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('sets unlocked=false when the server answers 403', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       svc.saveApplication.and.returnValue(throwError(() => ({ status: 403, error: { message: 'Editing is locked.' } })));
-      comp.save();
+      await comp.save();
       expect(comp.unlocked).toBeFalse();
       expect(comp.error).toBe('Editing is locked.');
       expect(comp.saved).toBeFalse();
@@ -200,10 +206,10 @@ describe('ApaApplicationEditComponent', () => {
       expect(comp.form.get('recruiterFullName')?.disabled).toBeTrue();
     });
 
-    it('asks to resubmit and then waits for the new signature', () => {
-      const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
+    it('asks to resubmit and then waits for the new signature', async () => {
+      const confirmSpy = spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       svc.saveApplication.and.returnValue(of({ changed: 1, resignRequired: true, signatureSent: true, version: 2 }));
-      comp.save();
+      await comp.save();
       expect(confirmSpy.calls.mostRecent().args[0]).toContain('Resubmit');
       expect(comp.awaitingSignature).toBeTrue();
       expect(comp.unlocked).toBeFalse();
@@ -211,10 +217,10 @@ describe('ApaApplicationEditComponent', () => {
       expect(comp.success).toContain('sign');
     });
 
-    it('offers to resend the signature request when it could not be sent', () => {
-      spyOn(window, 'confirm').and.returnValue(true);
+    it('offers to resend the signature request when it could not be sent', async () => {
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(true);
       svc.saveApplication.and.returnValue(of({ changed: 1, resignRequired: true, signatureSent: false, version: 2 }));
-      comp.save();
+      await comp.save();
       expect(comp.success).toContain('Resend signature request');
       svc.resign = jasmine.createSpy('resign').and.returnValue(of({ message: 'Signature request sent.' }));
       comp.resendSignature();

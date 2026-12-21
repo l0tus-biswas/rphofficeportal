@@ -1,6 +1,7 @@
+import { ConfirmService } from '../../ui/feedback.service';
 import { getAppTimezone } from '../../services/timezone.service';
-import { DtColumn } from '../../ui/data-table/data-table.component';
-import { Component, OnInit } from '@angular/core';
+import { DtColumn, DtQuery } from '../../ui/data-table/data-table.component';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ProductionService, ProductionSubmission, ProductionFilters, STATUS_VALUES, CustomFieldDef } from '../../services/production.service';
 import { CarrierService, Carrier } from '../../services/carrier.service';
@@ -16,6 +17,7 @@ import { environment } from '../../../environments/environment';
   styleUrls: ['./production.component.css']
 })
 export class ProductionComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   submissions: ProductionSubmission[] = [];
   carriers: Carrier[] = [];
   agents: User[] = [];
@@ -64,19 +66,19 @@ export class ProductionComponent implements OnInit {
 
   private buildColumns(): void {
     const cols: DtColumn[] = [
-      { key: 'date', label: 'Date', type: 'date', value: (r: any) => r.submissionDate },
-      ...(this.isAdmin ? [{ key: 'agent', label: 'Agent', value: (r: any) => r.agent?.name || '' } as DtColumn] : []),
-      { key: 'client', label: 'Client', value: (r: any) => r.clientName },
-      { key: 'product', label: 'Product', value: (r: any) => r.productSold },
-      { key: 'category', label: 'Category', value: (r: any) => r.productCategory, hidden: true },
-      { key: 'carrier', label: 'Carrier', value: (r: any) => r.carrier?.name || '' },
-      { key: 'premium', label: 'Premium', type: 'currency', value: (r: any) => r.premiumAmount },
-      { key: 'members', label: 'Members', type: 'number', value: (r: any) => r.numberOfMembers, hidden: true },
-      { key: 'priority', label: 'Priority', value: (r: any) => r.priority || '', hidden: true },
-      { key: 'status', label: 'Status', value: (r: any) => r.status },
-      { key: 'inForceDate', label: 'In-force date', type: 'date', value: (r: any) => r.inForceDate, hidden: true },
-      ...this.customFieldDefs.map(cf => ({ key: 'cf_' + cf.key, label: cf.label, hidden: true, value: (r: any) => this.getCustomFieldValue(r, cf.key) } as DtColumn)),
-      { key: 'notes', label: 'Notes', value: (r: any) => r.notes || '', hidden: true }
+      { key: 'date', label: 'Date', type: 'date', sortField: 'submissionDate', value: (r: any) => r.submissionDate },
+      ...(this.isAdmin ? [{ key: 'agent', label: 'Agent', sortable: false, value: (r: any) => r.agent?.name || '' } as DtColumn] : []),
+      { key: 'client', label: 'Client', sortField: 'clientName', value: (r: any) => r.clientName },
+      { key: 'product', label: 'Product', sortField: 'productSold', value: (r: any) => r.productSold },
+      { key: 'category', label: 'Category', sortField: 'productCategory', value: (r: any) => r.productCategory, hidden: true },
+      { key: 'carrier', label: 'Carrier', sortable: false, value: (r: any) => r.carrier?.name || '' },
+      { key: 'premium', label: 'Premium', type: 'currency', sortField: 'premiumAmount', value: (r: any) => r.premiumAmount },
+      { key: 'members', label: 'Members', type: 'number', sortable: false, value: (r: any) => r.numberOfMembers, hidden: true },
+      { key: 'priority', label: 'Priority', sortField: 'priority', value: (r: any) => r.priority || '', hidden: true },
+      { key: 'status', label: 'Status', sortField: 'status', value: (r: any) => r.status },
+      { key: 'inForceDate', label: 'In-force date', type: 'date', sortable: false, value: (r: any) => r.inForceDate, hidden: true },
+      ...this.customFieldDefs.map(cf => ({ key: 'cf_' + cf.key, label: cf.label, hidden: true, sortable: false, value: (r: any) => this.getCustomFieldValue(r, cf.key) } as DtColumn)),
+      { key: 'notes', label: 'Notes', sortable: false, value: (r: any) => r.notes || '', hidden: true }
     ];
     this.columns = cols;
   }
@@ -84,7 +86,7 @@ export class ProductionComponent implements OnInit {
   // Filters
   filters: ProductionFilters = {
     page: 1,
-    limit: 500,
+    limit: 10,
     agentId: '',
     productSold: '',
     carrier: '',
@@ -180,8 +182,17 @@ export class ProductionComponent implements OnInit {
     if (this.isAdmin) {
       this.loadAgents();
     }
-    this.loadSubmissions();
+    // The data table asks for the first page itself (with the user's saved page size).
     this.loadStats();
+  }
+
+  onTableQuery(q: DtQuery): void {
+    this.filters.page = q.page + 1;
+    this.filters.limit = q.pageSize;
+    this.filters.q = q.query;
+    this.filters.sort = q.sortField;
+    this.filters.dir = q.sortDir;
+    this.loadSubmissions();
   }
 
   loadProductTypes(): void {
@@ -300,7 +311,7 @@ export class ProductionComponent implements OnInit {
   }
 
   clearFilters(): void {
-    this.filters = { page: 1, limit: 500, agentId: '', productSold: '', carrier: '', status: '', priority: '' };
+    this.filters = { page: 1, limit: this.filters.limit, q: this.filters.q, sort: this.filters.sort, dir: this.filters.dir, agentId: '', productSold: '', carrier: '', status: '', priority: '' };
     this.activeDatePreset = '';
     this.loadSubmissions();
     this.loadStats();
@@ -443,8 +454,8 @@ export class ProductionComponent implements OnInit {
     return body?.message || error?.message || fallback;
   }
 
-  deleteSubmission(id: string): void {
-    if (!confirm('Are you sure you want to delete this submission?')) return;
+  async deleteSubmission(id: string): Promise<void> {
+    if (!(await this.confirmSvc.ask('Are you sure you want to delete this submission?'))) return;
     
     this.productionService.deleteProductionSubmission(id).subscribe({
       next: () => {

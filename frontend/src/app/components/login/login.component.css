@@ -1,4 +1,4 @@
-.login-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: #fff; }
+.login-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: var(--surface); }
 
 /* Brand panel */
 .brand-panel {
@@ -32,19 +32,19 @@
 .hero-points i { color: #B69A62; margin-right: .6rem; font-size: 1.1rem; vertical-align: -2px; }
 
 /* Form panel */
-.form-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; background: #fff; }
+.form-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; background: var(--surface); }
 .form-wrap { width: 100%; max-width: 420px; }
 .mobile-brand { display: none; }
 .form-title { font-size: 2.6rem !important; font-weight: 400 !important; letter-spacing: -.03em; line-height: 1.05; margin-bottom: .4rem !important; }
 .form-sub { color: var(--gray-500); margin-bottom: 2rem; font-size: 1rem; }
-.form-foot { text-align: center; color: var(--gray-400); font-size: .78rem; margin-top: 2.5rem; }
+.form-foot { text-align: center; color: var(--gray-500); font-size: .78rem; margin-top: 2.5rem; }
 
-.input-group-text { background: #fff !important; border-right: 0 !important; color: var(--gray-400) !important; padding-left: 1rem; }
+.input-group-text { background: var(--surface) !important; border-right: 0 !important; color: var(--gray-500) !important; padding-left: 1rem; }
 .input-group .form-control { border-left: 0 !important; }
 .input-group:focus-within .input-group-text,
 .input-group:focus-within .password-toggle { border-color: var(--gold-500) !important; }
-.password-toggle { border-left: 0 !important; background: #fff !important; z-index: 3; color: var(--gray-500) !important; border-color: var(--gray-300) !important; }
-.password-toggle:hover { color: var(--navy-900) !important; background: #fff !important; }
+.password-toggle { border-left: 0 !important; background: var(--surface) !important; z-index: 3; color: var(--gray-500) !important; border-color: var(--gray-300) !important; }
+.password-toggle:hover { color: var(--navy-900) !important; background: var(--surface) !important; }
 .form-control.is-invalid { border-color: var(--danger) !important; }
 
 main .text-muted { color: var(--gray-500) !important; }
@@ -63,4 +63,4 @@ main a.text-decoration-none:hover { color: var(--gold-600); }
 .hero-points { padding: 0; margin: 0; }
 .password-toggle { border-radius: 0 12px 12px 0 !important; min-height: 46px; margin-left: -1px; }
 .input-group > .form-control:not(:last-child) { border-right: 0 !important; }
-.btn-primary:disabled { background-color: var(--navy-900) !important; opacity: .45; box-shadow: none; }
+.btn-primary:disabled { background-color: var(--brand) !important; opacity: .45; box-shadow: none; }

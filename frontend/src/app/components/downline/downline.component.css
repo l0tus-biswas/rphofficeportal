@@ -5,7 +5,7 @@
 .team-tab:focus-visible { outline: 2px solid var(--gold-500); outline-offset: -2px; border-radius: 8px; }
 
 .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
-.kpi { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.kpi { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
 .kpi-accent { border-top: 3px solid var(--gold-500); }
 .kpi-level { border-top: 3px solid var(--navy-700); }
 .kpi-label { font-size: .75rem; font-weight: 600; color: var(--gray-500); letter-spacing: .02em; }
@@ -14,7 +14,7 @@
 
 .tree-container { overflow-x: auto; padding: .5rem; }
 .tree-node-wrapper { margin-bottom: .75rem; }
-.tree-node-card { background: #fff; border: 1px solid var(--border-color); border-left: 4px solid var(--navy-700); border-radius: 14px; padding: .9rem 1rem; transition: border-color .15s, box-shadow .15s; }
+.tree-node-card { background: var(--surface); border: 1px solid var(--border-color); border-left: 4px solid var(--navy-700); border-radius: 14px; padding: .9rem 1rem; transition: border-color .15s, box-shadow .15s; }
 .tree-node-card:hover { box-shadow: var(--card-shadow); }
 .expand-btn { color: var(--gray-600); text-decoration: none; width: 32px; height: 32px; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .expand-btn:hover { color: var(--navy-900); }

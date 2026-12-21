@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AdminService } from '../../../services/admin.service';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AuthService } from '../../../services/auth.service';
@@ -13,6 +14,7 @@ import { environment } from '../../../../environments/environment';
   styleUrls: ['./user-management.component.css']
 })
 export class UserManagementComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   columns: DtColumn[] = [
     { key: 'name', label: 'Name', locked: true, value: (u: any) => (u.name || '') + ' ' + (u.email || '') + ' ' + (u.phone || ''), width: '240px' },
     { key: 'role', label: 'Role', value: (u: any) => u.role },
@@ -63,10 +65,15 @@ export class UserManagementComponent implements OnInit {
     private authService: AuthService,
     private http: HttpClient,
     private router: Router,
+    private route: ActivatedRoute,
     private promotionService: PromotionService
   ) { }
 
+  /** Search term handed over by the command palette (?search=…). */
+  initialSearch = '';
+
   ngOnInit(): void {
+    this.initialSearch = this.route.snapshot.queryParamMap.get('search') || '';
     this.loadUsers();
   }
 
@@ -178,9 +185,9 @@ export class UserManagementComponent implements OnInit {
     }
   }
 
-  toggleUserStatus(user: any): void {
+  async toggleUserStatus(user: any): Promise<void> {
     const action = user.isActive ? 'deactivate' : 'activate';
-    if (!confirm(`Are you sure you want to ${action} ${user.name}?`)) return;
+    if (!(await this.confirmSvc.ask(`Are you sure you want to ${action} ${user.name}?`))) return;
     
     this.loading = true;
     this.adminService.updateUser(user._id, { isActive: !user.isActive }).subscribe({
@@ -196,7 +203,7 @@ export class UserManagementComponent implements OnInit {
     });
   }
 
-  toggleBillingExempt(user: any): void {
+  async toggleBillingExempt(user: any): Promise<void> {
     const newStatus = !user.billingExempt;
     const action = newStatus ? 'grant Free Access to' : 'remove Free Access from';
 
@@ -216,7 +223,7 @@ export class UserManagementComponent implements OnInit {
     const confirmMessage = newStatus
       ? `Are you sure you want to ${action} ${user.name}?\n\nFree Access users retain full platform access without setup fees or monthly charges. If this user has an active paid subscription, it will be canceled in Stripe (effective at the end of the current billing period) so they are not charged again.`
       : `Are you sure you want to ${action} ${user.name}?`;
-    if (!confirm(confirmMessage)) return;
+    if (!(await this.confirmSvc.ask(confirmMessage))) return;
 
     this.adminService.setBillingExempt(user._id, newStatus, reason).subscribe({
       next: (response: any) => {
@@ -238,8 +245,8 @@ export class UserManagementComponent implements OnInit {
     });
   }
 
-  deleteUser(user: any): void {
-    if (!confirm(`Are you sure you want to permanently delete ${user.name}? This action cannot be undone.`)) return;
+  async deleteUser(user: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Are you sure you want to permanently delete ${user.name}? This action cannot be undone.`))) return;
     
     this.loading = true;
     this.error = '';
@@ -261,8 +268,8 @@ export class UserManagementComponent implements OnInit {
     });
   }
 
-  loginAsUser(user: any): void {
-    if (!confirm(`Log in as ${user.name} (${user.email})?\n\nYou will see the platform exactly as this user does. Use "Exit impersonation" to return to your admin account.`)) return;
+  async loginAsUser(user: any): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Log in as ${user.name} (${user.email})?\n\nYou will see the platform exactly as this user does. Use "Exit impersonation" to return to your admin account.`))) return;
 
     this.impersonating = true;
     this.error = '';
@@ -413,10 +420,10 @@ export class UserManagementComponent implements OnInit {
     );
   }
 
-  confirmTransfer(): void {
+  async confirmTransfer(): Promise<void> {
     if (!this.transferUser || !this.transferNewUplineId) return;
     const newUpline = this.users.find(u => u._id === this.transferNewUplineId);
-    if (!confirm(`Transfer ${this.transferUser.name} to upline ${newUpline?.name}?`)) return;
+    if (!(await this.confirmSvc.ask(`Transfer ${this.transferUser.name} to upline ${newUpline?.name}?`))) return;
 
     this.transferring = true;
     this.http.put(`${environment.apiUrl}/admin/users/${this.transferUser._id}/transfer`, { newUplineId: this.transferNewUplineId }).subscribe({

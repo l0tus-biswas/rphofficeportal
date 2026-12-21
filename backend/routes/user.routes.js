@@ -52,6 +52,39 @@ async function reconcileSubscriptionInvoices(user) {
 // @route   GET /api/user/payments
 // @desc    Get user's payment history
 // @access  Private
+// @route   GET /api/user/preferences
+// @desc    Per-user UI preferences (data-table columns/density/page size), synced across devices
+// @access  Private
+router.get('/preferences', protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('uiPreferences').lean();
+    sendResponse(res, 200, { preferences: user?.uiPreferences || {} });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
+// @route   PUT /api/user/preferences/:key
+// @desc    Save one preference blob (e.g. a table's layout). Body: { value: {...} } or { value: null } to reset
+// @access  Private
+router.put('/preferences/:key', protect, async (req, res) => {
+  try {
+    const key = req.params.key;
+    if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(key)) return res.status(400).json({ message: 'Invalid preference key' });
+    const value = req.body ? req.body.value : null;
+    if (value !== null && (typeof value !== 'object' || Array.isArray(value) || JSON.stringify(value).length > 4000)) {
+      return res.status(400).json({ message: 'Preference value must be a small object' });
+    }
+    // Writes the key under uiPreferences without touching the others; the (validated) key
+    // contains no "$" and no nested dots beyond the allowed charset.
+    const path = 'uiPreferences.' + key.replace(/\./g, '_');
+    await User.updateOne({ _id: req.user._id }, value === null ? { $unset: { [path]: '' } } : { $set: { [path]: value } });
+    sendResponse(res, 200, { ok: true });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+});
+
 router.get('/payments', protect, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);

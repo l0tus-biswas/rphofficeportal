@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { ToastService } from '../../ui/feedback.service';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PublicService } from '../../services/public.service';
@@ -23,6 +24,7 @@ interface RecruiterSearchResult {
   styleUrls: ['./apply.component.css']
 })
 export class ApplyComponent implements OnInit, OnDestroy {
+  private toastSvc = inject(ToastService);
   currentSection = 1;
   totalSections = 5;
   
@@ -819,12 +821,12 @@ export class ApplyComponent implements OnInit, OnDestroy {
     window.scrollTo(0, 0);
   }
 
-  proceedToSigning(): void {
+  async proceedToSigning(): Promise<void> {
     console.log('Proceeding to signing URL:', this.signingUrl);
     if (this.signingUrl) {
       window.location.href = this.signingUrl;
     } else {
-      alert('Signing URL not available. Please contact support.');
+      this.toastSvc.error('Signing URL not available. Please contact support.');
     }
   }
 

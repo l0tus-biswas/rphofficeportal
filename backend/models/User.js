@@ -218,6 +218,12 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  // Per-user UI preferences keyed by table id (column order, hidden columns, density,
+  // page size). Small JSON blobs written by the data table; never read by the API.
+  uiPreferences: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
   qboSyncedAt: {
     type: Date,
     default: null

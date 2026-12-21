@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
+import { EmptyStateComponent } from '../../../ui/empty-state.component';
+import { SkeletonComponent } from '../../../ui/skeleton.component';
 import { PromotionTrackerComponent } from './promotion-tracker.component';
 import { PromotionService } from '../../../services/promotion.service';
 
@@ -40,7 +42,7 @@ describe('PromotionTrackerComponent', () => {
   beforeEach(() => {
     svc = jasmine.createSpyObj('PromotionService', ['getTrackerData', 'getLevels']);
     TestBed.configureTestingModule({
-      declarations: [PromotionTrackerComponent],
+      declarations: [PromotionTrackerComponent, EmptyStateComponent, SkeletonComponent],
       imports: [FormsModule],
       providers: [{ provide: PromotionService, useValue: svc }]
     });
@@ -49,17 +51,17 @@ describe('PromotionTrackerComponent', () => {
   it('shows loading state until data arrives', () => {
     const t$ = new Subject<any>();
     setup(t$, of({ levels: [] }));
-    expect(text()).toContain('Loading promotion tracker');
+    expect(fixture.nativeElement.querySelector('app-skeleton')).withContext('skeleton while loading').toBeTruthy();
     t$.next(trackerData());
     t$.complete();
     fixture.detectChanges();
-    expect(text()).not.toContain('Loading promotion tracker');
-    expect(text()).toContain('Promotion Tracker');
+    expect(fixture.nativeElement.querySelector('app-skeleton')).toBeFalsy();
+    expect(text()).toContain('Promotion tracker');
   });
 
   it('shows empty state with backend message when hasData is false', () => {
     setup(of({ hasData: false, message: 'No levels configured by admin.' }));
-    expect(text()).toContain('Promotion tracker is not configured yet.');
+    expect(text()).toContain("Promotion tracker isn't set up yet");
     expect(text()).toContain('No levels configured by admin.');
     expect(text()).not.toContain('Window:');
   });
@@ -71,7 +73,7 @@ describe('PromotionTrackerComponent', () => {
 
   it('renders promotion-ready banner when eligible', () => {
     setup(of(trackerData({ promotionReady: true, producerMet: true })));
-    expect(text()).toContain('Promotion threshold met!');
+    expect(text()).toContain('Ready to promote');
     expect(text()).toContain('Producer track');
   });
 
@@ -91,7 +93,7 @@ describe('PromotionTrackerComponent', () => {
     expect(t).not.toContain('Skip one');
     expect(t).not.toContain('threshold met).');
     // the normal promotion-ready banner is unaffected
-    expect(t).toContain('Promotion threshold met!');
+    expect(t).toContain('Ready to promote');
   });
 
   it('requests tracker with selected window on window change', () => {

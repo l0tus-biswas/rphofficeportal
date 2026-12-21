@@ -161,7 +161,7 @@
                 <small class="text-muted">{{ progressPercentage | number:'1.0-0' }}% Complete</small>
               </div>
               <div class="progress progress-pill">
-                <div class="progress-bar bg-primary" role="progressbar" [style.width.%]="progressPercentage"></div>
+                <div class="progress-bar bg-primary" role="progressbar" aria-label="Application progress" [style.width.%]="progressPercentage" [attr.aria-valuenow]="progressPercentage" aria-valuemin="0" aria-valuemax="100"></div>
               </div>
             </div>
 
@@ -802,7 +802,7 @@
               <span class="badge rounded-pill" style="background: linear-gradient(135deg, var(--navy-700) 0%, var(--gold-600) 100%); font-size: 0.75rem;">{{ progressPercentage | number:'1.0-0' }}%</span>
             </div>
             <div class="progress progress-pill mb-4">
-              <div class="progress-bar bg-primary" role="progressbar" [style.width.%]="progressPercentage"></div>
+              <div class="progress-bar bg-primary" role="progressbar" aria-label="Application progress" [style.width.%]="progressPercentage" [attr.aria-valuenow]="progressPercentage" aria-valuemin="0" aria-valuemax="100"></div>
             </div>
             <div class="summary-step" *ngFor="let section of sectionMeta" [class.active]="currentSection === section.id" [class.completed]="currentSection > section.id">
               <div class="summary-icon">

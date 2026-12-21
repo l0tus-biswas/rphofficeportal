@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { PromotionService, PromotionLevel } from '../../../services/promotion.service';
 
@@ -8,6 +9,7 @@ import { PromotionService, PromotionLevel } from '../../../services/promotion.se
   styleUrls: ['./promotion-levels.component.css']
 })
 export class PromotionLevelsComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   levels: PromotionLevel[] = [];
   loading = true;
   error = '';
@@ -172,8 +174,8 @@ export class PromotionLevelsComponent implements OnInit {
   }
 
   // --- Delete Level ---
-  deleteLevel(level: PromotionLevel): void {
-    if (!confirm(`Are you sure you want to delete "${this.formatLevel(level.name)}"?\n\nThis cannot be undone.`)) {
+  async deleteLevel(level: PromotionLevel): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Are you sure you want to delete "${this.formatLevel(level.name)}"?\n\nThis cannot be undone.`))) {
       return;
     }
     this.deleting[level._id] = true;

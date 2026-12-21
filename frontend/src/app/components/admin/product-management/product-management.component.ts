@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { ProductTypeService, ProductType, PRODUCT_CATEGORIES } from '../../../services/product-type.service';
@@ -9,6 +10,7 @@ import { ProductTypeService, ProductType, PRODUCT_CATEGORIES } from '../../../se
   styleUrls: ['./product-management.component.css', '../admin-shared.css']
 })
 export class ProductManagementComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   products: ProductType[] = [];
   filteredProducts: ProductType[] = [];
   loading = false;
@@ -32,10 +34,10 @@ export class ProductManagementComponent implements OnInit {
     { key: 'createdAt', label: 'Created', type: 'date' }
   ];
 
-  bulkDeactivate(rows: any[], clear: () => void): void {
+  async bulkDeactivate(rows: any[], clear: () => void): Promise<void> {
     const targets = rows.filter(r => r.isActive);
     if (!targets.length) { clear(); return; }
-    if (!confirm(`Deactivate ${targets.length} product${targets.length === 1 ? '' : 's'}?`)) return;
+    if (!(await this.confirmSvc.ask(`Deactivate ${targets.length} product${targets.length === 1 ? '' : 's'}?`))) return;
     forkJoin(targets.map(r => this.productTypeService.deactivateProduct(r._id!))).subscribe({
       next: () => { this.success = `${targets.length} product${targets.length === 1 ? '' : 's'} deactivated`; clear(); this.loadProducts(); setTimeout(() => this.success = '', 3000); },
       error: (err) => { this.error = err.error?.message || 'Failed to deactivate some products'; this.loadProducts(); }
@@ -141,9 +143,9 @@ export class ProductManagementComponent implements OnInit {
     }
   }
 
-  toggleActive(product: ProductType): void {
+  async toggleActive(product: ProductType): Promise<void> {
     const action = product.isActive ? 'deactivate' : 're-activate';
-    if (!confirm(`Are you sure you want to ${action} "${product.name}"?`)) return;
+    if (!(await this.confirmSvc.ask(`Are you sure you want to ${action} "${product.name}"?`))) return;
 
     const update = product.isActive
       ? this.productTypeService.deactivateProduct(product._id!)
@@ -165,8 +167,8 @@ export class ProductManagementComponent implements OnInit {
     return 'chip';
   }
 
-  deleteProduct(product: ProductType): void {
-    if (!confirm(`Are you sure you want to delete "${product.name}"? This will deactivate the product.`)) return;
+  async deleteProduct(product: ProductType): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Are you sure you want to delete "${product.name}"? This will deactivate the product.`))) return;
 
     this.productTypeService.deactivateProduct(product._id!).subscribe({
       next: () => {

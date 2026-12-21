@@ -1,5 +1,6 @@
+import { ToastService, ConfirmService } from '../../../../ui/feedback.service';
 import { getAppTimezone } from '../../../../services/timezone.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OnboardingHubService, AdminOnboardingOverviewRow } from '../../../../services/onboarding-hub.service';
 import { DtColumn } from '../../../../ui/data-table/data-table.component';
@@ -11,6 +12,8 @@ import { ApaEditService, AdminApaEditRequestRow } from '../../../../services/apa
   styleUrls: ['./admin-onboarding-list.component.css']
 })
 export class AdminOnboardingListComponent implements OnInit {
+  private toastSvc = inject(ToastService);
+  private confirmSvc = inject(ConfirmService);
   onboardings: AdminOnboardingOverviewRow[] = [];
   loading = true;
   error = '';
@@ -107,8 +110,8 @@ export class AdminOnboardingListComponent implements OnInit {
     this.runEditAction(row, this.apaEditService.approve(row.applicationId), `Edit access granted to ${row.agent.name}`);
   }
 
-  lockEdit(row: AdminApaEditRequestRow): void {
-    if (!confirm(`Lock ${row.agent.name}'s application? They will no longer be able to edit it.`)) return;
+  async lockEdit(row: AdminApaEditRequestRow): Promise<void> {
+    if (!(await this.confirmSvc.ask(`Lock ${row.agent.name}'s application? They will no longer be able to edit it.`))) return;
     this.runEditAction(row, this.apaEditService.lock(row.applicationId), `${row.agent.name}'s application locked`);
   }
 
@@ -293,8 +296,8 @@ export class AdminOnboardingListComponent implements OnInit {
     return range;
   }
 
-  deleteOnboarding(userId?: string, userName = 'this user'): void {
+  async deleteOnboarding(userId?: string, userName = 'this user'): Promise<void> {
     if (!userId) return;
-    alert(`Delete action is not available in this list for onboarding-hub records. Open ${userName}'s detail page for document-level management.`);
+    this.toastSvc.error(`Delete action is not available in this list for onboarding-hub records. Open ${userName}'s detail page for document-level management.`);
   }
 }

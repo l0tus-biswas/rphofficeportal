@@ -50,7 +50,9 @@ router.get('/apa-applications', async (req, res) => {
     
     // Filter by status
     if (status && status !== 'all') {
-      query.status = status;
+      // Accepts one status or a comma-separated list (a pipeline stage can span several)
+      const statuses = status.split(',').map(s => s.trim()).filter(Boolean);
+      query.status = statuses.length > 1 ? { $in: statuses } : statuses[0];
     }
     
     // Search by name or email
@@ -59,15 +61,21 @@ router.get('/apa-applications', async (req, res) => {
       query.$or = [
         { 'personalInfo.legalFirstName': { $regex: escaped, $options: 'i' } },
         { 'personalInfo.legalLastName': { $regex: escaped, $options: 'i' } },
-        { 'personalInfo.email': { $regex: escaped, $options: 'i' } }
+        { 'personalInfo.email': { $regex: escaped, $options: 'i' } },
+        { 'recruitingInfo.recruiterFullName': { $regex: escaped, $options: 'i' } }
       ];
     }
+
+    // Sorting (whitelisted fields only)
+    const SORTABLE = ['submittedAt', 'status', 'personalInfo.legalLastName', 'personalInfo.email', 'recruitingInfo.recruiterFullName'];
+    const sortField = SORTABLE.includes(req.query.sort) ? req.query.sort : 'submittedAt';
+    const sortDir = req.query.dir === 'asc' ? 1 : -1;
     
     const skip = (page - 1) * limit;
     
     const applications = await APAApplication.find(query)
       .select('-personalInfo.ssn') // Exclude SSN from list view
-      .sort({ submittedAt: -1 })
+      .sort({ [sortField]: sortDir, _id: -1 })
       .limit(limit)
       .skip(skip);
     

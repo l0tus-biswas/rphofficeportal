@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { ProductionService, IncomePaidEntry, ProductionSubmission, CustomFieldDef } from '../../../services/production.service';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { AuthService } from '../../../services/auth.service';
@@ -9,6 +10,7 @@ import { AuthService } from '../../../services/auth.service';
   styleUrls: ['./income-paid.component.css']
 })
 export class IncomePaidComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   tab: 'entries' | 'log' = 'entries';
   entryColumns: DtColumn[] = [
     { key: 'policy', label: 'Client / policy', value: (e: any) => { const s = this.getEntrySubmission(e); return s ? s.clientName + ' ' + s.productSold : ''; } },
@@ -146,8 +148,8 @@ export class IncomePaidComponent implements OnInit {
     });
   }
 
-  deleteIncomePaidEntry(entry: IncomePaidEntry): void {
-    if (!confirm('Delete this Income Paid entry?')) return;
+  async deleteIncomePaidEntry(entry: IncomePaidEntry): Promise<void> {
+    if (!(await this.confirmSvc.ask('Delete this Income Paid entry?'))) return;
     this.productionService.deleteIncomePaid(entry._id).subscribe({
       next: () => {
         this.success = 'Entry deleted';

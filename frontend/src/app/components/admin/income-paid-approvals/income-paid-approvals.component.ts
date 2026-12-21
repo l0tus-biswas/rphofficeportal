@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { ProductionService, IncomePaidEntry, ProductionSubmission } from '../../../services/production.service';
@@ -9,6 +10,7 @@ import { ProductionService, IncomePaidEntry, ProductionSubmission } from '../../
   styleUrls: ['./income-paid-approvals.component.css', '../admin-shared.css']
 })
 export class IncomePaidApprovalsComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   error = '';
   success = '';
 
@@ -62,10 +64,10 @@ export class IncomePaidApprovalsComponent implements OnInit {
 
   setStatus(v: string): void { this.statusFilter = v; this.onFilterChange(); }
 
-  bulkApprove(rows: any[], clear: () => void): void {
+  async bulkApprove(rows: any[], clear: () => void): Promise<void> {
     const pending = rows.filter(r => r.status === 'pending');
     if (!pending.length) return;
-    if (!confirm(`Approve ${pending.length} income-paid entr${pending.length === 1 ? 'y' : 'ies'}?`)) return;
+    if (!(await this.confirmSvc.ask(`Approve ${pending.length} income-paid entr${pending.length === 1 ? 'y' : 'ies'}?`))) return;
     forkJoin(pending.map(r => this.productionService.approveIncomePaid(r._id))).subscribe({
       next: () => { this.success = `${pending.length} entries approved.`; clear(); this.loadEntries(); this.loadStats(); setTimeout(() => this.success = '', 3000); },
       error: (err) => { this.error = this.extractError(err, 'Failed to approve some entries'); this.loadEntries(); this.loadStats(); }

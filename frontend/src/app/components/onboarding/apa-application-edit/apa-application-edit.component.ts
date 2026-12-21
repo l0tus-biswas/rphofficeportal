@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApaEditService } from '../../../services/apa-edit.service';
@@ -9,6 +10,7 @@ import { ApaEditService } from '../../../services/apa-edit.service';
   styleUrls: ['./apa-application-edit.component.css']
 })
 export class ApaApplicationEditComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   form!: FormGroup;
   loading = true;
   saving = false;
@@ -220,7 +222,7 @@ export class ApaApplicationEditComponent implements OnInit {
     return '';
   }
 
-  save(): void {
+  async save(): Promise<void> {
     this.error = '';
     this.success = '';
     this.form.markAllAsTouched();
@@ -247,7 +249,7 @@ export class ApaApplicationEditComponent implements OnInit {
     const confirmText = this.rejected
       ? 'Resubmit your application? You will be asked to sign the updated agreement again, and your previous version will be kept in your version history. Editing is locked until an admin reviews it.'
       : 'Save these changes? You will need to sign the updated agreement again, your previous version will be kept in your version history, and editing is locked afterwards.';
-    if (!confirm(confirmText)) {
+    if (!(await this.confirmSvc.ask(confirmText))) {
       return;
     }
 

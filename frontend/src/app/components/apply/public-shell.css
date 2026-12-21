@@ -1,13 +1,13 @@
 /* Shared branded shell for public / flow pages. Import via styleUrls: ['../apply/public-shell.css', ...] */
 
 /* ---- Two-panel auth layout (matches login) ---- */
-.pub-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: #fff; }
+.pub-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); background: var(--surface); }
 .pub-brand {
   position: relative; overflow: hidden; color: #fff; display: flex; align-items: center; padding: 4rem clamp(2rem, 6vw, 5.5rem);
   background:
     radial-gradient(900px 500px at 85% -10%, rgba(182,154,98,.28), transparent 60%),
     radial-gradient(700px 500px at -10% 110%, rgba(182,154,98,.16), transparent 60%),
-    linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
+    linear-gradient(160deg, var(--brand) 0%, var(--brand) 100%);
 }
 .pub-brand::after {
   content: ''; position: absolute; right: -120px; bottom: -120px; width: 420px; height: 420px;
@@ -26,7 +26,7 @@
 .pub-points { list-style: none; display: grid; gap: .8rem; color: rgba(255,255,255,.86); font-size: .95rem; padding: 0; margin: 0; }
 .pub-points i { color: var(--gold-500); margin-right: .6rem; font-size: 1.1rem; vertical-align: -2px; }
 
-.pub-form-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; background: #fff; }
+.pub-form-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; background: var(--surface); }
 .pub-form-wrap { width: 100%; max-width: 420px; }
 .pub-mobile-brand { display: none; }
 .pub-title { font-size: 2.4rem !important; font-weight: 400 !important; letter-spacing: -.03em; line-height: 1.05; margin: 0 0 .4rem !important; }
@@ -34,12 +34,12 @@
 .pub-foot { text-align: center; color: var(--gray-500); font-size: .78rem; margin-top: 2.25rem; }
 .pub-link { color: var(--navy-700); font-weight: 600; text-decoration: none; }
 .pub-link:hover { color: var(--gold-600); }
-.pub-form-panel .input-group-text { background: #fff !important; border-right: 0 !important; color: var(--gray-500) !important; padding-left: 1rem; }
+.pub-form-panel .input-group-text { background: var(--surface) !important; border-right: 0 !important; color: var(--gray-500) !important; padding-left: 1rem; }
 .pub-form-panel .input-group .form-control { border-left: 0 !important; }
 .pub-form-panel .input-group:focus-within .input-group-text,
 .pub-form-panel .input-group:focus-within .pub-toggle { border-color: var(--gold-500) !important; }
-.pub-toggle { border-left: 0 !important; background: #fff !important; color: var(--gray-500) !important; border-color: var(--gray-300) !important; border-radius: 0 12px 12px 0 !important; min-height: 46px; margin-left: -1px; }
-.pub-toggle:hover { color: var(--navy-900) !important; background: #fff !important; }
+.pub-toggle { border-left: 0 !important; background: var(--surface) !important; color: var(--gray-500) !important; border-color: var(--gray-300) !important; border-radius: 0 12px 12px 0 !important; min-height: 46px; margin-left: -1px; }
+.pub-toggle:hover { color: var(--navy-900) !important; background: var(--surface) !important; }
 .pub-status { text-align: center; padding: .5rem 0 1rem; }
 .pub-status-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 1.1rem; display: flex; align-items: center; justify-content: center; font-size: 1.8rem;
   background: var(--gold-50); color: var(--gold-600); }
@@ -52,7 +52,7 @@
   color: #fff; padding: 1.5rem 1rem 5.5rem;
   background:
     radial-gradient(800px 360px at 90% -20%, rgba(182,154,98,.28), transparent 60%),
-    linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
+    linear-gradient(160deg, var(--brand) 0%, var(--brand) 100%);
 }
 .pub-band-inner { max-width: 980px; margin: 0 auto; }
 .pub-band-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
@@ -61,7 +61,7 @@
 .pub-band .pub-hero { font-size: clamp(2rem, 4vw, 3rem) !important; margin: .5rem 0 .5rem !important; }
 .pub-band .pub-hero-sub { max-width: 560px; font-size: .98rem; }
 .pub-flow-main { max-width: 980px; margin: -3.25rem auto 0; padding: 0 1rem 3rem; }
-.pub-panel { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2rem; }
+.pub-panel { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2rem; }
 
 @media (max-width: 991.98px) {
   .pub-shell { grid-template-columns: 1fr; }
@@ -81,14 +81,14 @@
 .pub-wide { max-width: 1040px; margin: 0 auto; }
 .co-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
 .co-steps { list-style: none; margin: 0 0 1.25rem; padding: 0; display: flex; gap: .5rem; flex-wrap: wrap; }
-.co-step { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .9rem .4rem .45rem; border-radius: 999px; background: #fff; border: 1px solid var(--border-color); font-size: .82rem; font-weight: 500; color: var(--gray-500); }
+.co-step { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .9rem .4rem .45rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-color); font-size: .82rem; font-weight: 500; color: var(--gray-500); }
 .co-step-dot { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; background: var(--gray-200); color: var(--gray-600); }
 .co-step.done { color: var(--navy-900); }
-.co-step.done .co-step-dot { background: var(--navy-900); color: #fff; }
+.co-step.done .co-step-dot { background: var(--brand); color: #fff; }
 .co-step.current { color: var(--navy-900); border-color: var(--gold-500); background: var(--gold-50); }
 .co-step.current .co-step-dot { background: var(--gold-600); color: #fff; }
 .co-aside { position: sticky; top: 1rem; display: grid; gap: 1rem; }
-.co-summary { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1.5rem; }
+.co-summary { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1.5rem; }
 .co-summary h2 { font-family: var(--font-sans, inherit) !important; font-size: .75rem !important; font-weight: 600 !important; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-500); margin: 0 0 1rem !important; }
 .co-line { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; font-size: .92rem; color: var(--gray-700); }
 .co-line small { display: block; color: var(--gray-500); }

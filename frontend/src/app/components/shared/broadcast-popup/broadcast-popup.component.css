@@ -33,7 +33,7 @@
 }
 
 .broadcast-popup-container {
-  background: white;
+  background: var(--surface);
   border-radius: 12px;
   max-width: 560px;
   width: 90%;
@@ -185,7 +185,7 @@
   }
 
   &.btn-primary {
-    background: var(--navy-700);
+    background: var(--brand-2);
     color: white;
 
     &:hover {

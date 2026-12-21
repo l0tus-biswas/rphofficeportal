@@ -164,7 +164,7 @@
           <div class="card-body p-0">
             <!-- Filter -->
             <div class="p-3 border-bottom">
-              <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadData()">
+              <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadData()" aria-label="Filter by status">
                 <option value="all">All Status</option>
                 <option value="not_enrolled">Not Enrolled</option>
                 <option value="enrolled">Enrolled</option>

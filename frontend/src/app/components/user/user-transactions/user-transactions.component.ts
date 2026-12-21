@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../../ui/feedback.service';
 import { getAppTimezone } from '../../../services/timezone.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { PaymentService } from '../../../services/payment.service';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 
@@ -9,6 +10,7 @@ import { DtColumn } from '../../../ui/data-table/data-table.component';
   styleUrls: ['./user-transactions.component.css']
 })
 export class UserTransactionsComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   columns: DtColumn[] = [
     { key: 'createdAt', label: 'Date', value: (p: any) => p.createdAt, type: 'datetime' },
     { key: 'type', label: 'Type', value: (p: any) => p.type === 'subscription' ? 'Subscription' : 'RHP Online' },
@@ -89,12 +91,12 @@ export class UserTransactionsComponent implements OnInit {
     return this.paymentStatus?.pendingBillingResumeAt || null;
   }
 
-  resumeBillingNow(): void {
+  async resumeBillingNow(): Promise<void> {
     const amount = this.subscription?.amount ? this.formatAmount(this.subscription.amount) : 'your subscription amount';
-    const confirmed = confirm(
+    const confirmed = (await this.confirmSvc.ask(
       `Pay now to resume your subscription immediately?\n\n` +
       `${amount}/month will be charged to your card on file right away, instead of waiting for the scheduled date.`
-    );
+    ));
     if (!confirmed) return;
 
     this.resumeNowProcessing = true;
@@ -126,14 +128,14 @@ export class UserTransactionsComponent implements OnInit {
       && this.subscription.status !== 'canceled';
   }
 
-  cancelSubscription(): void {
+  async cancelSubscription(): Promise<void> {
     const endDate = this.subscription?.currentPeriodEnd
       ? this.formatDate(this.subscription.currentPeriodEnd)
       : 'the end of your current billing period';
-    const confirmed = confirm(
+    const confirmed = (await this.confirmSvc.ask(
       `Are you sure you want to cancel your subscription?\n\n` +
       `You'll keep access until ${endDate}, and you won't be billed for the next cycle.`
-    );
+    ));
     if (!confirmed) return;
 
     this.cancelProcessing = true;

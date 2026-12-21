@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../../ui/feedback.service';
 import { getAppTimezone } from '../../../services/timezone.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { PaymentService } from '../../../services/payment.service';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 
@@ -9,6 +10,7 @@ import { DtColumn } from '../../../ui/data-table/data-table.component';
   styleUrls: ['./admin-payment-management.component.css', '../admin-shared.css']
 })
 export class AdminPaymentManagementComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   activeTab = 'payments';
   
   // Payments
@@ -148,11 +150,11 @@ export class AdminPaymentManagementComponent implements OnInit {
     });
   }
 
-  enableAccess(sub: any): void {
+  async enableAccess(sub: any): Promise<void> {
     const userName = sub.user?.name || 'this user';
     const userId = sub.user?._id;
     if (!userId) return;
-    if (!confirm(`Enable payment access for ${userName}?`)) return;
+    if (!(await this.confirmSvc.ask(`Enable payment access for ${userName}?`))) return;
 
     this.paymentService.enablePaymentAccess(userId).subscribe({
       next: () => {
@@ -165,11 +167,11 @@ export class AdminPaymentManagementComponent implements OnInit {
     });
   }
 
-  disableAccess(sub: any): void {
+  async disableAccess(sub: any): Promise<void> {
     const userName = sub.user?.name || 'this user';
     const userId = sub.user?._id;
     if (!userId) return;
-    if (!confirm(`Disable payment access for ${userName}?`)) return;
+    if (!(await this.confirmSvc.ask(`Disable payment access for ${userName}?`))) return;
 
     this.paymentService.disablePaymentAccess(userId).subscribe({
       next: () => {
@@ -182,11 +184,11 @@ export class AdminPaymentManagementComponent implements OnInit {
     });
   }
 
-  cancelSubscription(sub: any): void {
+  async cancelSubscription(sub: any): Promise<void> {
     const userName = sub.user?.name || 'this user';
     const userId = sub.user?._id;
     if (!userId) return;
-    if (!confirm(`Cancel subscription for ${userName}? This action cannot be undone.`)) return;
+    if (!(await this.confirmSvc.ask(`Cancel subscription for ${userName}? This action cannot be undone.`))) return;
 
     this.paymentService.cancelSubscription(userId).subscribe({
       next: () => {

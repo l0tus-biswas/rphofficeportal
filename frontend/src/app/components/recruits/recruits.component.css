@@ -9,10 +9,10 @@
 .invite-title { font-size: 1.6rem; margin: .15rem 0 .25rem; }
 .invite-sub { color: var(--gray-600); font-size: .9rem; }
 .invite-link { display: flex; flex: 1 1 360px; max-width: 560px; gap: .75rem; align-items: stretch; }
-.link-box { flex: 1; min-width: 0; display: flex; align-items: center; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; padding: 0 .9rem; color: var(--navy-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 44px; }
+.link-box { flex: 1; min-width: 0; display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 0 .9rem; color: var(--navy-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 44px; }
 
 .kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.kpi { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; min-width: 0; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.kpi { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .2rem; min-width: 0; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .kpi:hover { border-color: var(--gold-500); box-shadow: var(--card-shadow); }
 .kpi:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
 .kpi-accent { border-top: 3px solid var(--gold-500); }
@@ -20,9 +20,9 @@
 .kpi-value { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; color: var(--navy-900); }
 
 .views { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-.view-chip { border: 1px solid var(--border-color); background: #fff; color: var(--gray-700); border-radius: 99px; padding: .4rem .95rem; font-size: .85rem; font-weight: 600; min-height: 40px; }
+.view-chip { border: 1px solid var(--border-color); background: var(--surface); color: var(--gray-700); border-radius: 99px; padding: .4rem .95rem; font-size: .85rem; font-weight: 600; min-height: 40px; }
 .view-chip:hover { border-color: var(--navy-900); color: var(--navy-900); }
-.view-chip.active { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+.view-chip.active { background: var(--brand); border-color: var(--navy-900); color: #fff; }
 .view-chip:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
 
 .avatar { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 700; background: var(--gold-50); color: var(--navy-900); border: 2px solid var(--gold-500); }

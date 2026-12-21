@@ -6,18 +6,18 @@
   </app-page-header>
 
   <ul class="nav nav-tabs mb-4" role="tablist">
-    <li class="nav-item">
-      <a class="nav-link" [class.active]="activeTab === 'history'" (click)="activeTab = 'history'" role="tab" [attr.aria-selected]="activeTab === 'history'">
+    <li class="nav-item" role="presentation">
+      <a class="nav-link" [class.active]="activeTab === 'history'" (click)="activeTab = 'history'" role="tab" [attr.aria-selected]="activeTab === 'history'" appKbClick>
         <i class="bi bi-clock-history me-1"></i>Batches
       </a>
     </li>
-    <li class="nav-item">
-      <a class="nav-link" [class.active]="activeTab === 'upload'" (click)="activeTab = 'upload'" role="tab" [attr.aria-selected]="activeTab === 'upload'">
+    <li class="nav-item" role="presentation">
+      <a class="nav-link" [class.active]="activeTab === 'upload'" (click)="activeTab = 'upload'" role="tab" [attr.aria-selected]="activeTab === 'upload'" appKbClick>
         <i class="bi bi-cloud-upload me-1"></i>Upload
       </a>
     </li>
-    <li class="nav-item">
-      <a class="nav-link" [class.active]="activeTab === 'tiers'" (click)="activeTab = 'tiers'" role="tab" [attr.aria-selected]="activeTab === 'tiers'">
+    <li class="nav-item" role="presentation">
+      <a class="nav-link" [class.active]="activeTab === 'tiers'" (click)="activeTab = 'tiers'" role="tab" [attr.aria-selected]="activeTab === 'tiers'" appKbClick>
         <i class="bi bi-sliders me-1"></i>Tier configuration
       </a>
     </li>
@@ -474,7 +474,7 @@
             </div>
             <div *ngIf="overrideAgentResults.length > 0" class="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style="z-index:1050; max-height:200px; overflow-y:auto;">
               <div *ngFor="let a of overrideAgentResults" class="px-3 py-2 border-bottom cursor-pointer hover-bg-light"
-                style="cursor:pointer;" (click)="selectAgent(a)">
+                style="cursor:pointer;" (click)="selectAgent(a)" appKbClick>
                 <div class="fw-semibold small">{{ a.name }}</div>
                 <div class="text-muted" style="font-size:0.75rem;">{{ a.email }} <span *ngIf="a.referralCode" class="badge bg-light text-dark ms-1">{{ a.referralCode }}</span></div>
               </div>

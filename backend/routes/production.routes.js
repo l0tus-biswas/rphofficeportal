@@ -187,6 +187,29 @@ router.get('/', authenticate, async (req, res) => {
       }
     }
 
+    // Free-text search (server-side so tables can page without loading everything).
+    // Matches client, product, notes, status, and the agent / carrier name.
+    if (typeof req.query.q === 'string' && req.query.q.trim()) {
+      const rx = new RegExp(req.query.q.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const [agentHits, carrierHits] = await Promise.all([
+        req.user.role === 'admin' || req.query.scope === 'team' ? User.find({ name: rx }).select('_id').limit(200).lean() : [],
+        Carrier.find({ name: rx }).select('_id').limit(200).lean()
+      ]);
+      const or = [
+        { clientName: rx }, { productSold: rx }, { productCategory: rx }, { notes: rx }, { status: rx },
+        { carrier: { $in: carrierHits.map(c => c._id) } }
+      ];
+      if (agentHits.length) or.push({ agent: { $in: agentHits.map(u => u._id) } });
+      // Combine with an existing $or (priority filter) instead of overwriting it
+      if (query.$or) { query.$and = [...(query.$and || []), { $or: query.$or }, { $or: or }]; delete query.$or; }
+      else query.$or = or;
+    }
+
+    // Sorting (whitelisted fields only)
+    const SORTABLE = ['submissionDate', 'clientName', 'productSold', 'productCategory', 'premiumAmount', 'status', 'priority', 'createdAt'];
+    const sortField = SORTABLE.includes(req.query.sort) ? req.query.sort : 'submissionDate';
+    const sortDir = req.query.dir === 'asc' ? 1 : -1;
+
     // Pagination
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 500);
@@ -197,7 +220,7 @@ router.get('/', authenticate, async (req, res) => {
         .populate('agent', 'name email')
         .populate('carrier', 'name')
         .populate('reviewedBy', 'name')
-        .sort({ submissionDate: -1 })
+        .sort({ [sortField]: sortDir, _id: -1 })
         .skip(skip)
         .limit(limit),
       ProductionSubmission.countDocuments(query)

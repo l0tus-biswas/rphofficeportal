@@ -52,7 +52,7 @@
             <!-- Display Mode -->
             <div class="mb-4">
               <label class="form-label fw-semibold">When should the popup appear?</label>
-              <select class="form-select" [(ngModel)]="welcomeMsg.displayMode">
+              <select class="form-select" [(ngModel)]="welcomeMsg.displayMode" aria-label="Display mode">
                 <option value="first_login">First login only (new recruits)</option>
                 <option value="until_dismissed">Every login until dismissed</option>
                 <option value="date_range">During a specific date range</option>

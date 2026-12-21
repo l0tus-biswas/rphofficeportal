@@ -84,7 +84,7 @@
     </h6>
     <div class="row g-3 folder-grid" cdkDropList (cdkDropListDropped)="dropFolder($event)">
       <div *ngFor="let folder of subfolders" class="col-6 col-md-4 col-lg-3" cdkDrag [cdkDragDisabled]="!isAdmin">
-        <div class="card h-100 cursor-pointer folder-card" (click)="navigateToFolder(folder._id!)">
+        <div class="card h-100 cursor-pointer folder-card" (click)="navigateToFolder(folder._id!)" appKbClick>
           <div *ngIf="isAdmin" class="drag-handle-wrapper" cdkDragHandle (click)="$event.stopPropagation()">
             <i class="bi bi-grip-vertical drag-handle"></i>
           </div>

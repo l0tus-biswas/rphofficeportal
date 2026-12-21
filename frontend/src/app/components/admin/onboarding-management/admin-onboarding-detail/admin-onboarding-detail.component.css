@@ -65,4 +65,4 @@
 .aod-hero { flex-direction: row; }
 .aod-gh { font-size: 1.05rem; font-weight: 600; color: var(--navy-900); }
 .aod-gh.sm { font-size: .95rem; }
-.aod-avatar { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--navy-900); color: var(--gold-50); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.6rem; }
+.aod-avatar { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--brand); color: #f9f6f0; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.6rem; }

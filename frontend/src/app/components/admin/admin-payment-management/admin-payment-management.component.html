@@ -42,19 +42,19 @@
 
     <!-- Tabs -->
     <ul class="nav nav-tabs mb-4" role="tablist">
-      <li class="nav-item">
+      <li class="nav-item" role="presentation">
         <a class="nav-link cursor-pointer" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
           <i class="bi bi-cash me-2"></i>Transactions
           <span class="chip ms-1" *ngIf="paymentTotal > 0">{{ paymentTotal }}</span>
         </a>
       </li>
-      <li class="nav-item">
+      <li class="nav-item" role="presentation">
         <a class="nav-link cursor-pointer" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'subscriptions'" (click)="setTab('subscriptions')">
           <i class="bi bi-arrow-repeat me-2"></i>Subscriptions
           <span class="chip ms-1" *ngIf="subscriptionTotal > 0">{{ subscriptionTotal }}</span>
         </a>
       </li>
-      <li class="nav-item">
+      <li class="nav-item" role="presentation">
         <a class="nav-link cursor-pointer" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'settings'" (click)="setTab('settings')">
           <i class="bi bi-gear me-2"></i>Pricing &amp; Stripe
         </a>
@@ -115,13 +115,13 @@
         <nav aria-label="Payments pages">
           <ul class="pagination pagination-sm mb-0">
             <li class="page-item" [class.disabled]="paymentPage === 1">
-              <a class="page-link" (click)="goToPaymentPage(paymentPage - 1)">Previous</a>
+              <a class="page-link" (click)="goToPaymentPage(paymentPage - 1)" appKbClick>Previous</a>
             </li>
             <li class="page-item" *ngFor="let p of paymentPageNumbers" [class.active]="p === paymentPage">
-              <a class="page-link" (click)="goToPaymentPage(p)">{{ p }}</a>
+              <a class="page-link" (click)="goToPaymentPage(p)" appKbClick>{{ p }}</a>
             </li>
             <li class="page-item" [class.disabled]="paymentPage === paymentPages">
-              <a class="page-link" (click)="goToPaymentPage(paymentPage + 1)">Next</a>
+              <a class="page-link" (click)="goToPaymentPage(paymentPage + 1)" appKbClick>Next</a>
             </li>
           </ul>
         </nav>
@@ -197,13 +197,13 @@
         <nav aria-label="Subscriptions pages">
           <ul class="pagination pagination-sm mb-0">
             <li class="page-item" [class.disabled]="subscriptionPage === 1">
-              <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage - 1)">Previous</a>
+              <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage - 1)" appKbClick>Previous</a>
             </li>
             <li class="page-item" *ngFor="let p of subscriptionPageNumbers" [class.active]="p === subscriptionPage">
-              <a class="page-link" (click)="goToSubscriptionPage(p)">{{ p }}</a>
+              <a class="page-link" (click)="goToSubscriptionPage(p)" appKbClick>{{ p }}</a>
             </li>
             <li class="page-item" [class.disabled]="subscriptionPage === subscriptionPages">
-              <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage + 1)">Next</a>
+              <a class="page-link" (click)="goToSubscriptionPage(subscriptionPage + 1)" appKbClick>Next</a>
             </li>
           </ul>
         </nav>

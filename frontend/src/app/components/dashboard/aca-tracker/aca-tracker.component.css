@@ -1,6 +1,6 @@
 :host { display: block; }
 :host:not(:empty) section { margin-bottom: 1.5rem; }
-.dcard { background: #fff; border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden; }
+.dcard { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden; }
 .dcard-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color); }
 .dcard-title { display: flex; align-items: center; gap: .55rem; margin: 0; font-family: var(--font-base) !important; font-size: .95rem !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--navy-900) !important; }
 .dcard-title i { color: var(--gold-600); }
@@ -15,10 +15,10 @@
 .tier { margin-top: 1.5rem; }
 .tier-row { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: .8rem; color: var(--gray-500); margin-bottom: .5rem; }
 .pbar { height: 10px; border-radius: 999px; background: var(--gray-100); overflow: hidden; }
-.pbar > span { display: block; height: 100%; border-radius: 999px; background: var(--navy-700); transition: width .5s ease; }
+.pbar > span { display: block; height: 100%; border-radius: 999px; background: var(--brand-2); transition: width .5s ease; }
 .pbar > .tone-success { background: var(--success); }
 .pbar > .tone-info { background: var(--info); }
-.pbar > .tone-primary { background: var(--navy-700); }
+.pbar > .tone-primary { background: var(--brand-2); }
 .pbar > .tone-secondary { background: var(--gray-400); }
 .tier-note { display: flex; gap: .55rem; align-items: center; margin: .85rem 0 0; font-size: .86rem; color: var(--gray-700); }
 .tier-note i { color: var(--gold-600); }
@@ -29,10 +29,10 @@
 .rv-label { display: flex; align-items: center; gap: .45rem; font-size: .78rem; font-weight: 600; color: var(--gray-500); margin-bottom: .5rem; }
 .rv-label i { color: var(--gold-600); }
 .rv-vals { display: flex; align-items: center; gap: .6rem; font-size: 1.15rem; font-weight: 600; color: var(--gray-500); }
-.rv-vals strong { color: #0c5c42; }
+.rv-vals strong { color: var(--on-success); }
 .rv-vals strong.warn { color: var(--warning); }
 .rv-vals small { display: block; font-size: .68rem; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--gray-500); }
-.rv-vals i { color: var(--gray-400); font-size: .85rem; }
+.rv-vals i { color: var(--gray-500); font-size: .85rem; }
 
 .tiers { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1.25rem; }
 .bd { margin-top: 1.25rem; }

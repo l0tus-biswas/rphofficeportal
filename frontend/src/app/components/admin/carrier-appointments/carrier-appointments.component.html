@@ -28,8 +28,8 @@
   </div>
 
   <ul class="nav nav-tabs mb-4" role="tablist">
-    <li class="nav-item"><a class="nav-link" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'queue'" (click)="activeTab = 'queue'"><i class="bi bi-inbox me-2"></i>Request queue<span class="chip chip-warning ms-1" *ngIf="pendingCount">{{ pendingCount }}</span></a></li>
-    <li class="nav-item"><a class="nav-link" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'agents'" (click)="activeTab = 'agents'"><i class="bi bi-person-gear me-2"></i>Manage by agent</a></li>
+    <li class="nav-item" role="presentation"><a class="nav-link" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'queue'" (click)="activeTab = 'queue'"><i class="bi bi-inbox me-2"></i>Request queue<span class="chip chip-warning ms-1" *ngIf="pendingCount">{{ pendingCount }}</span></a></li>
+    <li class="nav-item" role="presentation"><a class="nav-link" role="tab" href="javascript:void(0)" [class.active]="activeTab === 'agents'" (click)="activeTab = 'agents'"><i class="bi bi-person-gear me-2"></i>Manage by agent</a></li>
   </ul>
 
   <!-- ===== Appointment requests ===== -->

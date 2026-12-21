@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 
@@ -8,6 +9,7 @@ import { environment } from '../../../../environments/environment';
   styleUrls: ['./welcome-message.component.css', '../admin-shared.css']
 })
 export class WelcomeMessageComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   welcomeMsg: any = {
     enabled: false,
     title: '',
@@ -80,8 +82,8 @@ export class WelcomeMessageComponent implements OnInit {
     });
   }
 
-  resetUsers(): void {
-    if (!confirm('Reset all users so they see the welcome message again?')) return;
+  async resetUsers(): Promise<void> {
+    if (!(await this.confirmSvc.ask('Reset all users so they see the welcome message again?'))) return;
     this.resetting = true;
     this.success = '';
     this.error = '';

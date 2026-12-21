@@ -93,7 +93,7 @@
 }
 
 .slider-nav:hover {
-  background: #fff;
+  background: var(--surface);
 }
 
 .slider-prev { left: 8px; }
@@ -118,7 +118,7 @@
 }
 
 .slider-dot.active {
-  background: var(--navy-700);
+  background: var(--brand-2);
 }
 
 /* Checkout Progress */
@@ -139,7 +139,7 @@
 }
 
 .checkout-progress .step.active {
-  background: var(--navy-700);
+  background: var(--brand-2);
   color: white;
 }
 
@@ -212,7 +212,7 @@
   border: 1px solid var(--gray-200);
   border-radius: 8px;
   padding: 12px;
-  background: white;
+  background: var(--surface);
   min-height: 44px;
 }
 

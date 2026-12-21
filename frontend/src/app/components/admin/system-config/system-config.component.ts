@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../../environments/environment';
@@ -26,6 +27,7 @@ interface GroupedConfigs {
   styleUrls: ['./system-config.component.css', '../admin-shared.css']
 })
 export class SystemConfigComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   configs: GroupedConfigs = {};
   categories: string[] = [];
   loading: boolean = false;
@@ -348,14 +350,14 @@ export class SystemConfigComponent implements OnInit {
     });
   }
 
-  deleteConfig(config: SystemConfig): void {
+  async deleteConfig(config: SystemConfig): Promise<void> {
     if (!config.isEditable) {
       this.error = 'This configuration cannot be deleted';
       setTimeout(() => this.error = '', 3000);
       return;
     }
     
-    if (!confirm(`Are you sure you want to delete ${config.key}?`)) {
+    if (!(await this.confirmSvc.ask(`Are you sure you want to delete ${config.key}?`))) {
       return;
     }
     
@@ -374,8 +376,8 @@ export class SystemConfigComponent implements OnInit {
     });
   }
 
-  syncFromEnv(): void {
-    if (!confirm('This will sync configurations from the .env file to the database. Continue?')) {
+  async syncFromEnv(): Promise<void> {
+    if (!(await this.confirmSvc.ask('This will sync configurations from the .env file to the database. Continue?'))) {
       return;
     }
     
@@ -462,8 +464,8 @@ export class SystemConfigComponent implements OnInit {
     });
   }
 
-  disconnectQBO(): void {
-    if (!confirm('Disconnect from QuickBooks Online? Contractor sync will stop working.')) return;
+  async disconnectQBO(): Promise<void> {
+    if (!(await this.confirmSvc.ask('Disconnect from QuickBooks Online? Contractor sync will stop working.'))) return;
     this.http.post<any>(`${environment.apiUrl}/quickbooks/disconnect`, {}).subscribe({
       next: () => {
         this.success = 'QuickBooks disconnected';
@@ -492,8 +494,8 @@ export class SystemConfigComponent implements OnInit {
     });
   }
 
-  syncAllContractors(): void {
-    if (!confirm('Sync all unsynced, licensed agents to QuickBooks as 1099 contractors?')) return;
+  async syncAllContractors(): Promise<void> {
+    if (!(await this.confirmSvc.ask('Sync all unsynced, licensed agents to QuickBooks as 1099 contractors?'))) return;
     this.qboSyncing = true;
     this.qboSyncResult = null;
     this.http.post<any>(`${environment.apiUrl}/quickbooks/sync-all-contractors`, {}).subscribe({

@@ -167,7 +167,7 @@ import { PublicService } from '../../services/public.service';
   styles: [`
     .success-container {
       min-height: 100vh;
-      background: radial-gradient(800px 400px at 90% -10%, rgba(182,154,98,.25), transparent 60%), linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
+      background: radial-gradient(800px 400px at 90% -10%, rgba(182,154,98,.25), transparent 60%), linear-gradient(160deg, var(--brand) 0%, var(--brand) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -175,7 +175,7 @@ import { PublicService } from '../../services/public.service';
     }
 
     .success-card {
-      background: #fff;
+      background: var(--surface);
       border-radius: 20px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
       max-width: 760px;
@@ -497,7 +497,7 @@ import { PublicService } from '../../services/public.service';
 
     .btn-secondary {
       border: 2px solid var(--border-color);
-      background: #fff;
+      background: var(--surface);
       color: var(--navy-900);
     }
 

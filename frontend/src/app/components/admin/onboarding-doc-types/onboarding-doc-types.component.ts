@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmService } from '../../../ui/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { OnboardingHubService, OnboardingDocType } from '../../../services/onboarding-hub.service';
@@ -9,6 +10,7 @@ import { OnboardingHubService, OnboardingDocType } from '../../../services/onboa
   styleUrls: ['./onboarding-doc-types.component.css']
 })
 export class OnboardingDocTypesComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   docTypes: OnboardingDocType[] = [];
   loading = true;
   error = '';
@@ -128,9 +130,9 @@ export class OnboardingDocTypesComponent implements OnInit {
     });
   }
 
-  deleteDocType(dt: OnboardingDocType): void {
+  async deleteDocType(dt: OnboardingDocType): Promise<void> {
     if (!dt._id) return;
-    if (!confirm(`Permanently delete "${dt.name}"? This cannot be undone.`)) return;
+    if (!(await this.confirmSvc.ask(`Permanently delete "${dt.name}"? This cannot be undone.`))) return;
     this.onboardingHubService.deleteDocType(dt._id).subscribe({
       next: () => {
         this.success = `"${dt.name}" deleted`;

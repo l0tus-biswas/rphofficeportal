@@ -1,5 +1,6 @@
+import { ToastService, ConfirmService } from '../../ui/feedback.service';
 import { getAppTimezone } from '../../services/timezone.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { LicensingService, LicensingProgress } from '../../services/licensing.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -9,6 +10,8 @@ import { AuthService } from '../../services/auth.service';
   styleUrls: ['./licensing.component.css']
 })
 export class LicensingComponent implements OnInit {
+  private toastSvc = inject(ToastService);
+  private confirmSvc = inject(ConfirmService);
   licensingProgress: LicensingProgress[] = [];
   selectedAgent: LicensingProgress | null = null;
   loading = true;
@@ -182,7 +185,7 @@ export class LicensingComponent implements OnInit {
     return 'text-success';
   }
 
-  updateChecklistItem(item: string, field: string, value: any): void {
+  async updateChecklistItem(item: string, field: string, value: any): Promise<void> {
     if (!this.selectedAgent || !this.canEditSelected()) return;
 
     const data: any = {};
@@ -205,12 +208,12 @@ export class LicensingComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error updating checklist:', error);
-        alert('Failed to update checklist item');
+        this.toastSvc.error('Failed to update checklist item');
       }
     });
   }
 
-  onFileSelected(event: any, item: string): void {
+  async onFileSelected(event: any, item: string): Promise<void> {
     const file = event.target.files?.[0];
     if (!file || !this.selectedAgent || !this.canEditSelected()) return;
 
@@ -233,17 +236,17 @@ export class LicensingComponent implements OnInit {
         }
         this.uploadingFile[item] = false;
         this.uploadFileNotes[item] = '';
-        alert('Document uploaded successfully');
+        this.toastSvc.success('Document uploaded successfully');
       },
       error: (error) => {
         console.error('Error uploading document:', error);
-        alert('Failed to upload document');
+        this.toastSvc.error('Failed to upload document');
         this.uploadingFile[item] = false;
       }
     });
   }
 
-  updateAdminNotes(): void {
+  async updateAdminNotes(): Promise<void> {
     if (!this.selectedAgent || !this.canEditSelected()) return;
 
     const notes = prompt('Enter admin notes:', this.selectedAgent.adminNotes || '');
@@ -265,7 +268,7 @@ export class LicensingComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error updating notes:', error);
-        alert('Failed to update notes');
+        this.toastSvc.error('Failed to update notes');
       }
     });
   }
@@ -324,11 +327,11 @@ export class LicensingComponent implements OnInit {
     }
   }
 
-  addReschedule(item: string): void {
+  async addReschedule(item: string): Promise<void> {
     if (!this.selectedAgent || !this.canEditSelected()) return;
     const form = this.rescheduleForm[item];
     if (!form || !form.date) {
-      alert('Please choose a date for this attempt.');
+      this.toastSvc.warning('Please choose a date for this attempt.');
       return;
     }
 
@@ -348,7 +351,7 @@ export class LicensingComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error adding reschedule:', error);
-        alert('Failed to record attempt');
+        this.toastSvc.error('Failed to record attempt');
         this.savingReschedule[item] = false;
       }
     });
@@ -375,12 +378,12 @@ export class LicensingComponent implements OnInit {
     delete this.editHistoryForm[this.historyKey(item, entry._id)];
   }
 
-  saveEditHistory(item: string, entry: any): void {
+  async saveEditHistory(item: string, entry: any): Promise<void> {
     if (!this.selectedAgent || !this.canEditSelected()) return;
     const key = this.historyKey(item, entry._id);
     const form = this.editHistoryForm[key];
     if (!form || !form.date) {
-      alert('Please choose a date for this attempt.');
+      this.toastSvc.warning('Please choose a date for this attempt.');
       return;
     }
 
@@ -399,15 +402,15 @@ export class LicensingComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error updating attempt:', error);
-        alert('Failed to update attempt');
+        this.toastSvc.error('Failed to update attempt');
         this.savingHistoryEdit[key] = false;
       }
     });
   }
 
-  deleteHistoryEntry(item: string, entry: any): void {
+  async deleteHistoryEntry(item: string, entry: any): Promise<void> {
     if (!this.selectedAgent || !this.canEditSelected()) return;
-    if (!confirm('Delete this attempt/reschedule entry? This cannot be undone.')) return;
+    if (!(await this.confirmSvc.ask('Delete this attempt/reschedule entry? This cannot be undone.'))) return;
 
     this.licensingService.deleteScheduleHistory(this.selectedAgent.agent._id, item, entry._id).subscribe({
       next: (updated) => {
@@ -418,7 +421,7 @@ export class LicensingComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error deleting attempt:', error);
-        alert('Failed to delete attempt');
+        this.toastSvc.error('Failed to delete attempt');
       }
     });
   }

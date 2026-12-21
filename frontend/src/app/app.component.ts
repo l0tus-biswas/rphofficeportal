@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { Router, NavigationEnd } from '@angular/router';
 import { BrandingService } from './services/branding.service';
@@ -12,6 +12,8 @@ import { filter } from 'rxjs/operators';
 import { Observable, Subscription } from 'rxjs';
 import { User } from './models/user.model';
 import { LayoutService } from './services/layout.service';
+import { ThemeService } from './services/theme.service';
+import { CommandPaletteComponent } from './ui/command-palette.component';
 import { NotificationService } from './services/notification.service';
 
 @Component({
@@ -46,12 +48,16 @@ export class AppComponent implements OnInit, OnDestroy {
     private timezoneService: TimezoneService,
     public authService: AuthService,
     public layout: LayoutService,
+    public theme: ThemeService,
     private translationService: TranslationService,
     private notificationService: NotificationService
   ) {
     this.isImpersonating$ = this.authService.isImpersonating$;
     this.currentUser$ = this.authService.currentUser$;
   }
+
+  @ViewChild(CommandPaletteComponent) palette?: CommandPaletteComponent;
+  openPalette(): void { this.palette?.show(); }
 
   exitImpersonation(): void {
     this.exitingImpersonation = true;

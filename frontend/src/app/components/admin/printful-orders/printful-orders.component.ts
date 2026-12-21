@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../../ui/feedback.service';
 import { getAppTimezone } from '../../../services/timezone.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { DtColumn } from '../../../ui/data-table/data-table.component';
 import { BusinessCardsService, AdminOrderRecord } from '../../../services/business-cards.service';
@@ -10,6 +11,7 @@ import { BusinessCardsService, AdminOrderRecord } from '../../../services/busine
   styleUrls: ['./printful-orders.component.css', '../admin-shared.css']
 })
 export class PrintfulOrdersComponent implements OnInit {
+  private confirmSvc = inject(ConfirmService);
   orders: AdminOrderRecord[] = [];
   loading = true;
   error = '';
@@ -54,10 +56,10 @@ export class PrintfulOrdersComponent implements OnInit {
 
   get hasFilters(): boolean { return this.filterStatus !== 'all' || this.filterPayment !== 'all' || !!this.searchQuery.trim(); }
 
-  bulkApprove(rows: any[], clear: () => void): void {
+  async bulkApprove(rows: any[], clear: () => void): Promise<void> {
     const targets = rows.filter(r => r.adminStatus === 'pending_review');
     if (!targets.length) { clear(); return; }
-    if (!confirm(`Approve ${targets.length} order${targets.length === 1 ? '' : 's'}?`)) return;
+    if (!(await this.confirmSvc.ask(`Approve ${targets.length} order${targets.length === 1 ? '' : 's'}?`))) return;
     forkJoin(targets.map(r => this.svc.approveOrder(r.id, undefined))).subscribe({
       next: () => { this.actionSuccess = `${targets.length} order${targets.length === 1 ? '' : 's'} approved.`; clear(); this.loadOrders(); setTimeout(() => this.actionSuccess = '', 3000); },
       error: (err) => { this.actionError = err?.error?.message || 'Failed to approve some orders.'; this.loadOrders(); }
@@ -141,8 +143,8 @@ export class PrintfulOrdersComponent implements OnInit {
     });
   }
 
-  rejectOrder(order: AdminOrderRecord): void {
-    if (!confirm('Reject this order? If paid, a refund will be initiated.')) return;
+  async rejectOrder(order: AdminOrderRecord): Promise<void> {
+    if (!(await this.confirmSvc.ask('Reject this order? If paid, a refund will be initiated.'))) return;
     this.actionLoading = order.id;
     this.actionError = '';
     this.svc.rejectOrder(order.id, this.notesInput || undefined).subscribe({
@@ -162,8 +164,8 @@ export class PrintfulOrdersComponent implements OnInit {
     });
   }
 
-  deleteOrder(order: AdminOrderRecord): void {
-    if (!confirm('Delete this order? This action cannot be undone.')) return;
+  async deleteOrder(order: AdminOrderRecord): Promise<void> {
+    if (!(await this.confirmSvc.ask('Delete this order? This action cannot be undone.'))) return;
     this.actionLoading = order.id;
     this.svc.deleteOrder(order.id).subscribe({
       next: () => {
